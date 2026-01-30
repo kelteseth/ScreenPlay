@@ -88,6 +88,28 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
     [window setBackgroundColor:[NSColor blackColor]];
     [window setAcceptsMouseMovedEvents:false];
     [window setMovableByWindowBackground:false];
+    
+    // Prevent window from showing in Mission Control, app switcher, and window menus
+    NSUInteger behavior = NSWindowCollectionBehaviorCanJoinAllSpaces
+        | NSWindowCollectionBehaviorStationary
+        | NSWindowCollectionBehaviorIgnoresCycle;
+    [window setCollectionBehavior:behavior];
+    
+    // Additional flags to prevent appearing in window list and prevent minimize
+    [window setHidesOnDeactivate:NO];
+    [window setCanHide:NO];
+    
+    // Explicitly exclude from the Windows menu
+    [window setExcludedFromWindowsMenu:YES];
+    
+    // Try to make it a utility window (lower priority in window lists)
+    [window setStyleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskUtilityWindow];
+    
+    // Set subrole to make it behave more like a desktop element
+    [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
+    [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
+    [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
+    
     updateCollectionBehavior(window);
 
     gTrackedWindow = window;
@@ -118,6 +140,17 @@ void enableSpaceChangeReapplyImpl(bool enable)
         reapplyForCurrentSpace();
     } else {
         uninstallSpaceObserver();
+    }
+}
+
+void hideDockIconImpl(bool hide)
+{
+    ProcessSerialNumber psn = { 0, kCurrentProcess };
+
+    if (hide) {
+        TransformProcessType(&psn, kProcessTransformToUIElementApplication);
+    } else {
+        TransformProcessType(&psn, kProcessTransformToForegroundApplication);
     }
 }
 }

@@ -4,6 +4,7 @@
 namespace ScreenPlay::MacIntegration {
 void setBackgroundLevelImpl(void* cocoaWindowOrView);
 void enableSpaceChangeReapplyImpl(bool enable);
+void hideDockIconImpl(bool hide);
 
 void setBackgroundLevel(void* cocoaWindowOrView)
 {
@@ -13,5 +14,10 @@ void setBackgroundLevel(void* cocoaWindowOrView)
 void enableSpaceChangeReapply(bool enable)
 {
     enableSpaceChangeReapplyImpl(enable);
+}
+
+void hideDockIcon(bool hide)
+{
+    hideDockIconImpl(hide);
 }
 }

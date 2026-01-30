@@ -15,9 +15,13 @@
 
 #include <string>
 
-#include "ScreenPlayGodotWallpaper.h"
-#include "WindowsPipe.h"
+#include "LocalSocket.h"
+
+#if defined(_WIN32)
 #include "windowsintegration.h"
+#elif defined(__APPLE__)
+#include "macintegration.h"
+#endif
 
 class ScreenPlayGodotWallpaper : public godot::Node {
     GDCLASS(ScreenPlayGodotWallpaper, Node)
@@ -53,22 +57,25 @@ protected:
     static void _bind_methods();
 
 private:
+#if defined(_WIN32)
     bool configureWindowGeometry();
     void hideFromTaskbar(HWND hwnd);
+#endif
     void _on_pipe_read_timer_timeout();
 
 private:
-    OVERLAPPED overlappedRead = {};
-    OVERLAPPED overlappedWrite = {};
-
     godot::String m_appID = "";
     godot::String m_projectPath = "";
     godot::String m_projectPackageFile = "";
+#if defined(_WIN32)
     ScreenPlay::WindowsIntegration m_windowsIntegration;
+#elif defined(__APPLE__)
+    void* m_macWindowHandle = nullptr;
+#endif
     double m_timesinceLastRead = 0.0;
     bool m_pipeConnected = false;
     bool m_screenPlayConnected = false;
-    WindowsPipe m_windowsPipe;
+    LocalSocket m_localSocket;
     godot::Timer* m_pipeReadTimer = nullptr;
 
     godot::PackedInt64Array m_activeScreensList;

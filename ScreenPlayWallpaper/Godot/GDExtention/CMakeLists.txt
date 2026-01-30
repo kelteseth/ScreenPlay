@@ -1,19 +1,82 @@
 cmake_minimum_required(VERSION 3.24.0)
 
+if(APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build a universal binary" FORCE)
+endif()
+
 # Main project information
 project(ScreenPlayGodotWallpaper LANGUAGES CXX)
 find_package(Catch2 CONFIG REQUIRED)
-find_package(unofficial-godot-cpp CONFIG REQUIRED)
+
+# Configure godot-cpp based on platform
+if(APPLE)
+    # macOS uses /ThirdParty folder FetchContent to build from source due to universal binary needs
+    # godot-cpp is fetched and made available in ThirdParty/CMakeLists.txt
+    set(godot_cpp_target godot-cpp)
+else()
+    # Windows and Linux use the original configuration
+    set(GODOT_CPP_LOCAL_PATH "" CACHE PATH "Path to a local godot-cpp checkout to use instead of downloading")
+    set(_godot_cpp_default_tag "godot-4.5-stable")
+    if(DEFINED GODOT_CPP_GIT_TAG)
+        if(GODOT_CPP_GIT_TAG STREQUAL "godot-cpp-4.5.1-stable" OR GODOT_CPP_GIT_TAG STREQUAL "godot-cpp-4.5-stable")
+            set(GODOT_CPP_GIT_TAG "${_godot_cpp_default_tag}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+        else()
+            set(GODOT_CPP_GIT_TAG "${GODOT_CPP_GIT_TAG}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+        endif()
+    else()
+        set(GODOT_CPP_GIT_TAG "${_godot_cpp_default_tag}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+    endif()
+    unset(_godot_cpp_default_tag)
+    option(SP_GDE_USE_SYSTEM_GODOT_CPP "Use godot-cpp provided through find_package instead of fetching" OFF)
+
+    set(godot_cpp_target "")
+
+    if(GODOT_CPP_LOCAL_PATH)
+        add_subdirectory(${GODOT_CPP_LOCAL_PATH} ${CMAKE_BINARY_DIR}/godot-cpp)
+        set(godot_cpp_target godot-cpp)
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/godot-cpp/CMakeLists.txt")
+        add_subdirectory(extern/godot-cpp)
+        set(godot_cpp_target godot-cpp)
+    elseif(SP_GDE_USE_SYSTEM_GODOT_CPP)
+        find_package(unofficial-godot-cpp CONFIG REQUIRED)
+        if(TARGET unofficial::godot::cpp::godot-cpp)
+            set(godot_cpp_target unofficial::godot::cpp::godot-cpp)
+        else()
+            set(godot_cpp_target unofficial::godot::cpp)
+        endif()
+    else()
+        include(FetchContent)
+        set(GODOT_CPP_SYSTEM_HEADERS ON CACHE BOOL "Use system headers for godot-cpp" FORCE)
+        set(GODOT_CPP_INSTALL_HEADERS OFF CACHE BOOL "Skip installing godot-cpp headers" FORCE)
+        FetchContent_Declare(
+            godot_cpp
+            GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
+            GIT_TAG ${GODOT_CPP_GIT_TAG}
+        )
+        FetchContent_MakeAvailable(godot_cpp)
+        set(godot_cpp_target godot-cpp)
+    endif()
+
+    if(NOT godot_cpp_target)
+        message(FATAL_ERROR "Unable to locate a usable godot-cpp target. Provide GODOT_CPP_LOCAL_PATH or initialise extern/godot-cpp.")
+    endif()
+endif()
+
 
 set(SOURCES
     src/ScreenPlayGodotWallpaper.h
     src/ScreenPlayGodotWallpaper.cpp
-    src/WindowsPipe.h
-    src/WindowsPipe.cpp
+    src/LocalSocket.h
+    src/LocalSocket.cpp
     src/RegisterExtension.cpp)
 
 # Create our library
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
+
+set_target_properties(${PROJECT_NAME}
+    PROPERTIES
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON)
 
 if(WIN32)
     # Ensure both Debug and Release configurations use dynamic runtime
@@ -24,9 +87,12 @@ if(WIN32)
                                                        $<$<CONFIG:Release>:_ITERATOR_DEBUG_LEVEL=0>)
 endif()
 
-target_link_libraries(${PROJECT_NAME} PUBLIC unofficial::godot::cpp ScreenPlayWallpaperWindowsIntegration)
 if(WIN32)
-    target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreWindowsExtrasLib)
+    target_link_libraries(${PROJECT_NAME} PUBLIC ${godot_cpp_target} ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib)
+elseif(APPLE)
+    target_link_libraries(${PROJECT_NAME} PUBLIC ${godot_cpp_target} ScreenPlayWallpaperMacIntegration)
+elseif(UNIX)
+    target_link_libraries(${PROJECT_NAME} PUBLIC ${godot_cpp_target})
 endif()
 target_include_directories(${PROJECT_NAME} PRIVATE "src")
 
@@ -37,23 +103,34 @@ file(
     "${CMAKE_CURRENT_SOURCE_DIR}/../../"
     SPGodot_BASE_PATH
     EXPAND_TILDE)
-set(OUT_BASE_PATH "${SPGodot_BASE_PATH}/Godot/ScreenPlayGodot/ScreenPlayGodotWallpaper/lib/")
+set(OUT_BASE_PATH "${SPGodot_BASE_PATH}/Godot/ScreenPlayGodot/ScreenPlayGodotWallpaper/lib")
 
 if(WIN32)
-    set_target_properties(
-        ${PROJECT_NAME}
-        PROPERTIES RUNTIME_OUTPUT_DIRECTORY_DEBUG "${OUT_BASE_PATH}/Windows-AMD64"
-                   RUNTIME_OUTPUT_DIRECTORY_RELEASE "${OUT_BASE_PATH}/Windows-AMD64"
-                   LIBRARY_OUTPUT_DIRECTORY_DEBUG "${OUT_BASE_PATH}/Windows-AMD64"
-                   LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUT_BASE_PATH}/Windows-AMD64")
+    set(GODOT_LIB_SUBDIR "Windows-AMD64")
+elseif(APPLE)
+    set(GODOT_LIB_SUBDIR "macOS-universal")
 else()
+    set(GODOT_LIB_SUBDIR "Linux-x86_64")
+endif()
+
+set(GODOT_LIB_OUTPUT_DIR "${OUT_BASE_PATH}/${GODOT_LIB_SUBDIR}")
+
+set_target_properties(
+    ${PROJECT_NAME}
+    PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
+        LIBRARY_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
+        ARCHIVE_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}")
+
+foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+    string(TOUPPER ${config} config_upper)
     set_target_properties(
         ${PROJECT_NAME}
-        PROPERTIES RUNTIME_OUTPUT_DIRECTORY_DEBUG "${OUT_BASE_PATH}/Linux-x86_64"
-                   RUNTIME_OUTPUT_DIRECTORY_RELEASE "${OUT_BASE_PATH}/Linux-x86_64"
-                   LIBRARY_OUTPUT_DIRECTORY_DEBUG "${OUT_BASE_PATH}/Linux-x86_64"
-                   LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUT_BASE_PATH}/Linux-x86_64")
-endif()
+        PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
+            LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
+            ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}")
+endforeach()
 
 # To make it also work inside ScreenPlay dir
 add_custom_command(
@@ -75,13 +152,13 @@ elseif(UNIX AND NOT APPLE)
 endif()
 
 # Use generator expression directly in the command instead of pre-building the string
-add_custom_command(
-    TARGET ScreenPlayGodotWallpaper
-    POST_BUILD
-    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}"
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (extension updated)"
-    VERBATIM)
+# add_custom_command(
+#     TARGET ScreenPlayGodotWallpaper
+#     POST_BUILD
+#     COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}"
+#     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+#     COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (extension updated)"
+#     VERBATIM)
 
 # Needs the output bin folder that is created by ScreenPlayApp
 add_dependencies(ScreenPlayGodotWallpaper ScreenPlayApp)
@@ -128,6 +205,9 @@ elseif(APPLE)
     set(GODOT_PATH "${CMAKE_SOURCE_DIR}/ThirdParty/Godot/${GODOT_EDITOR_NAME}")
 
     # For macOS, copy to the build directory
+    # Note: This copies Godot.app inside ScreenPlay.app (nested .app bundles).
+    # While unusual, this works on macOS. The actual executable is accessed at
+    # Godot.app/Contents/MacOS/Godot by the godothandler code.
     add_custom_command(
         TARGET ScreenPlayGodotWallpaper
         POST_BUILD
@@ -136,6 +216,8 @@ elseif(APPLE)
         VERBATIM)
 
     # Install Godot.app to deploy folder
+    # Note: Installing nested .app bundle - ensure proper code signing order
+    # (sign Godot.app first, then ScreenPlay.app)
     install(
         DIRECTORY ${GODOT_PATH}
         DESTINATION ${CMAKE_INSTALL_BINDIR}

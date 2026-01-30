@@ -253,8 +253,14 @@ void Settings::setupWidgetAndWindowPaths()
         m_globalVariables->setWidgetExecutablePath(QUrl::fromUserInput(appDir.path() + "/SPWidget").toLocalFile());
         m_globalVariables->setWallpaperExecutablePath(QUrl::fromUserInput(appDir.path() + "/SPWallpaper").toLocalFile());
         m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/ScreenPlayWallpaperGodot").toLocalFile());
-        const auto godotEditorName = "Godot_" + godotVersion + "-stable_osx.universal";
-        m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/" + godotEditorName));
+        // On macOS, Godot is distributed as Godot.app bundle
+        const auto godotEditorName = "Godot.app";
+        if(m_isDeployVersion) {
+            // TODO In deploy version Godot execuable is combined inside the .app bundle
+            m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/" + godotEditorName).toLocalFile());
+        } else {
+            m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/../" + godotEditorName).toLocalFile());
+        }
     } else if (QSysInfo::kernelType() == "linux") {
         m_globalVariables->setWidgetExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWidget/SPWidget"));
         m_globalVariables->setWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaper/SPWallpaper"));

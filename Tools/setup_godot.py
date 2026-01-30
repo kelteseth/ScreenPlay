@@ -3,8 +3,9 @@
 import os
 import sys
 import shutil
-import util
+import shlex
 from pathlib import Path
+
 import defines
 import util
 
@@ -30,6 +31,16 @@ def download_godot(exe_zip_filename: str, export_templates: str, download_destin
     return True
 
 
+def _godot_templates_base_dir() -> str:
+    if sys.platform == "win32":
+        return os.path.join(os.getenv('APPDATA'), "Godot/export_templates")
+    if sys.platform == "linux":
+        return os.path.join(str(Path.home()), ".local/share/godot/export_templates")
+    if sys.platform == "darwin":
+        return os.path.join(str(Path.home()), "Library/Application Support/Godot/export_templates")
+    raise RuntimeError(f"Unsupported platform for Godot templates: {sys.platform}")
+
+
 def unzip_godot(exe_zip_filepath: str, export_templates_filepath: str, destination_path: str) -> bool:
     print("🪛 Unzip Godot")
     util.unzip(exe_zip_filepath, destination_path)
@@ -38,15 +49,10 @@ def unzip_godot(exe_zip_filepath: str, export_templates_filepath: str, destinati
     # with the folder structure where the version comes after: /home/eli/.local/share/godot/export_templates/
     # Rename: AppData\Roaming\Godot\export_templates\templates
     # to    : AppData\Roaming\Godot\export_templates\3.4.stable
-    godot_templates_dir = ""
-    if sys.platform == "win32":
-        godot_templates_dir = os.path.join(
-            os.getenv('APPDATA'), "Godot/export_templates")
-    elif sys.platform == "linux":
-        godot_templates_dir = os.path.join(
-            str(Path.home()), ".local/share/godot/export_templates")
+    godot_templates_dir = _godot_templates_base_dir()
     os.makedirs(godot_templates_dir, exist_ok=True)
-    export_templates_destination_version = f"{godot_templates_dir}/{defines.GODOT_VERSION}.{defines.GODOT_RELEASE_TYPE}"
+    export_templates_destination_version = os.path.join(
+        godot_templates_dir, f"{defines.GODOT_VERSION}.{defines.GODOT_RELEASE_TYPE}")
 
     # Remove previous folder
     if os.path.exists(export_templates_destination_version):
@@ -54,8 +60,11 @@ def unzip_godot(exe_zip_filepath: str, export_templates_filepath: str, destinati
         shutil.rmtree(export_templates_destination_version)
 
     util.unzip(export_templates_filepath, godot_templates_dir)
-    os.rename(os.path.join(godot_templates_dir, "templates"),
-              export_templates_destination_version)
+    extracted_templates_path = os.path.join(godot_templates_dir, "templates")
+    if not os.path.exists(extracted_templates_path):
+        print(f"Error: expected templates folder missing at {extracted_templates_path}")
+        return False
+    os.rename(extracted_templates_path, export_templates_destination_version)
 
     print(f"🚮 Remove {exe_zip_filepath}")
     try:
@@ -86,11 +95,17 @@ def setup_godot() -> bool:
     if not unzip_godot(exe_zip_filepath, export_templates_filepath, destination_path):
         return False
     
-    # Linux needs to change file permission to be able to run godot
+    # Ensure the editor binary is executable where required
     if sys.platform == "linux":
         command = f"chmod +x {defines.GODOT_EDITOR_EXECUTABLE}"
         print(f"Make editor executable: {command} at {destination_path}")
         util.run(command,destination_path)
+    elif sys.platform == "darwin":
+        editor_binary = Path(destination_path) / defines.GODOT_EDITOR_EXECUTABLE / "Contents/MacOS/Godot"
+        if editor_binary.exists():
+            command = f"chmod +x {shlex.quote(str(editor_binary))}"
+            print(f"Make editor executable: {command}")
+            util.run(command)
 
     return True
 

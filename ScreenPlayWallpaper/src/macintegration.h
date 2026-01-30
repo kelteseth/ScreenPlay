@@ -13,4 +13,10 @@ void setBackgroundLevel(void* cocoaWindowOrView);
  * Enable this when the wallpaper falls behind after space transitions.
  */
 void enableSpaceChangeReapply(bool enable);
+
+/*!\
+ * Hide the application from the Dock and prevent it from appearing in app switcher.\
+ * Call this early in application lifecycle, ideally before creating windows.
+ */
+void hideDockIcon(bool hide);
 }

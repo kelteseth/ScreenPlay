@@ -47,6 +47,8 @@ def build_godot(abs_build_path: str,  build_type: str):
     project_path = Path(util.repo_root_path()).joinpath("ScreenPlayWallpaper/Godot/ScreenPlayGodot").resolve()
     apps_path = os.path.join(defines.THIRDPATH_PATH,"Godot")
     godot_executable = os.path.join(apps_path, defines.GODOT_EDITOR_EXECUTABLE)
+    if sys.platform == "darwin":
+        godot_executable = os.path.join(godot_executable, "Contents", "MacOS", "Godot")
     screenPlayWallpaperGodot_executable = Path(abs_build_path).joinpath(defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE).resolve()
     
     # Determine platform-specific export target and library folder
@@ -55,12 +57,12 @@ def build_godot(abs_build_path: str,  build_type: str):
         export_target = "Windows Desktop"
         lib_extensions = ["*.dll"]
     elif sys.platform == "darwin":
-        platform_folder = "Darwin-x86_64"  # Could also be Darwin-arm64 for Apple Silicon
+        platform_folder = "macOS-universal"
         export_target = "macOS"
-        lib_extensions = ["*.dylib", "*.so"]
+        lib_extensions = ["*.dylib"]
     elif sys.platform == "linux":
         platform_folder = "Linux-x86_64"
-        export_target = "Linux/X11"
+        export_target = "Linux"
         lib_extensions = ["*.so"]
     else:
         raise Exception(f"Unsupported platform: {sys.platform}")
@@ -87,12 +89,16 @@ def build_godot(abs_build_path: str,  build_type: str):
             print(f"Available library folders: {available_folders}")
             
             # Try to find a suitable folder based on platform
-            if sys.platform == "win32" and any("Windows" in folder for folder in available_folders):
-                platform_folder = next(folder for folder in available_folders if "Windows" in folder)
-            elif sys.platform == "darwin" and any("Darwin" in folder or "macOS" in folder for folder in available_folders):
-                platform_folder = next(folder for folder in available_folders if "Darwin" in folder or "macOS" in folder)
-            elif sys.platform == "linux" and any("Linux" in folder for folder in available_folders):
-                platform_folder = next(folder for folder in available_folders if "Linux" in folder)
+            if sys.platform == "win32":
+                platform_folder = next((folder for folder in available_folders if "Windows" in folder), platform_folder)
+            elif sys.platform == "darwin":
+                for candidate in ("macOS", "Darwin"):
+                    match = next((folder for folder in available_folders if candidate in folder), None)
+                    if match:
+                        platform_folder = match
+                        break
+            elif sys.platform == "linux":
+                platform_folder = next((folder for folder in available_folders if "Linux" in folder), platform_folder)
             
             lib_source_folder = lib_base_folder.joinpath(platform_folder)
     

@@ -25,13 +25,12 @@ QT_VERSION = "6.10.0"
 QT_BIN_PATH = QT_PATH.joinpath(f"{QT_VERSION}/{QT_PLATFORM}/bin")
 QT_TOOLS_PATH = QT_PATH.joinpath("Tools/")
 QT_IFW_VERSION = "4.8.1"
-# 04.09.2025 https://github.com/microsoft/vcpkg :
-VCPKG_VERSION = "2dc54df"
+# 08.11.2025 https://github.com/microsoft/vcpkg :
+VCPKG_VERSION = "365f644"
 VCPKG_BASE_PACKAGES =  [
         "curl",
         "openssl",
         "libarchive",
-        "godot-cpp",
         "fmt",
         "catch2",
         "libxml2"
@@ -40,7 +39,7 @@ PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
 FFMPEG_VERSION_MAC = "8.0"
 FFMPEG_VERSION_WIN = "8.0.0"
 # None stable version omit patch: 4.3-rc2 or 4.5 stable
-GODOT_VERSION = "4.5"
+GODOT_VERSION = "4.5.1"
 GODOT_RELEASE_TYPE = "stable"
 GODOT_DOWNLOAD_SERVER = "https://github.com/godotengine/godot-builds/releases/download"
 if sys.platform == "win32":
@@ -54,7 +53,8 @@ elif sys.platform == "darwin":
     # Godot_v4.2-beta6_macos.universal.zip 
     GODOT_EDITOR_EXECUTABLE = "Godot.app"
     GODOT_EDITOR_DOWNLOAD_NAME =  f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_macos.universal.zip"
-    GODOT_TEMPLATES_PATH = "TODO"
+    GODOT_TEMPLATES_PATH = os.path.join(
+        Path.home(), f"Library/Application Support/Godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 elif sys.platform == "linux":
     SCREENPLAYWALLPAPER_GODOT_EXECUTABLE = "ScreenPlayWallpaperGodot"
     # Godot_v4.2-beta6_linux.x86_64

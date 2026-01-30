@@ -29,8 +29,19 @@ GodotHandler::GodotHandler(QObject* parent)
 bool GodotHandler::openGodotEditor(const QString& contentPath, const QString& godotEditorExecutablePath) const
 {
     const QList<QString> godotCmd = { "--editor", "--path", m_util.toLocal(contentPath) };
+    
+    // On macOS, handle .app bundles by getting the actual executable inside
+    QString actualGodotPath = godotEditorExecutablePath;
+    QFileInfo godotExeInfo(godotEditorExecutablePath);
+    
+    if (godotExeInfo.isDir() && godotEditorExecutablePath.endsWith(".app")) {
+        // This is a macOS .app bundle, get the actual executable
+        actualGodotPath = godotEditorExecutablePath + "/Contents/MacOS/Godot";
+        qInfo() << "Using Godot executable from .app bundle:" << actualGodotPath;
+    }
+    
     QProcess process;
-    process.setProgram(godotEditorExecutablePath);
+    process.setProgram(actualGodotPath);
     process.setArguments(godotCmd);
     return process.startDetached();
 }
@@ -179,13 +190,43 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
             co_return Result { false, {}, tr("No usable Godot export preset found") };
         }
 
+        // Verify that the Godot executable exists before attempting export
+        // On macOS, handle .app bundles by getting the actual executable inside
+        QString actualGodotPath = godotEditorExecutablePath;
+        QFileInfo godotExeInfo(godotEditorExecutablePath);
+        
+        if (godotExeInfo.isDir() && godotEditorExecutablePath.endsWith(".app")) {
+            // This is a macOS .app bundle, get the actual executable
+            QString bundleExecutable = godotEditorExecutablePath + "/Contents/MacOS/Godot";
+            QFileInfo bundleExeInfo(bundleExecutable);
+            if (bundleExeInfo.exists() && bundleExeInfo.isExecutable()) {
+                actualGodotPath = bundleExecutable;
+                qInfo() << "Using Godot executable from .app bundle:" << actualGodotPath;
+            } else {
+                QString errorMessage = tr("Godot executable not found inside .app bundle at: %1").arg(bundleExecutable);
+                qCritical() << errorMessage;
+                co_return Result { false, {}, errorMessage };
+            }
+        } else {
+            if (!godotExeInfo.exists()) {
+                QString errorMessage = tr("Godot executable not found at: %1").arg(godotEditorExecutablePath);
+                qCritical() << errorMessage;
+                co_return Result { false, {}, errorMessage };
+            }
+            if (!godotExeInfo.isExecutable()) {
+                QString errorMessage = tr("Godot executable is not executable: %1").arg(godotEditorExecutablePath);
+                qCritical() << errorMessage;
+                co_return Result { false, {}, errorMessage };
+            }
+        }
+
         // Choose the Godot export preset based on the detected OS or fallback
         const QList<QString> godotCmd
             = { "--export-pack", "--headless", exportPresetName, packageFileName };
 
         QProcess process;
         process.setWorkingDirectory(projectPath);
-        process.setProgram(godotEditorExecutablePath);
+        process.setProgram(actualGodotPath);
         process.setArguments(godotCmd);
         using namespace QCoro;
         auto coro_process = qCoro(process);
