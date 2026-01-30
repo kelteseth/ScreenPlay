@@ -7,6 +7,7 @@ import platform
 from urllib.request import urlopen
 import subprocess
 import os
+import stat
 import defines
 from shutil import move, rmtree
 from util import cd_repo_root_path
@@ -85,10 +86,20 @@ def download_prebuild_ffmpeg_mac(extraction_path: str):
     ffmpeg_path_and_filename = download(
         download_server_base_url, extraction_path, ffmpeg_zip_name)
     extract_zip(extraction_path, ffmpeg_path_and_filename)
+    
+    # Set execute permissions on ffmpeg
+    ffmpeg_binary = os.path.join(extraction_path, "ffmpeg")
+    os.chmod(ffmpeg_binary, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+    print(f"Set execute permissions on {ffmpeg_binary}")
 
     ffprobe_path_and_filename = download(
         download_server_base_url, extraction_path, ffprobe_zip_name)
     extract_zip(extraction_path, ffprobe_path_and_filename)
+    
+    # Set execute permissions on ffprobe
+    ffprobe_binary = os.path.join(extraction_path, "ffprobe")
+    os.chmod(ffprobe_binary, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+    print(f"Set execute permissions on {ffprobe_binary}")
 
 
 def download_prebuild_ffmpeg_windows(extraction_path: str):
