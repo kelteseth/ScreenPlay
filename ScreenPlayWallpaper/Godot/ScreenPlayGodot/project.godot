@@ -19,6 +19,11 @@ run/low_processor_mode=true
 boot_splash/show_image=false
 config/icon="res://icon.svg"
 
+[debug]
+
+settings/stdout/verbose_stdout=true
+file_logging/enable_file_logging=true
+
 [display]
 
 window/size/viewport_width=1

@@ -57,13 +57,13 @@ def download(aqt_path: Path, qt_platform: Path):
         os = "linux"
         extra_qt_packages = "qtwaylandcompositor debug_info "
 
-    # Windows: python -m aqt list-qt windows desktop --arch 6.10.0
-    # Linux: python3  -m aqt list-qt linux desktop --arch 6.10.0
+    # Windows: python -m aqt list-qt windows desktop --arch 6.10.1
+    # Linux: python3  -m aqt list-qt linux desktop --arch 6.10.1
     qt_packages = "qt3d qtquick3d qtconnectivity qt5compat qtimageformats qtmultimedia qtshadertools qtwebchannel qtwebengine qtwebsockets qtwebview qtpositioning "
     qt_packages += extra_qt_packages
-    # Windows: python -m aqt list-qt windows desktop --modules 6.10.0 win64_msvc2022_64
-    # Linux:  python3 -m aqt list-qt linux  desktop --modules 6.10.0 linux_gcc_64
-    # Linux:  python3 -m aqt list-qt mac  desktop --modules 6.10.0 clang_64
+    # Windows: python -m aqt list-qt windows desktop --modules 6.10.1 win64_msvc2022_64
+    # Linux:  python3 -m aqt list-qt linux  desktop --modules 6.10.1 linux_gcc_64
+    # Linux:  python3 -m aqt list-qt mac  desktop --modules 6.10.1 clang_64
 
     # debug_info:
     # Mac: Does not exist
@@ -72,6 +72,12 @@ def download(aqt_path: Path, qt_platform: Path):
     
     print(f"Downloading: {qt_packages} to {aqt_path}")
     execute(f"{defines.PYTHON_EXECUTABLE} -m aqt install-qt -O  {aqt_path} {os} desktop {defines.QT_VERSION} {qt_platform} -m {qt_packages}")
+
+    # Download Qt sources for debugging - allows stepping into Qt source code
+    # The debug_info module only provides PDB files that reference original build paths
+    source_modules = " ".join(defines.QT6_SOURCE_MODULES)
+    print(f"Downloading Qt {defines.QT_VERSION} sources for debugging: {source_modules}")
+    execute(f"{defines.PYTHON_EXECUTABLE} -m aqt install-src -O {aqt_path} {os} desktop {defines.QT_VERSION} --archives {source_modules}")
 
     # Tools can only be installed one at the time:
     # see:  python -m aqt list-tool windows desktop
@@ -88,7 +94,7 @@ def setup_qt():
     print(f"Setup Qt via aqt at {aqt_path}")
 
     if system() == "Windows":
-        qt_platform = "win64_msvc2022_64" # 6.10.0 win64_msvc2022_64
+        qt_platform = "win64_msvc2022_64" # 6.10.1 win64_msvc2022_64
     elif system() == "Darwin":
         qt_platform = "clang_64"
     elif system() == "Linux":

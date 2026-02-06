@@ -77,6 +77,7 @@ set(QML
     qml/Components/TimelineSection.qml
     qml/Components/TrayIcon.qml
     qml/ContentSettings/ContentSettingsView.qml
+    qml/ContentSettings/DefaultGodotControls.qml
     qml/ContentSettings/DefaultVideoControls.qml
     qml/ContentSettings/MonitorSelection.qml
     qml/ContentSettings/MonitorSelectionItem.qml
@@ -110,8 +111,8 @@ set(QML
     qml/Navigation/ExitPopup.qml
     qml/Navigation/Navigation.qml
     qml/ScreenPlayMain.qml
-    qml/Settings/SettingBool.qml
     qml/Settings/SettingsButton.qml
+    qml/Settings/SettingsCheckbox.qml
     qml/Settings/SettingsComboBox.qml
     qml/Settings/SettingsExpander.qml
     qml/Settings/SettingsHeader.qml
@@ -285,6 +286,8 @@ if(WIN32)
     # CURL must be included before sentry because sentry needs the module and does not include it itself on macos...
     find_package(CURL CONFIG REQUIRED)
     find_package(sentry CONFIG REQUIRED)
+    include(FixSentryCrashpad)
+    fix_sentry_crashpad_wer()
 endif()
 
 find_package(
@@ -356,6 +359,9 @@ endif()
 qt_add_executable(ScreenPlayApp main.cpp)
 
 target_link_libraries(ScreenPlayApp PRIVATE ScreenPlayLib ScreenPlayLibplugin)
+
+# Ensure wallpaper and widget executables are built alongside the main app
+add_dependencies(ScreenPlayApp SPWallpaper SPWidget)
 
 if(${SCREENPLAY_TESTS})
     # Unit tests - fast, no GUI/QML dependencies

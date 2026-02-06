@@ -53,7 +53,7 @@ Item {
                     anchors.margins: 20
                     spacing: 20
 
-                    SettingBool {
+                    SettingsCheckbox {
                         headline: qsTr("Autostart")
                         description: qsTr("ScreenPlay will start with Windows and will setup your Desktop every time for you.")
                         isChecked: App.settings.autostart
@@ -64,7 +64,7 @@ Item {
 
                     SettingsHorizontalSeperator {}
 
-                    SettingBool {
+                    SettingsCheckbox {
                         headline: qsTr("Always minimize to system tray")
                         description: qsTr("When enabled, ScreenPlay will automatically minimize to the system tray instead of showing the exit dialog when closing the main window.")
                         isChecked: App.settings.alwaysMinimize
@@ -75,7 +75,7 @@ Item {
 
                     SettingsHorizontalSeperator {}
 
-                    SettingBool {
+                    SettingsCheckbox {
                         height: 70
                         headline: qsTr("Send anonymous crash reports and statistics")
                         description: qsTr("Help us make ScreenPlay faster and more stable. All collected data is purely anonymous and only used for development purposes! We use <a href=\"https://sentry.io\">sentry.io</a> to collect and analyze this data. A <b>big thanks to them</b> for providing us with free premium support for open source projects!")
@@ -253,7 +253,7 @@ Item {
                     anchors.margins: 20
                     spacing: 20
 
-                    SettingBool {
+                    SettingsCheckbox {
                         headline: qsTr("Start Wallpaper Muted")
                         description: qsTr("Defaults to a muted wallpaper. You can always change this at a alter date in the Configure Content menu.")
                         isChecked: App.settings.startWallpaperMuted
@@ -272,7 +272,7 @@ Item {
                                 width: parent ? parent.width : 0
                                 spacing: 0
 
-                                SettingBool {
+                                SettingsCheckbox {
                                     headline: qsTr("Keep Wallpaper On All Spaces")
                                     description: qsTr("Reapply the wallpaper window after Mission Control space changes so it stays visible on every desktop. You need to restart the wallpaper for this setting to take effect.")
                                     isChecked: App.settings.macReapplySpaces
@@ -324,63 +324,6 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsComboBox {
-                        id: cbGodotFps
-
-                        headline: qsTr("Godot Wallpaper FPS")
-                        description: qsTr("Set the target framerate for Godot-based wallpapers. Higher values provide smoother animation but use more system resources.")
-                        proFeature: true
-                        comboBox {
-                            Component.onCompleted: {
-                                if (App.globalVariables.isBasicVersion()) {
-                                    // For basic version, default to 60 FPS
-                                    comboBox.currentIndex = comboBox.indexOfValue(Settings.GodotFps.Fps60)
-                                } else {
-                                    comboBox.currentIndex = comboBox.indexOfValue(App.settings.godotFps)
-                                }
-                            }
-                            model: ListModel {
-                                ListElement {
-                                    value: Settings.GodotFps.Fps1
-                                    text: "1 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Fps24
-                                    text: "24 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Fps30
-                                    text: "30 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Fps60
-                                    text: "60 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Fps120
-                                    text: "120 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Fps144
-                                    text: "144 FPS"
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Unlimited
-                                    text: qsTr("Unlimited")
-                                }
-                                ListElement {
-                                    value: Settings.GodotFps.Vsync
-                                    text: qsTr("VSync")
-                                }
-                            }
-                            onActivated: {
-                                App.settings.setGodotFps(cbGodotFps.comboBox.currentValue)
-                            }
-                        }
-                    }
-
-                    SettingsHorizontalSeperator {}
-
-                    SettingsComboBox {
                         id: cbGraphicsApi
 
                         headline: qsTr("Video Wallpaper Graphics API")
@@ -403,6 +346,221 @@ Item {
                             }
                             onActivated: {
                                 App.settings.setGraphicsApi(cbGraphicsApi.comboBox.currentValue)
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsPage {
+
+                header: SettingsHeader {
+                    id: headerGodot
+
+                    text: qsTr("Godot Engine")
+                    image: "qrc:/qt/qml/ScreenPlay/assets/icons/icon_code.svg"
+                }
+
+                Column {
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 20
+
+                    SettingsComboBox {
+                        id: cbGodotFps
+
+                        headline: qsTr("Godot Wallpaper FPS")
+                        description: qsTr("Set the target framerate for Godot-based wallpapers. Higher values provide smoother animation but use more system resources.")
+                        proFeature: true
+                        comboBox {
+                            Component.onCompleted: {
+                                if (App.globalVariables.isBasicVersion()) {
+                                    // For basic version, default to 60 FPS
+                                    comboBox.currentIndex = comboBox.indexOfValue(Godot.Fps.Fps60)
+                                } else {
+                                    comboBox.currentIndex = comboBox.indexOfValue(App.settings.godotFps)
+                                }
+                            }
+                            model: ListModel {
+                                ListElement {
+                                    value: Godot.Fps.Fps1
+                                    text: "1 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps6
+                                    text: "6 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps12
+                                    text: "12 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps24
+                                    text: "24 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps30
+                                    text: "30 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps60
+                                    text: "60 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps120
+                                    text: "120 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Fps144
+                                    text: "144 FPS"
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Unlimited
+                                    text: qsTr("Unlimited")
+                                }
+                                ListElement {
+                                    value: Godot.Fps.Vsync
+                                    text: qsTr("VSync")
+                                }
+                            }
+                            onActivated: {
+                                App.settings.setGodotFps(cbGodotFps.comboBox.currentValue)
+                            }
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    SettingsComboBox {
+                        id: cbGodot3DScaleMode
+
+                        headline: qsTr("3D Scaling Mode")
+                        description: qsTr("Bilinear renders at different resolution to either undersample or supersample. FSR 1.0 (FidelityFX Super Resolution) produces high quality images at fast framerates using spatially-aware upscaling. FSR 2.2 provides even higher quality with temporal antialiasing but is more expensive. Note: FSR modes are only effective with Forward+ rendering.")
+                        proFeature: true
+                        comboBox {
+                            Component.onCompleted: {
+                                if (App.globalVariables.isBasicVersion()) {
+                                    comboBox.currentIndex = comboBox.indexOfValue(Godot.ScaleMode3D.Bilinear)
+                                } else {
+                                    comboBox.currentIndex = comboBox.indexOfValue(App.settings.godot3DScaleMode)
+                                }
+                            }
+                            model: ListModel {
+                                ListElement {
+                                    value: Godot.ScaleMode3D.Bilinear
+                                    text: qsTr("Bilinear")
+                                }
+                                ListElement {
+                                    value: Godot.ScaleMode3D.FSR1_0
+                                    text: "FSR 1.0"
+                                }
+                                ListElement {
+                                    value: Godot.ScaleMode3D.FSR2_2
+                                    text: "FSR 2.2"
+                                }
+                            }
+                            onActivated: {
+                                App.settings.setGodot3DScaleMode(cbGodot3DScaleMode.comboBox.currentValue)
+                            }
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 20
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 20
+                            spacing: 6
+
+                            Text {
+                                text: qsTr("3D Render Scale")
+                                color: Material.foreground
+                                font.family: App.settings.font
+                                font.pointSize: 12
+                            }
+
+                            Text {
+                                text: qsTr("Scales the 3D render buffer. Values lower than 1.0 speed up rendering at cost of quality (undersampling). Values greater than 1.0 improve quality at high performance cost (supersampling). Range: 0.25 - 2.0")
+                                color: Material.theme === Material.Light ? Qt.lighter(Material.foreground) : Qt.darker(Material.foreground)
+                                font.family: App.settings.font
+                                font.pointSize: 10
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        SpinBox {
+                            id: sb3DScale
+                            from: 25
+                            to: 200
+                            stepSize: 5
+                            value: Math.round(App.settings.godot3DScale * 100)
+                            enabled: !App.globalVariables.isBasicVersion()
+                            editable: true
+                            Layout.rightMargin: 20
+
+                            property int decimals: 2
+                            property real realValue: value / 100
+
+                            validator: DoubleValidator {
+                                bottom: Math.min(sb3DScale.from, sb3DScale.to)
+                                top: Math.max(sb3DScale.from, sb3DScale.to)
+                            }
+
+                            textFromValue: function (value, locale) {
+                                return Number(value / 100).toLocaleString(locale, 'f', sb3DScale.decimals)
+                            }
+
+                            valueFromText: function (text, locale) {
+                                return Math.round(Number.fromLocaleString(locale, text) * 100)
+                            }
+
+                            onValueModified: {
+                                App.settings.setGodot3DScale(realValue)
+                            }
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    SettingsComboBox {
+                        id: cbGodotRenderingDriver
+
+                        headline: qsTr("Rendering Driver")
+                        description: qsTr("Sets the rendering backend. Vulkan offers the best performance and features. D3D12 is Windows-only and may work better on some systems. OpenGL3 provides broader compatibility. You must restart the wallpaper for this to take effect.")
+                        proFeature: true
+                        comboBox {
+                            Component.onCompleted: {
+                                if (App.globalVariables.isBasicVersion()) {
+                                    comboBox.currentIndex = comboBox.indexOfValue(Godot.RenderingDriver.Vulkan)
+                                } else {
+                                    comboBox.currentIndex = comboBox.indexOfValue(App.settings.godotRenderingDriver)
+                                }
+                            }
+                            model: ListModel {
+                                ListElement {
+                                    value: Godot.RenderingDriver.Vulkan
+                                    text: "Vulkan"
+                                }
+                                ListElement {
+                                    value: Godot.RenderingDriver.D3D12
+                                    text: "DirectX 12 (Windows Only)"
+                                }
+                                ListElement {
+                                    value: Godot.RenderingDriver.OpenGL3
+                                    text: "OpenGL 3"
+                                }
+                                ListElement {
+                                    value: Godot.RenderingDriver.OpenGL3_Angle
+                                    text: "OpenGL 3 ANGLE"
+                                }
+                            }
+                            onActivated: {
+                                App.settings.setGodotRenderingDriver(cbGodotRenderingDriver.comboBox.currentValue)
                             }
                         }
                     }

@@ -19,9 +19,7 @@
                 "host-windows"
             ],
             "cacheVariables": {
-                "VCPKG_TARGET_TRIPLET": "x64-windows",
-                "GODOT_USE_STATIC_CPP": "OFF",
-                "GODOT_DEBUG_CRT": "ON"
+                "VCPKG_TARGET_TRIPLET": "x64-windows"
             },
             "toolset": {
                 "value": "host=x64",
@@ -39,7 +37,7 @@
                 "windows-base"
             ],
             "cacheVariables": {
-                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.0/msvc2022_64"
+                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.1/msvc2022_64"
             }
         },
         {
@@ -83,6 +81,7 @@
         },
         {
             "name": "windows-clang-base",
+            "hidden": true,
             "inherits": "windows-base-aqt",
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "C:/Program Files/LLVM/bin/clang-cl.exe",
@@ -134,6 +133,30 @@
         }
     ],
     "buildPresets": [
+        {
+            "name": "windows-msvc-debug",
+            "configurePreset": "windows-msvc-debug"
+        },
+        {
+            "name": "windows-msvc-relwithdebinfo",
+            "configurePreset": "windows-msvc-relwithdebinfo"
+        },
+        {
+            "name": "windows-msvc-release",
+            "configurePreset": "windows-msvc-release"
+        },
+        {
+            "name": "windows-clang-debug",
+            "configurePreset": "windows-clang-debug"
+        },
+        {
+            "name": "windows-clang-profile",
+            "configurePreset": "windows-clang-profile"
+        },
+        {
+            "name": "windows-clang-release",
+            "configurePreset": "windows-clang-release"
+        },
         {
             "name": "windows-deploy-release",
             "configurePreset": "windows-deploy-release",

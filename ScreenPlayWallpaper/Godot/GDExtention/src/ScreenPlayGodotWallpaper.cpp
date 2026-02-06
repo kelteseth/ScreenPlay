@@ -21,6 +21,7 @@ void ScreenPlayGodotWallpaper::_bind_methods()
     ClassDB::bind_method(godot::D_METHOD("get_screenPlayConnected"), &ScreenPlayGodotWallpaper::get_screenPlayConnected);
     ClassDB::bind_method(godot::D_METHOD("get_pipeConnected"), &ScreenPlayGodotWallpaper::get_pipeConnected);
     ClassDB::bind_method(godot::D_METHOD("read_from_pipe"), &ScreenPlayGodotWallpaper::read_from_pipe);
+    ClassDB::bind_method(godot::D_METHOD("writeToPipe", "message"), &ScreenPlayGodotWallpaper::writeToPipe);
     ClassDB::bind_method(godot::D_METHOD("send_ping"), &ScreenPlayGodotWallpaper::send_ping);
     ClassDB::bind_method(godot::D_METHOD("exit"), &ScreenPlayGodotWallpaper::exit);
 
@@ -29,6 +30,17 @@ void ScreenPlayGodotWallpaper::_bind_methods()
 
     ClassDB::bind_method(godot::D_METHOD("get_projectPackageFile"), &ScreenPlayGodotWallpaper::get_projectPackageFile);
     ClassDB::bind_method(godot::D_METHOD("set_projectPackageFile", "projectPackageFile"), &ScreenPlayGodotWallpaper::set_projectPackageFile);
+
+    ClassDB::bind_method(godot::D_METHOD("get_fps"), &ScreenPlayGodotWallpaper::get_fps);
+    ClassDB::bind_method(godot::D_METHOD("set_fps", "fps"), &ScreenPlayGodotWallpaper::set_fps);
+
+    ClassDB::bind_method(godot::D_METHOD("get_scale3d"), &ScreenPlayGodotWallpaper::get_scale3d);
+    ClassDB::bind_method(godot::D_METHOD("set_scale3d", "scale"), &ScreenPlayGodotWallpaper::set_scale3d);
+
+    ClassDB::bind_method(godot::D_METHOD("get_scale3dMode"), &ScreenPlayGodotWallpaper::get_scale3dMode);
+    ClassDB::bind_method(godot::D_METHOD("set_scale3dMode", "mode"), &ScreenPlayGodotWallpaper::set_scale3dMode);
+
+    ClassDB::bind_method(godot::D_METHOD("get_fullPckPath"), &ScreenPlayGodotWallpaper::get_fullPckPath);
 
     ClassDB::bind_method(godot::D_METHOD("get_projectPath"), &ScreenPlayGodotWallpaper::get_projectPath);
     ClassDB::bind_method(godot::D_METHOD("set_projectPath", "path"), &ScreenPlayGodotWallpaper::set_projectPath);
@@ -98,6 +110,41 @@ void ScreenPlayGodotWallpaper::set_projectPackageFile(const godot::String& proje
     m_projectPackageFile = projectPackageFile;
 }
 
+godot::String ScreenPlayGodotWallpaper::get_fps() const
+{
+    return m_fps;
+}
+
+void ScreenPlayGodotWallpaper::set_fps(const godot::String& fps)
+{
+    m_fps = fps;
+}
+
+float ScreenPlayGodotWallpaper::get_scale3d() const
+{
+    return m_scale3d;
+}
+
+void ScreenPlayGodotWallpaper::set_scale3d(float scale)
+{
+    m_scale3d = scale;
+}
+
+godot::String ScreenPlayGodotWallpaper::get_scale3dMode() const
+{
+    return m_scale3dMode;
+}
+
+void ScreenPlayGodotWallpaper::set_scale3dMode(const godot::String& mode)
+{
+    m_scale3dMode = mode;
+}
+
+godot::String ScreenPlayGodotWallpaper::get_fullPckPath() const
+{
+    return m_projectPath + godot::String("/") + m_projectPackageFile;
+}
+
 #if defined(_WIN32)
 bool ScreenPlayGodotWallpaper::configureWindowGeometry()
 {
@@ -111,7 +158,7 @@ bool ScreenPlayGodotWallpaper::configureWindowGeometry()
     }
     // WARNING: Setting Window flags must be called *here*!
     SetWindowLongPtr(m_windowsIntegration.windowHandle(), GWL_EXSTYLE, WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT);
-    SetWindowLongPtr(m_windowsIntegration.windowHandle(), GWL_STYLE, WS_POPUPWINDOW);
+    SetWindowLongPtr(m_windowsIntegration.windowHandle(), GWL_STYLE, WS_POPUP);
 
     return true;
 }
@@ -126,6 +173,11 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
     int64_t handle_int = displayServer->window_get_native_handle(godot::DisplayServer::HandleType::WINDOW_HANDLE);
     HWND hwnd = reinterpret_cast<HWND>(handle_int);
     m_windowsIntegration.setWindowHandle(hwnd);
+
+    // Set Godot window to exclusive fullscreen and borderless to prevent it from managing window size
+    displayServer->window_set_mode(godot::DisplayServer::WindowMode::WINDOW_MODE_EXCLUSIVE_FULLSCREEN);
+    displayServer->window_set_flag(godot::DisplayServer::WindowFlags::WINDOW_FLAG_BORDERLESS, true);
+
     ShowWindow(m_windowsIntegration.windowHandle(), SW_HIDE);
     if (!IsWindow(hwnd)) {
         UtilityFunctions::print("ScreenPlayGodotWallpaper::init Could not get a valid window handle !", activeScreen, handle_int);
@@ -151,10 +203,8 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
         UtilityFunctions::print("setupWallpaperForOneScreen failed status: ", (int)monitor.status);
         return false;
     }
-    displayServer->window_set_size(godot::Vector2((real_t)monitor.monitor->size.cx, (real_t)monitor.monitor->size.cy));
 
-    // SetWindowText(m_windowsIntegration.windowHandle(), "ScreenPlayWallpaperGodot");
-    ShowWindow(hwnd, SW_SHOWNORMAL);
+    ShowWindow(hwnd, SW_SHOW);
 
     return true;
 }
@@ -233,6 +283,7 @@ godot::String ScreenPlayGodotWallpaper::read_from_pipe()
         // No new message
         return "";
     }
+    godot::UtilityFunctions::print("ScreenPlayGodotWallpaper received message: ", outMsg.c_str());
     return godot::String(outMsg.c_str());
 }
 

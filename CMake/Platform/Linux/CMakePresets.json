@@ -19,7 +19,7 @@
                 "host-linux"
             ],
             "cacheVariables": {
-                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.0/gcc_64",
+                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.1/gcc_64",
                 "VCPKG_TARGET_TRIPLET": "x64-linux"
             }
         },
@@ -115,6 +115,30 @@
         }
     ],
     "buildPresets": [
+        {
+            "name": "linux-gcc-debug",
+            "configurePreset": "linux-gcc-debug"
+        },
+        {
+            "name": "linux-gcc-relwithdebinfo",
+            "configurePreset": "linux-gcc-relwithdebinfo"
+        },
+        {
+            "name": "linux-gcc-release",
+            "configurePreset": "linux-gcc-release"
+        },
+        {
+            "name": "linux-clang-debug",
+            "configurePreset": "linux-clang-debug"
+        },
+        {
+            "name": "linux-clang-relwithdebinfo",
+            "configurePreset": "linux-clang-relwithdebinfo"
+        },
+        {
+            "name": "linux-clang-release",
+            "configurePreset": "linux-clang-release"
+        },
         {
             "name": "linux-deploy-release",
             "configurePreset": "linux-deploy-release",

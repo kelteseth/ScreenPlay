@@ -23,7 +23,7 @@
                 "LC_ALL": "en_US.UTF-8"
             },
             "cacheVariables": {
-                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.0/macos",
+                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.1/macos",
                 "VCPKG_TARGET_TRIPLET": "64-osx-universal"
             }
         },
@@ -77,6 +77,18 @@
         }
     ],
     "buildPresets": [
+        {
+            "name": "mac-clang-debug",
+            "configurePreset": "mac-clang-debug"
+        },
+        {
+            "name": "mac-clang-relwithdebinfo",
+            "configurePreset": "mac-clang-relwithdebinfo"
+        },
+        {
+            "name": "mac-clang-release",
+            "configurePreset": "mac-clang-release"
+        },
         {
             "name": "mac-deploy-release",
             "configurePreset": "mac-deploy-release",
