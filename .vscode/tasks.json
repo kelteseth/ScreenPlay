@@ -21,7 +21,15 @@
         {
             "type": "shell",
             "label": "⚙️ Build Godot Wallpaper plugin",
-            "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/bin",
+            "windows": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/bin"
+            },
+            "osx": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/ScreenPlay.app/Contents/MacOS"
+            },
+            "linux": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/bin"
+            },
         },
         {
             "type": "shell",

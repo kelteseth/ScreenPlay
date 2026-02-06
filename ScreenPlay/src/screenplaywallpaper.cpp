@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFileInfoList>
 #include <QLoggingCategory>
+#include <QSettings>
 
 Q_LOGGING_CATEGORY(screenPlayWallpaper, "screenplay.wallpaper")
 
@@ -197,7 +198,25 @@ bool ScreenPlayWallpaper::start()
     setState(ScreenPlayEnums::AppState::Starting);
 
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
-        m_process.setProgram(m_globalVariables->godotWallpaperExecutablePath().toString());
+        QString godotWallpaperPath = m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
+#ifdef Q_OS_MACOS
+        // On macOS, the exported Godot wallpaper is a .app bundle.
+        // Resolve to the actual executable via CFBundleExecutable in Info.plist,
+        // because Godot names the binary after the project (e.g. "ScreenPlayGodot")
+        // which may differ from the .app bundle name.
+        if (QFileInfo(godotWallpaperPath).isDir() && godotWallpaperPath.endsWith(".app")) {
+            const QString plistPath = godotWallpaperPath + "/Contents/Info.plist";
+            QSettings plist(plistPath, QSettings::NativeFormat);
+            QString execName = plist.value("CFBundleExecutable").toString();
+            if (execName.isEmpty()) {
+                // Fallback: use the .app bundle name
+                execName = QFileInfo(godotWallpaperPath).baseName();
+                qCWarning(screenPlayWallpaper) << "Could not read CFBundleExecutable from" << plistPath << "- falling back to" << execName;
+            }
+            godotWallpaperPath = godotWallpaperPath + "/Contents/MacOS/" + execName;
+        }
+#endif
+        m_process.setProgram(godotWallpaperPath);
     } else {
         m_process.setProgram(m_globalVariables->wallpaperExecutablePath().toString());
     }

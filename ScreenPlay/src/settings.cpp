@@ -272,20 +272,26 @@ void Settings::setupWidgetAndWindowPaths()
     } else if (osType == "macos") {
         m_globalVariables->setWidgetExecutablePath(QUrl::fromUserInput(appDir.path() + "/SPWidget").toLocalFile());
         m_globalVariables->setWallpaperExecutablePath(QUrl::fromUserInput(appDir.path() + "/SPWallpaper").toLocalFile());
-        m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/ScreenPlayWallpaperGodot").toLocalFile());
-        // On macOS, Godot is distributed as Godot.app bundle
+        // On macOS, the Godot export produces a .app bundle
+        m_globalVariables->setGodotWallpaperExecutablePath(QUrl::fromLocalFile(appDir.path() + "/ScreenPlayWallpaperGodot.app"));
+        // Godot editor is a nested .app bundle inside ScreenPlay.app/Contents/MacOS/
+        // CMake copies ThirdParty/Godot/Godot.app to $<TARGET_FILE_DIR:ScreenPlayApp>/Godot.app
+        // which resolves to ScreenPlay.app/Contents/MacOS/Godot.app for both deploy and dev builds
         const auto godotEditorName = "Godot.app";
-        if(m_isDeployVersion) {
-            // TODO In deploy version Godot execuable is combined inside the .app bundle
-            m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/" + godotEditorName).toLocalFile());
+        m_globalVariables->setGodotEditorExecutablePath(QUrl::fromLocalFile(appDir.path() + "/" + godotEditorName));
+        if (!QFileInfo::exists(m_globalVariables->godotWallpaperExecutablePath().toLocalFile())) {
+            qInfo() << "Godot wallpaper not yet exported (expected at):" << m_globalVariables->godotWallpaperExecutablePath();
+        }
+        if (!QFileInfo::exists(m_globalVariables->godotEditorExecutablePath().toLocalFile())) {
+            qCritical() << "Invalid godotEditorExecutablePath:" << m_globalVariables->godotEditorExecutablePath();
         } else {
-            m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/../" + godotEditorName).toLocalFile());
+            qInfo() << "Godot editor found at:" << m_globalVariables->godotEditorExecutablePath();
         }
     } else if (QSysInfo::kernelType() == "linux") {
         m_globalVariables->setWidgetExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWidget/SPWidget"));
         m_globalVariables->setWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaper/SPWallpaper"));
         m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaperGodot"));
-        const auto godotEditorName = "Godot_" + godotVersion + "-stable_x11.64";
+        const auto godotEditorName = "Godot_" + godotVersion + "_linux.x86_64";
         m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/" + godotEditorName));
     } else {
         qFatal("OS not supported.");

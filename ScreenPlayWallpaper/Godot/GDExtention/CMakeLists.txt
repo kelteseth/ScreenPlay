@@ -132,11 +132,14 @@ foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
             ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}")
 endforeach()
 
-# To make it also work inside ScreenPlay dir
+# Copy the GDExtension library next to the ScreenPlay executable inside the .app bundle
+# so Godot can find it at runtime during development
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:ScreenPlayGodotWallpaper>" "${CMAKE_BINARY_DIR}/ScreenPlay/")
+    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:ScreenPlayGodotWallpaper>" "$<TARGET_FILE_DIR:ScreenPlayApp>/"
+    COMMENT "Copying $<TARGET_FILE_NAME:ScreenPlayGodotWallpaper> to ScreenPlay.app bundle"
+    VERBATIM)
 
 # Add Godot export when extension is built
 
@@ -144,8 +147,10 @@ if(WIN32)
     set(GODOT_BUILD_PATH $<TARGET_FILE_DIR:ScreenPlayApp>) # Adjust to your main project's bin path
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot.exe")
 elseif(APPLE)
-    set(GODOT_BUILD_PATH ${CMAKE_BINARY_DIR}/ScreenPlay) # Adjust as needed
-    set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot")
+    # On macOS, $<TARGET_FILE_DIR:ScreenPlayApp> = ScreenPlay.app/Contents/MacOS/
+    # Godot export produces a .app bundle on macOS
+    set(GODOT_BUILD_PATH $<TARGET_FILE_DIR:ScreenPlayApp>)
+    set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot.app")
 elseif(UNIX AND NOT APPLE)
     set(GODOT_BUILD_PATH $<TARGET_FILE_DIR:ScreenPlayApp>)
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot")

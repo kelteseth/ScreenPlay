@@ -28,7 +28,7 @@ def main():
     # if build path exists and contains a index.html file, skip the build
     if args.skip_if_exists:
         screenPlayWallpaperGodot_executable = Path(args.build_path).joinpath(defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE)
-        if screenPlayWallpaperGodot_executable.exists:
+        if screenPlayWallpaperGodot_executable.exists():
             print(f"Skipping build, because {defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE} exists")
             exit(1)
 
