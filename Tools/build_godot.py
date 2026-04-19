@@ -106,14 +106,16 @@ def main():
     # Build the GDExtension native library before exporting the Godot project.
     # This ensures the dylib/dll/so is up-to-date when Godot bakes it into
     # the exported .app / .exe / binary.
-    # When called from CMake post-build (--skip_if_exists), this is skipped
-    # above since the extension was just built by CMake itself.
-    preset = args.preset if args.preset else detect_preset_from_path(abs_build_path)
-    if preset:
-        build_godot_extension(preset)
-    else:
-        print("⚠️ Could not detect CMake preset, skipping GDExtension build. "
-              "Pass --preset explicitly if needed.")
+    # When called from CMake post-build (--skip_if_exists), skip the extension
+    # build — CMake just built it, and re-invoking cmake here would trigger
+    # the post-build command again, causing infinite recursion.
+    if not args.skip_if_exists:
+        preset = args.preset if args.preset else detect_preset_from_path(abs_build_path)
+        if preset:
+            build_godot_extension(preset)
+        else:
+            print("⚠️ Could not detect CMake preset, skipping GDExtension build. "
+                  "Pass --preset explicitly if needed.")
 
     build_godot(abs_build_path, build_type)
 
