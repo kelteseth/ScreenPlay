@@ -9,6 +9,7 @@
 #else
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -377,8 +378,22 @@ bool LocalSocket::Impl::configureSocket()
         return endpoint;
     }
 
-    // Default location; ensure we stay within sun_path limits.
-    std::string candidate = "/tmp/" + endpoint;
+    // Qt's QLocalServer places its socket in QDir::tempPath(), which on
+    // macOS equals $TMPDIR (e.g. /var/folders/…/T/) — NOT /tmp/.
+    // We must use the same directory so the Godot client connects to the
+    // same socket the Qt server is listening on.
+    std::string tmpDir;
+    if (const char* env = std::getenv("TMPDIR")) {
+        tmpDir = env;
+        // Ensure trailing slash
+        if (!tmpDir.empty() && tmpDir.back() != '/') {
+            tmpDir += '/';
+        }
+    } else {
+        tmpDir = "/tmp/";
+    }
+
+    std::string candidate = tmpDir + endpoint;
     constexpr size_t maxPath = sizeof(sockaddr_un{}.sun_path);
     if (candidate.size() >= maxPath) {
         candidate.resize(maxPath - 1);

@@ -28,8 +28,8 @@ GlobalVariables::GlobalVariables(QObject* parent)
 {
     setLocalSettingsPath(QUrl { QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) });
     const bool startedViaSteam = QGuiApplication::instance()->arguments().contains("--steam");
-    // setVersion(ScreenPlayEnums::Version::OpenSourceSteam);
-    // return;
+    setVersion(ScreenPlayEnums::Version::OpenSourceProSteam);
+    return;
     // Check if we're running the Steam version
     if (SCREENPLAY_STEAM_VERSION) {
         // Always check dlc status is started with the --steam flag, to check

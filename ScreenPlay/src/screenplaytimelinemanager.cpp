@@ -1,6 +1,7 @@
 #include "ScreenPlay/screenplaytimelinemanager.h"
 #include "ScreenPlay/screenplaywallpaper.h"
 #include "ScreenPlay/wallpaperdata.h"
+#include "ScreenPlayCore/processmanager.h"
 #include "ScreenPlayCore/util.h"
 #include <QLoggingCategory>
 #include <QString>
@@ -1427,12 +1428,15 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     }
 
     QTimer timer;
-    const int maxRetries = 50;
-    const int intervalMS = 50;
+    // Poll until the process connects or exits. Keep waiting as long as
+    // the child process is still alive (up to an absolute safety cap),
+    // so shader compilation on first launch does not cause a false timeout.
+    const int intervalMS = 100;
+    const int absoluteMaxMS = 30000; // 30 s safety cap
     timer.setInterval(intervalMS);
     timer.start();
 
-    for (int i = 1; i <= maxRetries; ++i) {
+    for (int elapsed = intervalMS; elapsed <= absoluteMaxMS; elapsed += intervalMS) {
         // Wait for the timer to tick
         co_await timer;
         if (screenPlayWallpaper->isConnected()) {
@@ -1448,12 +1452,29 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
                         (int)MonitorListModel::MonitorRole::AppState);
                 }
             }
-            qCInfo(screenPlayTimelineManager) << "Connected after " << i << " retries in:" << (i * intervalMS) << "ms";
+            qCInfo(screenPlayTimelineManager) << "Connected after" << elapsed << "ms";
             co_return Result { true };
+        }
+
+        // If the process exited before connecting, fail immediately
+        // instead of waiting for the full timeout.
+        // Skip this check for Godot wallpapers: they are launched via
+        // 'open -n -a' on macOS, so the PID belongs to the short-lived
+        // open command, not the actual Godot process.
+        if (screenPlayWallpaper->type() != ContentTypes::InstalledType::GodotWallpaper) {
+            const auto pid = screenPlayWallpaper->processID();
+            if (pid > 0) {
+                auto state = ProcessManager().getProcessState(pid);
+                if (state == ProcessManager::ProcessState::NotRunning
+                    || state == ProcessManager::ProcessState::InvalidPID) {
+                    qCWarning(screenPlayTimelineManager) << "Wallpaper process" << pid << "exited before connecting";
+                    break;
+                }
+            }
         }
     }
 
-    // Timeout occurred
+    // Timeout occurred or process exited
     screenPlayWallpaper->setState(ScreenPlayEnums::AppState::Timeout);
 
     // Update monitor model with timeout state
@@ -1466,6 +1487,6 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
         }
     }
 
-    co_return Result { false, {}, QString("Wallpaper failed to connect after %1 connect attempts: %2").arg(maxRetries).arg(screenPlayWallpaper->absolutePath()) };
+    co_return Result { false, {}, QString("Wallpaper failed to connect within %1 s: %2").arg(absoluteMaxMS / 1000).arg(screenPlayWallpaper->absolutePath()) };
 }
 }

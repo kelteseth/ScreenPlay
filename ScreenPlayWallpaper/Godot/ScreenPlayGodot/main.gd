@@ -9,6 +9,7 @@ var send_welcome: bool = false
 var last_pck_modified_time: int = 0
 var loaded_scene_instance: Node = null
 var cmdline_args: PackedStringArray = []
+var connect_retry_timer: Timer
 
 # Pings main ScreenPlay application that
 # this wallpaper is still active
@@ -251,6 +252,12 @@ func _ready():
 	
 	screen_play_wallpaper.scene_value_received.connect(_on_scene_value_received)
 	
+	connect_retry_timer = Timer.new()
+	connect_retry_timer.wait_time = 0.25
+	connect_retry_timer.one_shot = false
+	connect_retry_timer.timeout.connect(_on_connect_retry)
+	add_child(connect_retry_timer)
+	
 	if not screen_play_wallpaper:
 		printerr("ERROR INVALID SCREENPLAY OBJECT")
 		return
@@ -282,18 +289,34 @@ func _ready():
 	apply_initial_settings(arg_dict)
 	
 	if not screen_play_wallpaper.get_pipeConnected():
-		var _ok_connect_to_named_pipe = screen_play_wallpaper.connect_to_named_pipe()
+		screen_play_wallpaper.connect_to_named_pipe()
+	
+	if not screen_play_wallpaper.get_pipeConnected():
+		connect_retry_timer.start()
+	else:
+		_try_send_welcome()
 	
 	# Start file watching
 	file_watch_timer.start()
-		
-func _process(_delta):
-	if not send_welcome:
-		if not screen_play_wallpaper.get_screenPlayConnected():
-			send_welcome = screen_play_wallpaper.send_welcome()
-			if send_welcome:
-				check_messages_timer.start()
-				ping_alive_timer.start()
+
+func _on_connect_retry():
+	if screen_play_wallpaper.get_pipeConnected():
+		connect_retry_timer.stop()
+		_try_send_welcome()
+		return
+	screen_play_wallpaper.connect_to_named_pipe()
+	if screen_play_wallpaper.get_pipeConnected():
+		connect_retry_timer.stop()
+		_try_send_welcome()
+
+func _try_send_welcome():
+	if send_welcome:
+		return
+	if not screen_play_wallpaper.get_screenPlayConnected():
+		send_welcome = screen_play_wallpaper.send_welcome()
+		if send_welcome:
+			check_messages_timer.start()
+			ping_alive_timer.start()
 
 
 func load_scene(path: String) -> bool:
