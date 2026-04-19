@@ -243,21 +243,21 @@ elseif(APPLE)
     # (sign Godot.app first, then ScreenPlay.app)
     install(
         DIRECTORY ${GODOT_PATH}
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        DESTINATION "ScreenPlay.app/Contents/MacOS"
         COMPONENT Runtime)
 
     # Install exported Godot wallpaper files for macOS
     set(GODOT_WALLPAPER_APP "$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot.app")
-    set(GODOT_EXTENSION_LIB "$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayGodotWallpaper.dylib")
+    set(GODOT_EXTENSION_LIB "$<TARGET_FILE_DIR:ScreenPlayApp>/$<TARGET_FILE_NAME:ScreenPlayGodotWallpaper>")
 
     install(
         DIRECTORY "${GODOT_WALLPAPER_APP}"
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        DESTINATION "ScreenPlay.app/Contents/MacOS"
         COMPONENT Runtime
         OPTIONAL)
     install(
         FILES "${GODOT_EXTENSION_LIB}"
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        DESTINATION "ScreenPlay.app/Contents/MacOS"
         COMPONENT Runtime
         OPTIONAL)
 elseif(UNIX)
