@@ -280,7 +280,10 @@ void Settings::setupWidgetAndWindowPaths()
         const auto godotEditorName = "Godot.app";
         m_globalVariables->setGodotEditorExecutablePath(QUrl::fromLocalFile(appDir.path() + "/" + godotEditorName));
         if (!QFileInfo::exists(m_globalVariables->godotWallpaperExecutablePath().toLocalFile())) {
-            qInfo() << "Godot wallpaper not yet exported (expected at):" << m_globalVariables->godotWallpaperExecutablePath();
+            qWarning() << "⚠️ Godot wallpaper not yet exported (expected at):" << m_globalVariables->godotWallpaperExecutablePath().toLocalFile()
+                       << "\n   Run the 'Build Godot Wallpaper plugin' VS Code task or: uv run Tools/build_godot.py --build_path <build>/ScreenPlay.app/Contents/MacOS";
+        } else {
+            qInfo() << "Godot wallpaper found at:" << m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
         }
         if (!QFileInfo::exists(m_globalVariables->godotEditorExecutablePath().toLocalFile())) {
             qCritical() << "Invalid godotEditorExecutablePath:" << m_globalVariables->godotEditorExecutablePath();

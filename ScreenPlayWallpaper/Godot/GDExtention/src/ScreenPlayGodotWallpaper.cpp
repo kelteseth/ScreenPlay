@@ -61,6 +61,13 @@ void ScreenPlayGodotWallpaper::_bind_methods()
 
 void ScreenPlayGodotWallpaper::_ready()
 {
+#if defined(__APPLE__)
+    // Hide the Dock icon at the earliest possible node lifecycle point.
+    // Godot's display server already called setActivationPolicy:Regular
+    // during engine init; override it now, before init() runs.
+    ScreenPlay::MacIntegration::hideDockIcon(true);
+#endif
+
     m_pipeReadTimer = memnew(godot::Timer);
     add_child(m_pipeReadTimer);
 
@@ -250,8 +257,14 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
     }
 
     m_macWindowHandle = reinterpret_cast<void*>(handleValue);
-    
-    // Set background level and show window
+
+    // Re-hide dock icon AFTER all DisplayServer operations, which may
+    // internally call setActivationPolicy:Regular or activateIgnoringOtherApps.
+    ScreenPlay::MacIntegration::hideDockIcon(true);
+
+    // setBackgroundLevel hides the window, reconfigures it, then shows it —
+    // preventing any visible flash of the unconfigured Godot window.
+    // It also reinforces the Accessory activation policy before and after orderFront.
     ScreenPlay::MacIntegration::setBackgroundLevel(m_macWindowHandle);
     ScreenPlay::MacIntegration::enableSpaceChangeReapply(true);
 

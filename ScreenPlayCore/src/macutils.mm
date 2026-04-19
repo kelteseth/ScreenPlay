@@ -2,7 +2,6 @@
 
 #include "ScreenPlayCore/macutils.h"
 #import <Cocoa/Cocoa.h>
-#import <MacTypes.h>
 #import <objc/runtime.h>
 
 MacUtils* MacUtils::macUtils = nullptr;
@@ -20,11 +19,9 @@ MacUtils* MacUtils::instance()
 
 void MacUtils::showDockIcon(const bool show)
 {
-    ProcessSerialNumber psn = { 0, kCurrentProcess };
-
     if (show) {
-        TransformProcessType(&psn, kProcessTransformToForegroundApplication);
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
     } else {
-        TransformProcessType(&psn, kProcessTransformToUIElementApplication);
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
     }
 }

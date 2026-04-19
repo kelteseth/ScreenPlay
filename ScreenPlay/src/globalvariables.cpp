@@ -35,7 +35,7 @@ GlobalVariables::GlobalVariables(QObject* parent)
         // Always check dlc status is started with the --steam flag, to check
         // for dlc status changes
         if (startedViaSteam) {
-            SteamDLCChecker dlcChecker;
+        SteamDLCChecker dlcChecker;
             auto versionResult = dlcChecker.checkDLCStatus();
             if (versionResult) {
                 // Successfully determined version based on DLC ownership

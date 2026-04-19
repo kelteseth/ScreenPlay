@@ -141,6 +141,22 @@ add_custom_command(
     COMMENT "Copying $<TARGET_FILE_NAME:ScreenPlayGodotWallpaper> to ScreenPlay.app bundle"
     VERBATIM)
 
+# On macOS, also patch the dylib into the already-exported ScreenPlayWallpaperGodot.app
+# (if it exists). Godot bakes the dylib into the .app at export time, so a rebuild
+# of the extension leaves the embedded copy stale. A full re-export via build_godot.py
+# is only needed for Godot project changes (scenes, scripts, resources).
+if(APPLE)
+    add_custom_command(
+        TARGET ScreenPlayGodotWallpaper
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSRC_FILE=$<TARGET_FILE:ScreenPlayGodotWallpaper>
+            "-DDST_DIR=$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot.app/Contents/Frameworks"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/PatchDylibInBundle.cmake"
+        COMMENT "Patching $<TARGET_FILE_NAME:ScreenPlayGodotWallpaper> into exported ScreenPlayWallpaperGodot.app (if present)"
+        VERBATIM)
+endif()
+
 # Add Godot export when extension is built
 
 if(WIN32)
@@ -156,14 +172,16 @@ elseif(UNIX AND NOT APPLE)
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot")
 endif()
 
-# Use generator expression directly in the command instead of pre-building the string
-# add_custom_command(
-#     TARGET ScreenPlayGodotWallpaper
-#     POST_BUILD
-#     COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}"
-#     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-#     COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (extension updated)"
-#     VERBATIM)
+# Automatically export Godot project if the wallpaper executable is missing.
+# Uses --skip_if_exists so it's a no-op on incremental builds (fast).
+# A full re-export can be triggered manually via the VS Code task or build_godot.py.
+add_custom_command(
+    TARGET ScreenPlayGodotWallpaper
+    POST_BUILD
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (if not already present)"
+    VERBATIM)
 
 # Needs the output bin folder that is created by ScreenPlayApp
 add_dependencies(ScreenPlayGodotWallpaper ScreenPlayApp)

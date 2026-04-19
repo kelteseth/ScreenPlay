@@ -324,7 +324,8 @@ func parse_args() -> Dictionary:
 	if cmdline_args.size() == 2:
 		cmdline_args = PackedStringArray([
 			"--projectpath", 
-			"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
+			#"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
+			"/Users/eliassteurer/Library/Application Support/Steam/steamapps/workshop/content/672870/2025_11_09_120527/",
 			"--appID", "qmz9lq4wglox5DdYaXumVgRSDeZYAUjC", 
 			"--screens", "{0}", 
 			"--volume", "1", 

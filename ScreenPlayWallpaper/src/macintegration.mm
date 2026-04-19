@@ -7,6 +7,7 @@ namespace {
 NSWindow* gTrackedWindow = nil;
 id gSpaceObserver = nil;
 bool gSpaceReapplyEnabled = false;
+
 constexpr NSUInteger kReapplyBehaviorFlags = NSWindowCollectionBehaviorCanJoinAllSpaces
     | NSWindowCollectionBehaviorStationary
     | NSWindowCollectionBehaviorIgnoresCycle;
@@ -84,32 +85,26 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
         return;
     }
 
+    // Hide the window while we reconfigure it to prevent any visual flash
+    [window orderOut:nil];
+
     [window setLevel:CGWindowLevelForKey(kCGDesktopWindowLevelKey) + 1];
     [window setBackgroundColor:[NSColor blackColor]];
     [window setAcceptsMouseMovedEvents:false];
     [window setMovableByWindowBackground:false];
-    
+
     // Prevent window from showing in Mission Control, app switcher, and window menus
     NSUInteger behavior = NSWindowCollectionBehaviorCanJoinAllSpaces
         | NSWindowCollectionBehaviorStationary
         | NSWindowCollectionBehaviorIgnoresCycle;
     [window setCollectionBehavior:behavior];
-    
-    // Additional flags to prevent appearing in window list and prevent minimize
+
+    // Prevent appearing in window list and prevent minimize
     [window setHidesOnDeactivate:NO];
     [window setCanHide:NO];
-    
-    // Explicitly exclude from the Windows menu
     [window setExcludedFromWindowsMenu:YES];
-    
-    // Try to make it a utility window (lower priority in window lists)
-    [window setStyleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskUtilityWindow];
-    
-    // Set subrole to make it behave more like a desktop element
-    [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
-    [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
-    [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
-    
+    [window setStyleMask:NSWindowStyleMaskBorderless];
+
     updateCollectionBehavior(window);
 
     gTrackedWindow = window;
@@ -117,6 +112,14 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
         installSpaceObserver();
         reapplyForCurrentSpace();
     }
+
+    // Reinforce Accessory policy so the dock icon stays hidden.
+    // The Prohibited→Accessory toggle forces macOS to re-evaluate.
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+
+    // Show the fully-configured window at desktop level
+    [window orderFront:nil];
 }
 
 void enableSpaceChangeReapplyImpl(bool enable)
@@ -145,12 +148,12 @@ void enableSpaceChangeReapplyImpl(bool enable)
 
 void hideDockIconImpl(bool hide)
 {
-    ProcessSerialNumber psn = { 0, kCurrentProcess };
-
     if (hide) {
-        TransformProcessType(&psn, kProcessTransformToUIElementApplication);
+        // Toggle through Prohibited first so macOS re-evaluates the policy
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
     } else {
-        TransformProcessType(&psn, kProcessTransformToForegroundApplication);
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
     }
 }
 }
