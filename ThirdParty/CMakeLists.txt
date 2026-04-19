@@ -22,6 +22,16 @@ if(APPLE)
 # Error when using precompiled vcpkg godot-cpp on macOS universal builds:
 #   ERROR: Can't open dynamic library: /Users/eliassteurer/Code/Qt/ScreenPlay/ScreenPlay/ScreenPlayWallpaper/Godot/ScreenPlayGodot/ScreenPlayGodotWallpaper/lib/macOS-universal/libScreenPlayGodotWallpaperd.dylib. 
 #  Error: dlopen(/Users/eliassteurer/Code/Qt/ScreenPlay/ScreenPlay/ScreenPlayWallpaper/Godot/ScreenPlayGodot/ScreenPlayGodotWallpaper/lib/macOS-universal/libScreenPlayGodotWallpaperd.dylib, 0x0002): symbol not found in flat namespace
+
+    # Match godot-cpp target to CMAKE_BUILD_TYPE so the GDExtension ABI matches the
+    # Godot export template (--export-release uses template_release, --export-debug
+    # uses template_debug). A mismatch causes heap corruption at extension init.
+    if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+        set(GODOTCPP_TARGET "template_release" CACHE STRING "" FORCE)
+    else()
+        set(GODOTCPP_TARGET "template_debug" CACHE STRING "" FORCE)
+    endif()
+
     FetchContent_Declare(
         godot_cpp
         GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git

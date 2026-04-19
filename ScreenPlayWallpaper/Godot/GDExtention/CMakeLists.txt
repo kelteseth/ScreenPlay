@@ -15,6 +15,15 @@ if(APPLE)
     set(godot_cpp_target godot-cpp)
 else()
     # Windows and Linux use the original configuration
+
+    # Match godot-cpp target to CMAKE_BUILD_TYPE so the GDExtension ABI matches the
+    # Godot export template. A mismatch causes heap corruption at extension init.
+    if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+        set(GODOTCPP_TARGET "template_release" CACHE STRING "" FORCE)
+    else()
+        set(GODOTCPP_TARGET "template_debug" CACHE STRING "" FORCE)
+    endif()
+
     set(GODOT_CPP_LOCAL_PATH "" CACHE PATH "Path to a local godot-cpp checkout to use instead of downloading")
     set(_godot_cpp_default_tag "godot-4.5-stable")
     if(DEFINED GODOT_CPP_GIT_TAG)
