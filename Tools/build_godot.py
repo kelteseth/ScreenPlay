@@ -72,7 +72,7 @@ def build_godot_extension(preset: str):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Build SP to the bin build folder: D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.1_MSVC_Debug/bin')
+    parser = argparse.ArgumentParser(description='Build SP to the bin build folder: D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.2_MSVC_Debug/bin')
     parser.add_argument('--build_path', dest="build_path", type=str, help='Build folder')
     parser.add_argument('--skip_if_exists', dest="skip_if_exists", default=False, action="store_true", help='Skips the build if the exported executable already exists. Used for faster CMake configure')
     parser.add_argument('--skip_extension_build', dest="skip_extension_build", default=False, action="store_true", help='Skip rebuilding the GDExtension via CMake before exporting. Use when invoking from inside a CMake build to avoid recursion.')
@@ -82,7 +82,7 @@ def main():
 
     if not args.build_path:
         print("ERROR: Please specify the build folder")
-        print("py build_godot.py --build_path D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.1_MSVC_Debug/bin/")
+        print("py build_godot.py --build_path D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.2_MSVC_Debug/bin/")
         sys.exit(1)
 
     abs_build_path = Path(args.build_path)
@@ -145,9 +145,10 @@ def build_godot(abs_build_path: Path, build_type: str):
     screenPlayWallpaperGodot_executable = (abs_build_path / defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE).resolve()
 
     # Determine platform-specific export target and library folder
+    is_debug = 'debug' in build_type.lower()
     if sys.platform == "win32":
         platform_folder = "Windows-AMD64"
-        export_target = "Windows Desktop"
+        export_target = "Windows Desktop MSVC Debug" if is_debug else "Windows Desktop MSVC Release"
         lib_extensions = ["*.dll"]
     elif sys.platform == "darwin":
         platform_folder = "macOS-universal"
@@ -161,7 +162,7 @@ def build_godot(abs_build_path: Path, build_type: str):
         print(f"❌ Unsupported platform: {sys.platform}")
         sys.exit(1)
 
-    if 'debug' in build_type:
+    if is_debug:
         export_type = "--export-debug"
     else:
         export_type = "--export-release"

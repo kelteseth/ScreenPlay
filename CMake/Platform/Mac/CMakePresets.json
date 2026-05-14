@@ -23,7 +23,7 @@
                 "LC_ALL": "en_US.UTF-8"
             },
             "cacheVariables": {
-                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.1/macos",
+                "CMAKE_PREFIX_PATH": "${sourceDir}/../aqt/6.10.2/macos",
                 "VCPKG_TARGET_TRIPLET": "64-osx-universal"
             }
         },
@@ -40,18 +40,18 @@
             "name": "mac-clang-debug",
             "binaryDir": "${sourceDir}/Build/Clang_Debug",
             "inherits": [
+                "debug",
                 "config-develop",
-                "mac-clang-base",
-                "debug"
+                "mac-clang-base"
             ]
         },
         {
             "name": "mac-clang-relwithdebinfo",
             "binaryDir": "${sourceDir}/Build/Clang_RelWithDebInfo",
             "inherits": [
+                "relwithdebinfo",
                 "config-develop",
-                "mac-clang-base",
-                "relwithdebinfo"
+                "mac-clang-base"
             ]
         },
         {
@@ -61,9 +61,9 @@
                 "CMAKE_BINARY_DIR": "${sourceDir}/Build/Clang_Release"
             },
             "inherits": [
+                "release",
                 "config-develop",
-                "mac-clang-base",
-                "release"
+                "mac-clang-base"
             ]
         },
         {
