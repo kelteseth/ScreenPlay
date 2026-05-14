@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.24.0)
 
 if(APPLE)
-    set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build a universal binary" FORCE)
+    set(CMAKE_OSX_ARCHITECTURES
+        "x86_64;arm64"
+        CACHE STRING "Build a universal binary" FORCE)
 endif()
 
 # Main project information
@@ -10,30 +12,44 @@ find_package(Catch2 CONFIG REQUIRED)
 
 # Configure godot-cpp based on platform
 if(APPLE)
-    # macOS uses /ThirdParty folder FetchContent to build from source due to universal binary needs
-    # godot-cpp is fetched and made available in ThirdParty/CMakeLists.txt
+    # macOS uses /ThirdParty folder FetchContent to build from source due to universal binary needs godot-cpp is fetched and made available
+    # in ThirdParty/CMakeLists.txt
     set(godot_cpp_target godot-cpp)
 else()
     # Windows and Linux use the original configuration
 
-    # Match godot-cpp target to CMAKE_BUILD_TYPE so the GDExtension ABI matches the
-    # Godot export template. A mismatch causes heap corruption at extension init.
-    if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
-        set(GODOTCPP_TARGET "template_release" CACHE STRING "" FORCE)
+    # Match godot-cpp target to CMAKE_BUILD_TYPE so the GDExtension ABI matches the Godot export template. A mismatch causes heap corruption
+    # at extension init.
+    if(CMAKE_BUILD_TYPE STREQUAL "Release"
+       OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo"
+       OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+        set(GODOTCPP_TARGET
+            "template_release"
+            CACHE STRING "" FORCE)
     else()
-        set(GODOTCPP_TARGET "template_debug" CACHE STRING "" FORCE)
+        set(GODOTCPP_TARGET
+            "template_debug"
+            CACHE STRING "" FORCE)
     endif()
 
-    set(GODOT_CPP_LOCAL_PATH "" CACHE PATH "Path to a local godot-cpp checkout to use instead of downloading")
+    set(GODOT_CPP_LOCAL_PATH
+        ""
+        CACHE PATH "Path to a local godot-cpp checkout to use instead of downloading")
     set(_godot_cpp_default_tag "godot-4.5-stable")
     if(DEFINED GODOT_CPP_GIT_TAG)
         if(GODOT_CPP_GIT_TAG STREQUAL "godot-cpp-4.5.1-stable" OR GODOT_CPP_GIT_TAG STREQUAL "godot-cpp-4.5-stable")
-            set(GODOT_CPP_GIT_TAG "${_godot_cpp_default_tag}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+            set(GODOT_CPP_GIT_TAG
+                "${_godot_cpp_default_tag}"
+                CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
         else()
-            set(GODOT_CPP_GIT_TAG "${GODOT_CPP_GIT_TAG}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+            set(GODOT_CPP_GIT_TAG
+                "${GODOT_CPP_GIT_TAG}"
+                CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
         endif()
     else()
-        set(GODOT_CPP_GIT_TAG "${_godot_cpp_default_tag}" CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
+        set(GODOT_CPP_GIT_TAG
+            "${_godot_cpp_default_tag}"
+            CACHE STRING "godot-cpp tag or branch to fetch when no local copy is provided" FORCE)
     endif()
     unset(_godot_cpp_default_tag)
     option(SP_GDE_USE_SYSTEM_GODOT_CPP "Use godot-cpp provided through find_package instead of fetching" OFF)
@@ -55,13 +71,16 @@ else()
         endif()
     else()
         include(FetchContent)
-        set(GODOT_CPP_SYSTEM_HEADERS ON CACHE BOOL "Use system headers for godot-cpp" FORCE)
-        set(GODOT_CPP_INSTALL_HEADERS OFF CACHE BOOL "Skip installing godot-cpp headers" FORCE)
+        set(GODOT_CPP_SYSTEM_HEADERS
+            ON
+            CACHE BOOL "Use system headers for godot-cpp" FORCE)
+        set(GODOT_CPP_INSTALL_HEADERS
+            OFF
+            CACHE BOOL "Skip installing godot-cpp headers" FORCE)
         FetchContent_Declare(
             godot_cpp
             GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
-            GIT_TAG ${GODOT_CPP_GIT_TAG}
-        )
+            GIT_TAG ${GODOT_CPP_GIT_TAG})
         FetchContent_MakeAvailable(godot_cpp)
         set(godot_cpp_target godot-cpp)
     endif()
@@ -70,7 +89,6 @@ else()
         message(FATAL_ERROR "Unable to locate a usable godot-cpp target. Provide GODOT_CPP_LOCAL_PATH or initialise extern/godot-cpp.")
     endif()
 endif()
-
 
 set(SOURCES
     src/ScreenPlayGodotWallpaper.h
@@ -82,10 +100,7 @@ set(SOURCES
 # Create our library
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
-set_target_properties(${PROJECT_NAME}
-    PROPERTIES
-        CXX_VISIBILITY_PRESET hidden
-        VISIBILITY_INLINES_HIDDEN ON)
+set_target_properties(${PROJECT_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 
 if(WIN32)
     # Ensure both Debug and Release configurations use dynamic runtime
@@ -126,23 +141,25 @@ set(GODOT_LIB_OUTPUT_DIR "${OUT_BASE_PATH}/${GODOT_LIB_SUBDIR}")
 
 set_target_properties(
     ${PROJECT_NAME}
-    PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
-        LIBRARY_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
-        ARCHIVE_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}")
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
+               LIBRARY_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
+               ARCHIVE_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}")
 
-foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+foreach(
+    config
+    DEBUG
+    RELEASE
+    RELWITHDEBINFO
+    MINSIZEREL)
     string(TOUPPER ${config} config_upper)
     set_target_properties(
         ${PROJECT_NAME}
-        PROPERTIES
-            RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
-            LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
-            ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}")
+        PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
+                   LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
+                   ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}")
 endforeach()
 
-# Copy the GDExtension library next to the ScreenPlay executable inside the .app bundle
-# so Godot can find it at runtime during development
+# Copy the GDExtension library next to the ScreenPlay executable inside the .app bundle so Godot can find it at runtime during development
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
@@ -150,18 +167,17 @@ add_custom_command(
     COMMENT "Copying $<TARGET_FILE_NAME:ScreenPlayGodotWallpaper> to ScreenPlay.app bundle"
     VERBATIM)
 
-# On macOS, also patch the dylib into the already-exported ScreenPlayWallpaperGodot.app
-# (if it exists). Godot bakes the dylib into the .app at export time, so a rebuild
-# of the extension leaves the embedded copy stale. A full re-export via build_godot.py
-# is only needed for Godot project changes (scenes, scripts, resources).
+# On macOS, also patch the dylib into the already-exported ScreenPlayWallpaperGodot.app (if it exists). Godot bakes the dylib into the .app
+# at export time, so a rebuild of the extension leaves the embedded copy stale. A full re-export via build_godot.py is only needed for Godot
+# project changes (scenes, scripts, resources).
 if(APPLE)
     add_custom_command(
         TARGET ScreenPlayGodotWallpaper
         POST_BUILD
-        COMMAND ${CMAKE_COMMAND}
-            -DSRC_FILE=$<TARGET_FILE:ScreenPlayGodotWallpaper>
-            "-DDST_DIR=$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot.app/Contents/Frameworks"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/PatchDylibInBundle.cmake"
+        COMMAND
+            ${CMAKE_COMMAND} -DSRC_FILE=$<TARGET_FILE:ScreenPlayGodotWallpaper>
+            "-DDST_DIR=$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot.app/Contents/Frameworks" -P
+            "${CMAKE_CURRENT_SOURCE_DIR}/PatchDylibInBundle.cmake"
         COMMENT "Patching $<TARGET_FILE_NAME:ScreenPlayGodotWallpaper> into exported ScreenPlayWallpaperGodot.app (if present)"
         VERBATIM)
 endif()
@@ -172,8 +188,7 @@ if(WIN32)
     set(GODOT_BUILD_PATH $<TARGET_FILE_DIR:ScreenPlayApp>) # Adjust to your main project's bin path
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot.exe")
 elseif(APPLE)
-    # On macOS, $<TARGET_FILE_DIR:ScreenPlayApp> = ScreenPlay.app/Contents/MacOS/
-    # Godot export produces a .app bundle on macOS
+    # On macOS, $<TARGET_FILE_DIR:ScreenPlayApp> = ScreenPlay.app/Contents/MacOS/ Godot export produces a .app bundle on macOS
     set(GODOT_BUILD_PATH $<TARGET_FILE_DIR:ScreenPlayApp>)
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot.app")
 elseif(UNIX AND NOT APPLE)
@@ -181,25 +196,22 @@ elseif(UNIX AND NOT APPLE)
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot")
 endif()
 
-# Automatically re-export the Godot project when any project file
-# (*.gd, *.tscn, *.tres, project.godot, export_presets.cfg) changes.
+# Automatically re-export the Godot project when any project file (*.gd, *.tscn, *.tres, project.godot, export_presets.cfg) changes.
 #
-# CMake mtime-compares GODOT_PROJECT_FILES against a stamp file. The actual
-# exported bundle path uses $<TARGET_FILE_DIR:ScreenPlayApp> (a generator
-# expression) — that can't appear in OUTPUT here because target visibility
-# isn't guaranteed across subdirectories, but it works fine inside COMMAND.
+# CMake mtime-compares GODOT_PROJECT_FILES against a stamp file. The actual exported bundle path uses $<TARGET_FILE_DIR:ScreenPlayApp> (a
+# generator expression) — that can't appear in OUTPUT here because target visibility isn't guaranteed across subdirectories, but it works
+# fine inside COMMAND.
 #
-# We pass --skip_extension_build because we're already inside a CMake build —
-# re-invoking cmake from the script would loop.
+# We pass --skip_extension_build because we're already inside a CMake build — re-invoking cmake from the script would loop.
 #
-# CONFIGURE_DEPENDS makes the glob re-check at build time, so new .gd/.tscn files
-# get picked up without re-running cmake configure.
+# CONFIGURE_DEPENDS makes the glob re-check at build time, so new .gd/.tscn files get picked up without re-running cmake configure.
 #
-# Gotcha: if the exported bundle is deleted manually but no .gd file changes,
-# the stamp is still fresh and the rule won't re-fire. Touch any .gd file, or
-# delete the stamp (in the build dir), or run the VS Code "Build Godot Wallpaper
-# plugin" task to force a re-export.
-file(GLOB_RECURSE GODOT_PROJECT_FILES CONFIGURE_DEPENDS
+# Gotcha: if the exported bundle is deleted manually but no .gd file changes, the stamp is still fresh and the rule won't re-fire. Touch any
+# .gd file, or delete the stamp (in the build dir), or run the VS Code "Build Godot Wallpaper plugin" task to force a re-export.
+file(
+    GLOB_RECURSE
+    GODOT_PROJECT_FILES
+    CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.gd"
     "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.tscn"
     "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.tres"
@@ -219,26 +231,39 @@ add_custom_command(
 
 add_custom_target(GodotExport ALL DEPENDS "${GODOT_EXPORT_STAMP}")
 
-# Configure-time hint: compute whether the next build will re-export Godot, and
-# stash the result in a cache variable so the main CMakeLists can print it at the
-# end alongside other configure-summary messages. Pure mtime comparison against
-# the stamp — same logic CMake itself uses at build time.
+# Configure-time hint: compute whether the next build will re-export Godot, and stash the result in a cache variable so the main CMakeLists
+# can print it at the end alongside other configure-summary messages. Pure mtime comparison against the stamp — same logic CMake itself uses
+# at build time.
 if(NOT EXISTS "${GODOT_EXPORT_STAMP}")
-    set(SCREENPLAY_GODOT_EXPORT_STATUS "🆕 WILL RE-EXPORT on next build (first build, no stamp)" CACHE INTERNAL "Godot export status reported at end of configure" FORCE)
+    set(SCREENPLAY_GODOT_EXPORT_STATUS
+        "🆕 WILL RE-EXPORT on next build (first build, no stamp)"
+        CACHE INTERNAL "Godot export status reported at end of configure" FORCE)
 else()
     set(_godot_changed_files "")
     foreach(_godot_file IN LISTS GODOT_PROJECT_FILES)
         if("${_godot_file}" IS_NEWER_THAN "${GODOT_EXPORT_STAMP}")
-            cmake_path(GET _godot_file FILENAME _godot_file_name)
+            cmake_path(
+                GET
+                _godot_file
+                FILENAME
+                _godot_file_name)
             list(APPEND _godot_changed_files "${_godot_file_name}")
         endif()
     endforeach()
     list(LENGTH _godot_changed_files _godot_changed_count)
     if(_godot_changed_count GREATER 0)
-        list(JOIN _godot_changed_files ", " _godot_changed_joined)
-        set(SCREENPLAY_GODOT_EXPORT_STATUS "🔄 WILL RE-EXPORT on next build (${_godot_changed_count} file(s) changed: ${_godot_changed_joined})" CACHE INTERNAL "" FORCE)
+        list(
+            JOIN
+            _godot_changed_files
+            ", "
+            _godot_changed_joined)
+        set(SCREENPLAY_GODOT_EXPORT_STATUS
+            "🔄 WILL RE-EXPORT on next build (${_godot_changed_count} file(s) changed: ${_godot_changed_joined})"
+            CACHE INTERNAL "" FORCE)
     else()
-        set(SCREENPLAY_GODOT_EXPORT_STATUS "✅ up-to-date (no re-export needed)" CACHE INTERNAL "" FORCE)
+        set(SCREENPLAY_GODOT_EXPORT_STATUS
+            "✅ up-to-date (no re-export needed)"
+            CACHE INTERNAL "" FORCE)
     endif()
     unset(_godot_changed_files)
     unset(_godot_changed_count)
@@ -247,14 +272,13 @@ else()
     unset(_godot_file_name)
 endif()
 
-# Order: ScreenPlayApp must exist (creates output dir), then the GDExtension dylib
-# must be built (so Godot bakes the fresh dylib into the export), then GodotExport runs.
+# Order: ScreenPlayApp must exist (creates output dir), then the GDExtension dylib must be built (so Godot bakes the fresh dylib into the
+# export), then GodotExport runs.
 add_dependencies(ScreenPlayGodotWallpaper ScreenPlayApp)
 add_dependencies(GodotExport ScreenPlayGodotWallpaper)
 
-# Backstop: re-export when the exported bundle is missing (first build, or user
-# deleted it manually). --skip_if_exists makes this a fast no-op when the bundle
-# already exists, so it doesn't double-export on top of the stamp-driven rule above.
+# Backstop: re-export when the exported bundle is missing (first build, or user deleted it manually). --skip_if_exists makes this a fast
+# no-op when the bundle already exists, so it doesn't double-export on top of the stamp-driven rule above.
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
@@ -304,10 +328,8 @@ if(WIN32)
 elseif(APPLE)
     set(GODOT_PATH "${CMAKE_SOURCE_DIR}/ThirdParty/Godot/${GODOT_EDITOR_NAME}")
 
-    # For macOS, copy to the build directory
-    # Note: This copies Godot.app inside ScreenPlay.app (nested .app bundles).
-    # While unusual, this works on macOS. The actual executable is accessed at
-    # Godot.app/Contents/MacOS/Godot by the godothandler code.
+    # For macOS, copy to the build directory Note: This copies Godot.app inside ScreenPlay.app (nested .app bundles). While unusual, this
+    # works on macOS. The actual executable is accessed at Godot.app/Contents/MacOS/Godot by the godothandler code.
     add_custom_command(
         TARGET ScreenPlayGodotWallpaper
         POST_BUILD
@@ -315,9 +337,8 @@ elseif(APPLE)
         COMMENT "Copying ${GODOT_PATH} to $<TARGET_FILE_DIR:ScreenPlayApp>/${GODOT_EDITOR_NAME} output directory"
         VERBATIM)
 
-    # Install Godot.app to deploy folder
-    # Note: Installing nested .app bundle - ensure proper code signing order
-    # (sign Godot.app first, then ScreenPlay.app)
+    # Install Godot.app to deploy folder Note: Installing nested .app bundle - ensure proper code signing order (sign Godot.app first, then
+    # ScreenPlay.app)
     install(
         DIRECTORY ${GODOT_PATH}
         DESTINATION "ScreenPlay.app/Contents/MacOS"
