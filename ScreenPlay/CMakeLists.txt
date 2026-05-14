@@ -142,6 +142,7 @@ set(RESOURCES
     "legal/Font Awesome Free License.txt"
     "legal/Qt LGPLv3.txt"
     assets/icons/app.ico
+    assets/icons/app_macos.png
     assets/icons/brand_bluesky.svg
     assets/icons/brand_github.svg
     assets/icons/brand_gitlab.svg
