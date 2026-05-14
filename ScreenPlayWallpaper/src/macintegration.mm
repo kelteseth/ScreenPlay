@@ -88,6 +88,15 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
     // Hide the window while we reconfigure it to prevent any visual flash
     [window orderOut:nil];
 
+    // Snap the window to the FULL NSScreen frame, including the area behind the
+    // menu bar. Godot's macOS DisplayServer offsets window positions by the menu
+    // bar height, so a Godot-driven wallpaper would otherwise start below the bar.
+    // Qt already sets the full screen geometry, so this is a no-op on that path.
+    NSScreen* targetScreen = [window screen] ?: [NSScreen mainScreen];
+    if (targetScreen) {
+        [window setFrame:[targetScreen frame] display:YES];
+    }
+
     [window setLevel:CGWindowLevelForKey(kCGDesktopWindowLevelKey) + 1];
     [window setBackgroundColor:[NSColor blackColor]];
     [window setAcceptsMouseMovedEvents:false];

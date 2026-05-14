@@ -181,19 +181,87 @@ elseif(UNIX AND NOT APPLE)
     set(GODOT_EXECUTABLE_NAME "ScreenPlayWallpaperGodot")
 endif()
 
-# Automatically export Godot project if the wallpaper executable is missing.
-# Uses --skip_if_exists so it's a no-op on incremental builds (fast).
-# A full re-export can be triggered manually via the VS Code task or build_godot.py.
+# Automatically re-export the Godot project when any project file
+# (*.gd, *.tscn, *.tres, project.godot, export_presets.cfg) changes.
+#
+# CMake mtime-compares GODOT_PROJECT_FILES against a stamp file. The actual
+# exported bundle path uses $<TARGET_FILE_DIR:ScreenPlayApp> (a generator
+# expression) — that can't appear in OUTPUT here because target visibility
+# isn't guaranteed across subdirectories, but it works fine inside COMMAND.
+#
+# We pass --skip_extension_build because we're already inside a CMake build —
+# re-invoking cmake from the script would loop.
+#
+# CONFIGURE_DEPENDS makes the glob re-check at build time, so new .gd/.tscn files
+# get picked up without re-running cmake configure.
+#
+# Gotcha: if the exported bundle is deleted manually but no .gd file changes,
+# the stamp is still fresh and the rule won't re-fire. Touch any .gd file, or
+# delete the stamp (in the build dir), or run the VS Code "Build Godot Wallpaper
+# plugin" task to force a re-export.
+file(GLOB_RECURSE GODOT_PROJECT_FILES CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.gd"
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.tscn"
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.tres"
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/*.gdextension"
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/project.godot"
+    "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/export_presets.cfg")
+
+set(GODOT_EXPORT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/godot_export.stamp")
+add_custom_command(
+    OUTPUT "${GODOT_EXPORT_STAMP}"
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_extension_build
+    COMMAND ${CMAKE_COMMAND} -E touch "${GODOT_EXPORT_STAMP}"
+    DEPENDS ${GODOT_PROJECT_FILES}
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    COMMENT "Re-exporting Godot project for ${CMAKE_SYSTEM_NAME} (project files changed)"
+    VERBATIM)
+
+add_custom_target(GodotExport ALL DEPENDS "${GODOT_EXPORT_STAMP}")
+
+# Configure-time hint: compute whether the next build will re-export Godot, and
+# stash the result in a cache variable so the main CMakeLists can print it at the
+# end alongside other configure-summary messages. Pure mtime comparison against
+# the stamp — same logic CMake itself uses at build time.
+if(NOT EXISTS "${GODOT_EXPORT_STAMP}")
+    set(SCREENPLAY_GODOT_EXPORT_STATUS "🆕 WILL RE-EXPORT on next build (first build, no stamp)" CACHE INTERNAL "Godot export status reported at end of configure" FORCE)
+else()
+    set(_godot_changed_files "")
+    foreach(_godot_file IN LISTS GODOT_PROJECT_FILES)
+        if("${_godot_file}" IS_NEWER_THAN "${GODOT_EXPORT_STAMP}")
+            cmake_path(GET _godot_file FILENAME _godot_file_name)
+            list(APPEND _godot_changed_files "${_godot_file_name}")
+        endif()
+    endforeach()
+    list(LENGTH _godot_changed_files _godot_changed_count)
+    if(_godot_changed_count GREATER 0)
+        list(JOIN _godot_changed_files ", " _godot_changed_joined)
+        set(SCREENPLAY_GODOT_EXPORT_STATUS "🔄 WILL RE-EXPORT on next build (${_godot_changed_count} file(s) changed: ${_godot_changed_joined})" CACHE INTERNAL "" FORCE)
+    else()
+        set(SCREENPLAY_GODOT_EXPORT_STATUS "✅ up-to-date (no re-export needed)" CACHE INTERNAL "" FORCE)
+    endif()
+    unset(_godot_changed_files)
+    unset(_godot_changed_count)
+    unset(_godot_changed_joined)
+    unset(_godot_file)
+    unset(_godot_file_name)
+endif()
+
+# Order: ScreenPlayApp must exist (creates output dir), then the GDExtension dylib
+# must be built (so Godot bakes the fresh dylib into the export), then GodotExport runs.
+add_dependencies(ScreenPlayGodotWallpaper ScreenPlayApp)
+add_dependencies(GodotExport ScreenPlayGodotWallpaper)
+
+# Backstop: re-export when the exported bundle is missing (first build, or user
+# deleted it manually). --skip_if_exists makes this a fast no-op when the bundle
+# already exists, so it doesn't double-export on top of the stamp-driven rule above.
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
     COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (if not already present)"
+    COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (if bundle missing)"
     VERBATIM)
-
-# Needs the output bin folder that is created by ScreenPlayApp
-add_dependencies(ScreenPlayGodotWallpaper ScreenPlayApp)
 
 if(WIN32)
     set(GODOT_EDITOR_NAME "Godot_${GODOT_VERSION}_win64.exe")

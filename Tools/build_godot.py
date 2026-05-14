@@ -75,6 +75,7 @@ def main():
     parser = argparse.ArgumentParser(description='Build SP to the bin build folder: D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.1_MSVC_Debug/bin')
     parser.add_argument('--build_path', dest="build_path", type=str, help='Build folder')
     parser.add_argument('--skip_if_exists', dest="skip_if_exists", default=False, action="store_true", help='Skips the build if the exported executable already exists. Used for faster CMake configure')
+    parser.add_argument('--skip_extension_build', dest="skip_extension_build", default=False, action="store_true", help='Skip rebuilding the GDExtension via CMake before exporting. Use when invoking from inside a CMake build to avoid recursion.')
     parser.add_argument('--preset', dest="preset", type=str, default="", help='CMake build preset to use for building the GDExtension before export. Auto-detected from --build_path if not specified.')
 
     args = parser.parse_args()
@@ -106,10 +107,11 @@ def main():
     # Build the GDExtension native library before exporting the Godot project.
     # This ensures the dylib/dll/so is up-to-date when Godot bakes it into
     # the exported .app / .exe / binary.
-    # When called from CMake post-build (--skip_if_exists), skip the extension
-    # build — CMake just built it, and re-invoking cmake here would trigger
-    # the post-build command again, causing infinite recursion.
-    if not args.skip_if_exists:
+    # When called from inside a CMake build (--skip_if_exists or
+    # --skip_extension_build), skip the extension build — CMake just built it,
+    # and re-invoking cmake here would trigger the post-build command again,
+    # causing infinite recursion.
+    if not args.skip_if_exists and not args.skip_extension_build:
         preset = args.preset if args.preset else detect_preset_from_path(abs_build_path)
         if preset:
             build_godot_extension(preset)
