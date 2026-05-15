@@ -40,7 +40,23 @@ def _godot_templates_base_dir() -> str:
 
 def unzip_godot(exe_zip_filepath: str, export_templates_filepath: str, destination_path: str) -> bool:
     console.print("[bold cyan]Extracting[/] Godot editor")
-    util.unzip(exe_zip_filepath, destination_path)
+    if sys.platform == "darwin":
+        # Use macOS's native `unzip` for the editor archive. Python's zipfile
+        # doesn't preserve .app-bundle symlinks or unix file modes reliably,
+        # which on CI has produced Godot.app folders that look present but are
+        # missing Contents/MacOS/Godot. Remove any pre-existing bundle first
+        # so we don't merge a stale cache layout into the fresh extraction.
+        existing_app = Path(destination_path) / defines.GODOT_EDITOR_EXECUTABLE
+        if existing_app.exists():
+            console.print(f"  [dim]Removing previous Godot editor: {existing_app}[/]")
+            shutil.rmtree(existing_app)
+        util.run(f"unzip -oq {shlex.quote(exe_zip_filepath)} -d {shlex.quote(destination_path)}")
+        editor_binary = existing_app / "Contents/MacOS/Godot"
+        if not editor_binary.exists():
+            console.print(f"[red]✗[/] Godot editor binary missing after extraction: {editor_binary}")
+            return False
+    else:
+        util.unzip(exe_zip_filepath, destination_path)
 
     # The export templates contain a templates subfolder in which the content is. This is bad because it clashes
     # with the folder structure where the version comes after: /home/eli/.local/share/godot/export_templates/
@@ -93,10 +109,12 @@ def setup_godot(progress=None, outer_task=None) -> bool:
         util.run(command, destination_path)
     elif sys.platform == "darwin":
         editor_binary = Path(destination_path) / defines.GODOT_EDITOR_EXECUTABLE / "Contents/MacOS/Godot"
-        if editor_binary.exists():
-            command = f"chmod +x {shlex.quote(str(editor_binary))}"
-            console.print(f"  [dim]Make executable: {command}[/]")
-            util.run(command)
+        if not editor_binary.exists():
+            console.print(f"[red]✗[/] Godot editor binary missing after setup: {editor_binary}")
+            return False
+        command = f"chmod +x {shlex.quote(str(editor_binary))}"
+        console.print(f"  [dim]Make executable: {command}[/]")
+        util.run(command)
 
     return True
 
