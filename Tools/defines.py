@@ -63,7 +63,7 @@ if sys.platform == "win32":
     GODOT_EDITOR_EXECUTABLE = f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_win64.exe"
     GODOT_EDITOR_DOWNLOAD_NAME = GODOT_EDITOR_EXECUTABLE  + ".zip"
     GODOT_TEMPLATES_PATH = os.path.join(os.getenv(
-        'APPDATA'), f"Godot/templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
+        'APPDATA'), f"Godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 elif sys.platform == "darwin":
     SCREENPLAYWALLPAPER_GODOT_EXECUTABLE = "ScreenPlayWallpaperGodot.app"
     # Godot_v4.2-beta6_macos.universal.zip 
@@ -76,7 +76,7 @@ elif sys.platform == "linux":
     # Godot_v4.2-beta6_linux.x86_64
     GODOT_EDITOR_EXECUTABLE = f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_linux.x86_64"
     GODOT_EDITOR_DOWNLOAD_NAME = GODOT_EDITOR_EXECUTABLE + ".zip"
-    # /home/eli/.local/share/godot/templates/
+    # /home/eli/.local/share/godot/export_templates/
     GODOT_TEMPLATES_PATH = os.path.join(
-        Path.home(), f".local/share/godot/templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
+        Path.home(), f".local/share/godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 

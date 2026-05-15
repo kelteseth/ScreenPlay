@@ -106,10 +106,18 @@ def execute(progress=None, outer_task=None) -> bool:
     godot_path = repo_path / "ThirdParty" / "Godot"
     godot_path.mkdir(parents=True, exist_ok=True)
 
-    for file in godot_path.iterdir():
-        if defines.GODOT_EDITOR_EXECUTABLE in str(file):
-            console.print(f"[green]✔[/] Godot [bold]{defines.GODOT_EDITOR_EXECUTABLE}[/] already exists.")
-            return True
+    # Check whether a *complete* Godot editor is already installed. On macOS we
+    # have to look inside the .app bundle because a stale CI cache can leave an
+    # empty Godot.app folder behind — the old name-only check would short-circuit
+    # and skip the download, then the build would fail with "Godot editor not
+    # found" downstream.
+    if sys.platform == "darwin":
+        editor_binary = godot_path / defines.GODOT_EDITOR_EXECUTABLE / "Contents/MacOS/Godot"
+    else:
+        editor_binary = godot_path / defines.GODOT_EDITOR_EXECUTABLE
+    if editor_binary.exists():
+        console.print(f"[green]✔[/] Godot [bold]{defines.GODOT_EDITOR_EXECUTABLE}[/] already exists.")
+        return True
 
     return setup_godot(progress, outer_task)
 
