@@ -4,6 +4,25 @@ Period: 2026-01-01 – present
 
 ---
 
+## [!116](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/116) Godot Wallpaper on macOS & Linux
+
+#### New
+- **Godot wallpaper on macOS and Linux** — previously Windows-only. The Godot editor and exported wallpaper bundle ship inside the main app, so no extra install step is needed ([`9eb90ec2`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9eb90ec2))
+- **macOS-native launch** — wallpaper is launched as a `.app` bundle so the `LSUIElement` flag is honored (no dock icon, no menu bar), and the NSWindow is snapped to the full `NSScreen.frame` so the wallpaper covers the area behind the menu bar instead of leaving a gap ([`51455f3c`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/51455f3c), [`4e1d2a78`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4e1d2a78))
+- **Auto re-export on Godot content changes** — touching any `.gd` / `.tscn` / `.tres` / `project.godot` / `export_presets.cfg` triggers a re-export on the next build, via a CMake stamp-driven rule with `CONFIGURE_DEPENDS` globbing; a POST_BUILD backstop handles the "bundle deleted manually" case. CMake's configure output also ends with a status line: `[GODOT] Project export = ✅ up-to-date` / `🔄 WILL RE-EXPORT (N file(s) changed: …)` / `🆕 first build` ([`4e1d2a78`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4e1d2a78))
+- **macOS template tray icons** — status-bar icon and menu items use Qt's `mask: true` template-image mechanism so macOS recolors them to match menu-bar appearance (light/dark mode, accent on hover). Other platforms keep the colorful `.ico` ([`8857b69d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/8857b69d))
+
+#### Fixed
+- **Godot wallpaper startup reliability** — process-aware startup timeout (100 ms intervals, 30 s cap) replaces the fixed 2.5 s poll; SDK connection retry uses a dedicated `Timer` node instead of `_process()` delta polling ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
+- **macOS deploy build** — inside-out code signing order applied to the nested `Godot.app` and the embedded `ScreenPlayWallpaperGodot.app`; install paths corrected for the deploy bundle; the recursive `uv run` loop and Godot ad-hoc signing conflict during `build.py --preset=mac-deploy-release` resolved ([`663bfd9b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/663bfd9b), [`feaa6ce3`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/feaa6ce3))
+- **macOS ffmpeg / ffprobe execute permission** after extraction — zip mode bits weren't preserved consistently ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23))
+
+#### Build & dependencies
+- **GDExtension ABI on Windows** — `GODOTCPP_TARGET` follows `CMAKE_BUILD_TYPE` so the extension matches the Godot export template (mismatch caused heap corruption at extension init); godot-cpp's `USE_STATIC_CPP` / `DEBUG_CRT` knobs are pre-cached in the GDExtension subdir so its `cmake/windows.cmake` produces the DLL runtime ( /MD release, /MDd debug ) instead of its default `/MT`, which previously caused LNK2038 `RuntimeLibrary` mismatches against the rest of the project ([`416d278e`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/416d278e), [`d869c90f`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d869c90f))
+- **`setup_godot.py` install paths** — `defines.GODOT_TEMPLATES_PATH` aligned with the actual extraction location (`export_templates/` on all platforms), and the "Godot already installed" cache check now verifies the real editor binary (e.g. `Godot.app/Contents/MacOS/Godot`) instead of just a folder-name match, so a stale CI cache with an empty bundle no longer short-circuits the download ([`d869c90f`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d869c90f))
+
+---
+
 ## [!113](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/113) Steam Workshop UI Overhaul — Endless Scrolling, Upload Rewrite & Profile Improvements
 #### New
 
