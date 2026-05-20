@@ -447,9 +447,8 @@ if(APPLE)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffprobe"
                 "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/")
 
-    # Bundle Steam runtime next to the binary. The dylib's install_name is
-    # @loader_path/libsteam_api.dylib, so it must live in Contents/MacOS/.
-    # CMAKE_RUNTIME_OUTPUT_DIRECTORY points at a sibling dir, not into the .app.
+    # Bundle Steam runtime next to the binary. The dylib's install_name is @loader_path/libsteam_api.dylib, so it must live in
+    # Contents/MacOS/. CMAKE_RUNTIME_OUTPUT_DIRECTORY points at a sibling dir, not into the .app.
     if(${SCREENPLAY_STEAM})
         add_custom_command(
             TARGET ScreenPlayApp

@@ -202,12 +202,12 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         if (!actualGodotInfo.exists()) {
             QString errorMessage = tr("Godot executable not found at: %1").arg(actualGodotPath);
             qCritical() << errorMessage;
-            co_return Result { false, {}, errorMessage };
+            co_return Result { false, { }, errorMessage };
         }
         if (!actualGodotInfo.isExecutable()) {
             QString errorMessage = tr("Godot executable is not executable: %1").arg(actualGodotPath);
             qCritical() << errorMessage;
-            co_return Result { false, {}, errorMessage };
+            co_return Result { false, { }, errorMessage };
         }
 
         // Choose the Godot export preset based on the detected OS or fallback
