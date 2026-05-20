@@ -43,6 +43,7 @@ private:
     std::optional<QFileInfo> getGodotProjectExportFile(const QString& absolutePath) const;
     std::optional<QJsonObject> readProjectJsonFromZip(const QString& zipFilePath) const;
     bool checkGodotVersionInZip(const QString& zipFilePath) const;
+    static QString resolveGodotExecutablePath(const QString& godotLocalPath);
 
     Util m_util;
 };

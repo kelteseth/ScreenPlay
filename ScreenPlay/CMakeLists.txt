@@ -447,6 +447,20 @@ if(APPLE)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffprobe"
                 "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/")
 
+    # Bundle Steam runtime next to the binary. The dylib's install_name is
+    # @loader_path/libsteam_api.dylib, so it must live in Contents/MacOS/.
+    # CMAKE_RUNTIME_OUTPUT_DIRECTORY points at a sibling dir, not into the .app.
+    if(${SCREENPLAY_STEAM})
+        add_custom_command(
+            TARGET ScreenPlayApp
+            POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STEAM_BINARY_PATH}"
+                    "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/${STEAM_BINARY}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/ScreenPlayWorkshop/steam_appid.txt"
+                    "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/steam_appid.txt"
+            COMMENT "Bundling Steam runtime into ScreenPlay.app")
+    endif()
+
     # Copy app icon to bundle
     add_custom_command(
         TARGET ScreenPlayApp

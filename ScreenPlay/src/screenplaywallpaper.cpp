@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFileInfoList>
 #include <QLoggingCategory>
+#include <QOperatingSystemVersion>
 #include <QSettings>
 
 Q_LOGGING_CATEGORY(screenPlayWallpaper, "screenplay.wallpaper")
@@ -199,7 +200,6 @@ bool ScreenPlayWallpaper::start()
 
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
         QString godotWallpaperPath = m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
-#ifdef Q_OS_MACOS
         // On macOS, we must launch the .app bundle via 'open -a' so that
         // macOS reads the bundle's Info.plist at process creation time.
         // The Info.plist contains LSUIElement=true which tells macOS this
@@ -210,7 +210,8 @@ bool ScreenPlayWallpaper::start()
         // Info.plist entirely: macOS treats the process as a regular app
         // and shows a Dock icon that cannot be reliably hidden at runtime
         // (Godot's engine calls setActivationPolicy:Regular internally).
-        if (godotWallpaperPath.endsWith(".app")) {
+        if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::MacOS
+            && godotWallpaperPath.endsWith(".app")) {
             if (!QFileInfo::exists(godotWallpaperPath)) {
                 qCCritical(screenPlayWallpaper) << "Godot wallpaper .app bundle not found at:" << godotWallpaperPath
                                                 << "- Run 'Build Godot Wallpaper plugin' task or build_godot.py to export it.";
@@ -237,7 +238,6 @@ bool ScreenPlayWallpaper::start()
             }
             return success;
         }
-#endif
         if (!QFileInfo::exists(godotWallpaperPath)) {
             qCCritical(screenPlayWallpaper) << "Godot wallpaper executable not found at:" << godotWallpaperPath;
             setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
