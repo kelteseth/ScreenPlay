@@ -231,7 +231,7 @@ QVariantMap SteamWorkshopItemOps::getItemInstallInfo(const QVariant publishedFil
 
     const auto id = publishedFileID.toULongLong();
     uint64 punSizeOnDisk = 0;
-    std::array<char, 4096> pchFolder {};
+    std::array<char, 4096> pchFolder { };
     uint32 punTimeStamp = 0;
 
     if (!SteamUGC()->GetItemInstallInfo(id, &punSizeOnDisk, pchFolder.data(), pchFolder.size(), &punTimeStamp)) {

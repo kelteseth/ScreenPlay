@@ -53,7 +53,7 @@ std::optional<std::shared_ptr<ScreenPlayWallpaper>> WallpaperTimelineSection::sc
             return wallpaper;
         }
     }
-    return {};
+    return { };
 }
 
 std::optional<std::shared_ptr<ScreenPlayWallpaper>> WallpaperTimelineSection::takeScreenPlayWallpaperByMonitorIndex(const QVector<int>& monitors)
@@ -68,7 +68,7 @@ std::optional<std::shared_ptr<ScreenPlayWallpaper>> WallpaperTimelineSection::ta
             }
         }
     }
-    return {};
+    return { };
 }
 
 bool WallpaperTimelineSection::replaceScreenPlayWallpaperAtMonitorIndex(const QVector<int>& monitors, std::shared_ptr<ScreenPlayWallpaper> screenPlayWallpaper)

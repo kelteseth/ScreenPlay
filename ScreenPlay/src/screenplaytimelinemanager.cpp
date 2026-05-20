@@ -447,7 +447,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startAllWallpaperAtTimelineIndex(
         co_return Result { true };
     } else {
         nextTimeline->state = WallpaperTimelineSection::State::Failed;
-        co_return Result { false, {}, errorMessage.isEmpty() ? "Failed to start one or more wallpapers" : errorMessage };
+        co_return Result { false, { }, errorMessage.isEmpty() ? "Failed to start one or more wallpapers" : errorMessage };
     }
 }
 
@@ -743,7 +743,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeAllTimlineSections()
         // First deactivate so the wallpaper has time to shutdown
         auto result = co_await stopTimelineAndClearWallpaperData(activeTimelineSection->index, activeTimelineSection->identifier, true);
         if (!result.success()) {
-            co_return Result { false, {}, "Failed to stop and clear active timeline: " + result.message() };
+            co_return Result { false, { }, "Failed to stop and clear active timeline: " + result.message() };
         }
     }
 
@@ -768,7 +768,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeAllWallpaperFromActiveTimli
         // First deactivate so the wallpaper has time to shutdown
         auto result = co_await stopTimelineAndClearWallpaperData(activeTimelineSection->index, activeTimelineSection->identifier, false);
         if (!result.success()) {
-            co_return Result { false, {}, "Failed to stop and clear wallpaper from active timeline: " + result.message() };
+            co_return Result { false, { }, "Failed to stop and clear wallpaper from active timeline: " + result.message() };
         }
     }
     co_return Result { true };
@@ -799,10 +799,10 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
 
     const auto timelineCount = m_wallpaperTimelineSectionsList.size();
     if (timelineCount == 0) {
-        co_return Result { false, {}, "Timeline is empty" };
+        co_return Result { false, { }, "Timeline is empty" };
     }
     if (timelineCount == 1) {
-        co_return Result { false, {}, "Timeline must always have at least one element that spans across the whole timeline from 00:00:00 to 23:59:59" };
+        co_return Result { false, { }, "Timeline must always have at least one element that spans across the whole timeline from 00:00:00 to 23:59:59" };
     }
 
     std::shared_ptr<WallpaperTimelineSection> wallpapterTimelineSection = m_wallpaperTimelineSectionsList.at(index);
@@ -818,7 +818,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
         // has content
         auto result = co_await stopTimelineAndClearWallpaperData(activeTimelineSection->index, activeTimelineSection->identifier, true);
         if (!result.success()) {
-            co_return Result { false, {}, "Failed to stop and clear active timeline: " + result.message() };
+            co_return Result { false, { }, "Failed to stop and clear active timeline: " + result.message() };
         }
     }
 
@@ -830,7 +830,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
     //       0          1
     if (timelineCount == 2) {
         if (index != 0) {
-            co_return Result { false, {}, "Removing the last timeline is not allowed. This must always span the whole timeline" };
+            co_return Result { false, { }, "Removing the last timeline is not allowed. This must always span the whole timeline" };
         }
         m_wallpaperTimelineSectionsList.removeAt(index);
         auto nextTimeline = m_wallpaperTimelineSectionsList.first();
@@ -838,7 +838,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
         if (removeActiveTimelineSection) {
             auto result = co_await startAllWallpaperAtTimelineIndex(0);
             if (!result.success()) {
-                co_return Result { false, {}, "Failed to start wallpapers in remaining timeline: " + result.message() };
+                co_return Result { false, { }, "Failed to start wallpapers in remaining timeline: " + result.message() };
             }
         }
         sortAndUpdateIndices();
@@ -860,7 +860,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
 
     // Check if there is a next timeline
     if (index + 1 >= timelineCount) {
-        co_return Result { false, {}, "Cannot remove the last timeline section" };
+        co_return Result { false, { }, "Cannot remove the last timeline section" };
     }
 
     std::shared_ptr<WallpaperTimelineSection> timelineAfter = m_wallpaperTimelineSectionsList.at(index + 1);
@@ -877,7 +877,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index)
     if (removeActiveTimelineSection) {
         auto result = co_await startAllWallpaperAtTimelineIndex(newTimelineIndex);
         if (!result.success()) {
-            co_return Result { false, {}, "Failed to start wallpapers in remaining timeline: " + result.message() };
+            co_return Result { false, { }, "Failed to start wallpapers in remaining timeline: " + result.message() };
         }
     }
     printTimelines();
@@ -944,7 +944,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setValueAtMonitorTimelineIndex(
 {
     auto wallpaperSectionOpt = wallpaperSection(timelineIndex, sectionIdentifier);
     if (!wallpaperSectionOpt.has_value())
-        co_return Result { false, {}, QString("Unable to find timeline section for index %1 and identifier %2").arg(timelineIndex).arg(sectionIdentifier) };
+        co_return Result { false, { }, QString("Unable to find timeline section for index %1 and identifier %2").arg(timelineIndex).arg(sectionIdentifier) };
 
     auto wallpaperSection = wallpaperSectionOpt.value();
 
@@ -980,7 +980,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setValueAtMonitorTimelineIndex(
         }
     }
 
-    co_return Result { false, {}, QString("No wallpaper found for monitor %1 in timeline section").arg(monitorIndex) };
+    co_return Result { false, { }, QString("No wallpaper found for monitor %1 in timeline section").arg(monitorIndex) };
 }
 
 QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtActiveMonitorTimelineIndex(
@@ -996,7 +996,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtActiveMonitorTimeli
 
     auto wallpaperTimelineSectionOpt = wallpaperSection(timelineIndex, sectionIdentifier);
     if (!wallpaperTimelineSectionOpt.has_value()) {
-        co_return Result { false, {}, "Unable to find timeline section for current time" };
+        co_return Result { false, { }, "Unable to find timeline section for current time" };
     }
     auto wallpaperTimelineSection = wallpaperTimelineSectionOpt.value();
     auto runningWallpaperOpt = screenPlayWallpaperAt(timelineIndex, sectionIdentifier, wallpaperData.monitors());
@@ -1015,16 +1015,16 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtActiveMonitorTimeli
             auto runningScreenPlayWallpaperOpt = wallpaperTimelineSection->screenPlayWallpaperByMonitorIndex(runningWallpaper->monitors().first());
             if (!runningScreenPlayWallpaperOpt.has_value()) {
                 qCCritical(screenPlayTimelineManager) << "No screenPlayWallpaperByMonitorIndex";
-                co_return Result { false, {}, "Unable to screenPlayWallpaperByMonitorIndex" };
+                co_return Result { false, { }, "Unable to screenPlayWallpaperByMonitorIndex" };
             }
             auto runningScreenPlayWallpaper = runningScreenPlayWallpaperOpt.value();
             const bool success = runningScreenPlayWallpaper->replaceLive(wallpaperData);
             if (!success)
-                co_return Result { false, {}, "Unable to replaceLive" };
+                co_return Result { false, { }, "Unable to replaceLive" };
 
             if (!wallpaperTimelineSection->replaceScreenPlayWallpaperAtMonitorIndex(runningWallpaper->monitors(), runningScreenPlayWallpaper)) {
                 qCCritical(screenPlayTimelineManager) << "No replaceScreenPlayWallpaperAtMonitorIndex";
-                co_return Result { false, {}, "Unable to replaceScreenPlayWallpaperAtMonitorIndex" };
+                co_return Result { false, { }, "Unable to replaceScreenPlayWallpaperAtMonitorIndex" };
             }
             co_return Result { true };
         } else {
@@ -1059,7 +1059,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtInactiveMonitorTime
     } else {
         auto timelineSection = findTimelineSection(timelineIndex, sectionIdentifier);
         if (!timelineSection)
-            co_return Result { false, {}, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(sectionIdentifier) };
+            co_return Result { false, { }, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(sectionIdentifier) };
         timelineSection->addWallpaper(wallpaperData);
     }
     co_return Result { true };
@@ -1073,11 +1073,11 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtMonitorTimelineInde
 {
     auto currentTimeline = findTimelineSectionForCurrentTime();
     if (!currentTimeline) {
-        co_return Result { false, {}, "Unable to find timeline section for current time" };
+        co_return Result { false, { }, "Unable to find timeline section for current time" };
     }
     auto selectedTimelineOpt = findTimelineSection(timelineIndex, sectionIdentifier);
     if (!selectedTimelineOpt)
-        co_return Result { false, {}, QString("Unable to find timeline section for given id: %1, %2").arg(QString::number(timelineIndex), sectionIdentifier) };
+        co_return Result { false, { }, QString("Unable to find timeline section for given id: %1, %2").arg(QString::number(timelineIndex), sectionIdentifier) };
 
     if (currentTimeline == selectedTimelineOpt) {
         const auto success = co_await setWallpaperAtActiveMonitorTimelineIndex(wallpaperData, timelineIndex, sectionIdentifier, monitorIndex);
@@ -1090,7 +1090,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setWallpaperAtMonitorTimelineInde
 
 QJsonArray ScreenPlayTimelineManager::timelineWallpaperList()
 {
-    QJsonArray timelineWallpaperList {};
+    QJsonArray timelineWallpaperList { };
     for (const std::shared_ptr<WallpaperTimelineSection>& activeTimelineWallpaper : std::as_const(m_wallpaperTimelineSectionsList)) {
         QJsonObject timelineWallpaper;
         timelineWallpaper.insert("startTime", activeTimelineWallpaper->startTime.toString());
@@ -1169,28 +1169,28 @@ QCoro::Task<Result> ScreenPlayTimelineManager::activateTimeline(const int timeli
     using enum WallpaperTimelineSection::State;
     auto timelineSectionOpt = wallpaperSection(timelineIndex, timelineIdentifier);
     if (!timelineSectionOpt.has_value()) {
-        co_return Result { false, {}, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
+        co_return Result { false, { }, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
     }
     auto timelineSection = timelineSectionOpt.value();
     qCDebug(screenPlayTimelineManager) << "Attempting timeline activation:" << timelineIndex << timelineIdentifier << "current state:" << timelineSection->state;
     if (timelineSection->state == WallpaperTimelineSection::State::Closing) {
         qCDebug(screenPlayTimelineManager) << "Timeline already Closing:" << timelineIndex << timelineIdentifier;
-        co_return Result { true, {}, "Timeline is already in closing state" };
+        co_return Result { true, { }, "Timeline is already in closing state" };
     }
     // Allow activation if we're Inactive OR if we're already Starting
     if (timelineSection->state == Active) {
         qCDebug(screenPlayTimelineManager) << "Timeline already active:" << timelineIndex << timelineIdentifier;
-        co_return Result { true, {}, "Timeline is already active" }; // Already active is a success case
+        co_return Result { true, { }, "Timeline is already active" }; // Already active is a success case
     }
 
     if (timelineSection->state == Starting) {
         qCDebug(screenPlayTimelineManager) << "Timeline already starting:" << timelineIndex << timelineIdentifier;
-        co_return Result { true, {}, "Timeline is already starting" }; // Already starting is a success case
+        co_return Result { true, { }, "Timeline is already starting" }; // Already starting is a success case
     }
 
     if (timelineSection->state != Inactive && timelineSection->state != Failed) {
         qCCritical(screenPlayTimelineManager) << "Cannot activate timeline in state:" << timelineSection->state;
-        co_return Result { false, {}, QString("Cannot activate timeline in state: %1").arg(QVariant::fromValue(timelineSection->state).toString()) };
+        co_return Result { false, { }, QString("Cannot activate timeline in state: %1").arg(QVariant::fromValue(timelineSection->state).toString()) };
     }
 
     timelineSection->state = Starting;
@@ -1218,7 +1218,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::activateTimeline(const int timeli
     } else {
         timelineSection->state = Failed; // Instead of Inactive
         qCCritical(screenPlayTimelineManager) << "Timeline activation failed:" << timelineIndex << timelineIdentifier;
-        co_return Result { false, {}, errorMessage.isEmpty() ? "Timeline activation failed" : errorMessage };
+        co_return Result { false, { }, errorMessage.isEmpty() ? "Timeline activation failed" : errorMessage };
     }
 }
 
@@ -1227,11 +1227,11 @@ QCoro::Task<Result> ScreenPlayTimelineManager::stopTimelineAndClearWallpaperData
     using enum WallpaperTimelineSection::State;
     auto timelineSectionOpt = wallpaperSection(timelineIndex, timelineIdentifier);
     if (!timelineSectionOpt.has_value()) {
-        co_return Result { false, {}, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
+        co_return Result { false, { }, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
     }
     auto timelineSection = timelineSectionOpt.value();
     if (timelineSection->state != Active) {
-        co_return Result { false, {}, QString("Timeline is not in active state: %1").arg(QVariant::fromValue(timelineSection->state).toString()) };
+        co_return Result { false, { }, QString("Timeline is not in active state: %1").arg(QVariant::fromValue(timelineSection->state).toString()) };
     }
 
     if (disableTimeline)
@@ -1265,7 +1265,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::stopTimelineAndClearWallpaperData
     if (anyFailed) {
         if (disableTimeline)
             timelineSection->state = Failed; // Mark timeline as failed
-        co_return Result { false, {}, QString("Unable to close one or more wallpapers") };
+        co_return Result { false, { }, QString("Unable to close one or more wallpapers") };
     }
 
     timelineSection->wallpaperList.clear();
@@ -1278,7 +1278,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::stopWallpaper(const int timelineI
 {
     auto timelineSectionOpt = wallpaperSection(timelineIndex, timelineIdentifier);
     if (!timelineSectionOpt.has_value()) {
-        co_return Result { false, {}, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
+        co_return Result { false, { }, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
     }
     auto timelineSection = timelineSectionOpt.value();
     std::shared_ptr<ScreenPlayWallpaper> wallpaperToClose;
@@ -1291,11 +1291,11 @@ QCoro::Task<Result> ScreenPlayTimelineManager::stopWallpaper(const int timelineI
         wallpaperToClose = *wallpaperIt;
     }
     if (!wallpaperToClose)
-        co_return Result { false, {}, QString("No wallpaper found for monitor index %1").arg(monitorIndex.first()) };
+        co_return Result { false, { }, QString("No wallpaper found for monitor index %1").arg(monitorIndex.first()) };
 
     auto result = co_await wallpaperToClose->close();
     if (!result.success()) {
-        co_return Result { false, {}, QString("Failed to close wallpaper: %1").arg(result.message()) };
+        co_return Result { false, { }, QString("Failed to close wallpaper: %1").arg(result.message()) };
     }
     co_return Result { true };
 }
@@ -1304,7 +1304,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeWallpaper(const int timelin
 {
     auto timelineSectionOpt = wallpaperSection(timelineIndex, timelineIdentifier);
     if (!timelineSectionOpt.has_value()) {
-        co_return Result { false, {}, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
+        co_return Result { false, { }, QString("Timeline section not found for index %1 and identifier %2").arg(timelineIndex).arg(timelineIdentifier) };
     }
     auto timelineSection = timelineSectionOpt.value();
 
@@ -1320,7 +1320,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeWallpaper(const int timelin
     }
 
     if (!wallpaperToClose)
-        co_return Result { false, {}, QString("No wallpaper found for monitor index %1").arg(monitorIndex.first()) };
+        co_return Result { false, { }, QString("No wallpaper found for monitor index %1").arg(monitorIndex.first()) };
 
     // First update state to Closing and reflect in monitor model
     wallpaperToClose->setState(ScreenPlayEnums::AppState::Closing);
@@ -1350,7 +1350,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeWallpaper(const int timelin
             }
         }
 
-        co_return Result { false, {}, QString("Failed to close wallpaper: %1").arg(result.message()) };
+        co_return Result { false, { }, QString("Failed to close wallpaper: %1").arg(result.message()) };
     }
 
     // Remove from list after close
@@ -1388,7 +1388,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(const int timeline
 {
     auto screenPlayWallpaperOpt = screenPlayWallpaperAt(timelineIndex, timelineIdentifier, monitorIndex);
     if (!screenPlayWallpaperOpt.has_value()) {
-        co_return Result { false, {}, QString("No wallpaper found for timeline index %1, identifier %2, monitor index %3").arg(timelineIndex).arg(timelineIdentifier).arg(monitorIndex.first()) };
+        co_return Result { false, { }, QString("No wallpaper found for timeline index %1, identifier %2, monitor index %3").arg(timelineIndex).arg(timelineIdentifier).arg(monitorIndex.first()) };
     }
     auto screenPlayWallpaper = screenPlayWallpaperOpt.value();
     auto result = co_await startWallpaper(screenPlayWallpaper);
@@ -1424,7 +1424,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
             }
         }
 
-        co_return Result { false, {}, QString("Failed to start wallpaper: %1").arg(screenPlayWallpaper->absolutePath()) };
+        co_return Result { false, { }, QString("Failed to start wallpaper: %1").arg(screenPlayWallpaper->absolutePath()) };
     }
 
     QTimer timer;
@@ -1487,6 +1487,6 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
         }
     }
 
-    co_return Result { false, {}, QString("Wallpaper failed to connect within %1 s: %2").arg(absoluteMaxMS / 1000).arg(screenPlayWallpaper->absolutePath()) };
+    co_return Result { false, { }, QString("Wallpaper failed to connect within %1 s: %2").arg(absoluteMaxMS / 1000).arg(screenPlayWallpaper->absolutePath()) };
 }
 }

@@ -471,7 +471,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
         timelineIndex,
         sectionIdentifier);
     if (!timelineSection) {
-        return {};
+        return { };
     }
     for (const auto& wallpaperData : timelineSection->wallpaperData()) {
         if (wallpaperData.monitors().first() == monitorIndex) {
@@ -479,7 +479,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
             return wallpaperData;
         }
     }
-    return {};
+    return { };
 }
 
 /*!
@@ -697,7 +697,7 @@ bool ScreenPlayManager::saveProfiles()
 
     QJsonArray timelineWallpaperList = m_screenPlayTimelineManager.timelineWallpaperList();
 
-    QJsonArray widgetList {};
+    QJsonArray widgetList { };
     for (const auto& activeWidget : std::as_const(m_screenPlayWidgets)) {
         widgetList.append(activeWidget->getActiveSettingsJson());
     }

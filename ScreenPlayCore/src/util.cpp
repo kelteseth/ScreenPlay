@@ -46,7 +46,7 @@ std::optional<QJsonObject> Util::openJsonFileToObject(const QString& path) const
     }
 
     QJsonDocument jsonDocument;
-    QJsonParseError parseError {};
+    QJsonParseError parseError { };
     jsonDocument = QJsonDocument::fromJson(jsonString->toUtf8(), &parseError);
 
     if (!(parseError.error == QJsonParseError::NoError)) {
@@ -318,7 +318,7 @@ std::optional<QVersionNumber> Util::getVersionNumberFromString(const QString& st
 std::optional<QJsonObject> Util::parseQByteArrayToQJsonObject(const QByteArray& byteArray)
 {
     QJsonObject obj;
-    QJsonParseError err {};
+    QJsonParseError err { };
     QJsonDocument doc = QJsonDocument::fromJson(byteArray, &err);
 
     if (err.error == QJsonParseError::NoError) {
@@ -717,10 +717,10 @@ bool Util::isSameWallpaperRuntime(
 std::optional<QVector<int>> Util::parseStringToIntegerList(const QString& string) const
 {
     if (string.isEmpty())
-        return {};
+        return { };
 
     if (!(string.startsWith("{") && string.endsWith("}")))
-        return {};
+        return { };
 
     QVector<int> list;
     QString clean = string;

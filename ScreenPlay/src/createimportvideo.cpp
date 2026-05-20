@@ -65,7 +65,7 @@ void CreateImportVideo::setupFFMPEG()
 QString CreateImportVideo::build16x9CropFilter() const
 {
     if (m_videoWidth <= 0 || m_videoHeight <= 0)
-        return {};
+        return { };
 
     int cropW, cropH;
     if (m_videoWidth * 9 > m_videoHeight * 16) {

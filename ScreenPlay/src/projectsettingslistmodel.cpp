@@ -79,7 +79,7 @@ QJsonObject ProjectSettingsListModel::getActiveSettingsJson()
 {
     if (m_projectSettings.isEmpty()) {
         qCWarning(projectSettings) << "Trying to read empty projectSettings. Abort!";
-        return {};
+        return { };
     }
 
     // This creates a hierarchical json from the flat list model:

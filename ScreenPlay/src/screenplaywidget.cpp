@@ -67,14 +67,14 @@ QCoro::Task<Result> ScreenPlayWidget::close()
 {
     if (!m_connection) {
         qCritical() << "Cannot request quit, widget never connected!";
-        co_return Result { true, {}, "Widget was never connected" };
+        co_return Result { true, { }, "Widget was never connected" };
     }
 
     if (!m_connection->close()) {
-        co_return Result { false, {}, "Failed to close widget connection" };
+        co_return Result { false, { }, "Failed to close widget connection" };
     }
 
-    co_return Result { true, {}, "Widget closed successfully" };
+    co_return Result { true, { }, "Widget closed successfully" };
 }
 
 void ScreenPlayWidget::setupSDKConnection()

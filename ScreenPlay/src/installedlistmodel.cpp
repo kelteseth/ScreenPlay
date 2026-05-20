@@ -314,11 +314,11 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
 {
     if (folderName.isEmpty()) {
         qCCritical(installedListModel) << "Invalid (empty) folder name";
-        return {};
+        return { };
     }
 
     if (m_screenPlayFiles.count() == 0)
-        return {};
+        return { };
 
     for (const auto& item : m_screenPlayFiles) {
         if (item.folderName == folderName) {
@@ -340,7 +340,7 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
 
     qCWarning(installedListModel) << "Installed item not found for: " << folderName;
 
-    return {};
+    return { };
 }
 
 /*!

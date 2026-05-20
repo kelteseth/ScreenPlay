@@ -10,7 +10,7 @@ bool getInterfaceStats(NET_IFINDEX ifIndex, ULONG64& bytesReceived, ULONG64& byt
         return false;
     }
 
-    MIB_IF_ROW2 ifRow = {};
+    MIB_IF_ROW2 ifRow = { };
     ifRow.InterfaceIndex = ifIndex;
 
     if (GetIfEntry2(&ifRow) == NO_ERROR) {

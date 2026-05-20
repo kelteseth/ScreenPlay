@@ -32,20 +32,23 @@ else()
             CACHE STRING "" FORCE)
     endif()
 
-    # Override godot-cpp's MSVC runtime library defaults. godot-cpp's
-    # cmake/windows.cmake unconditionally caches CMAKE_MSVC_RUNTIME_LIBRARY
-    # based on GODOTCPP_USE_STATIC_CPP (default ON) and GODOTCPP_DEBUG_CRT
-    # (default OFF), which resolves to plain "MultiThreaded" = /MT. The rest of
-    # the project uses /MD (CMake default since 3.15), so any target processed
-    # after godot-cpp inherits /MT from cache and produces LNK2038 mismatches
-    # at link time (e.g. ScreenPlaySysInfoLib's auto-generated Qt qmlcache /
-    # plugin-init objects vs main.cpp). Force the DLL runtime, config-aware.
+    # Override godot-cpp's MSVC runtime library defaults. godot-cpp's cmake/windows.cmake unconditionally caches CMAKE_MSVC_RUNTIME_LIBRARY
+    # based on GODOTCPP_USE_STATIC_CPP (default ON) and GODOTCPP_DEBUG_CRT (default OFF), which resolves to plain "MultiThreaded" = /MT. The
+    # rest of the project uses /MD (CMake default since 3.15), so any target processed after godot-cpp inherits /MT from cache and produces
+    # LNK2038 mismatches at link time (e.g. ScreenPlaySysInfoLib's auto-generated Qt qmlcache / plugin-init objects vs main.cpp). Force the
+    # DLL runtime, config-aware.
     if(WIN32)
-        set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "" FORCE)
+        set(GODOTCPP_USE_STATIC_CPP
+            OFF
+            CACHE BOOL "" FORCE)
         if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-            set(GODOTCPP_DEBUG_CRT ON CACHE BOOL "" FORCE)
+            set(GODOTCPP_DEBUG_CRT
+                ON
+                CACHE BOOL "" FORCE)
         else()
-            set(GODOTCPP_DEBUG_CRT OFF CACHE BOOL "" FORCE)
+            set(GODOTCPP_DEBUG_CRT
+                OFF
+                CACHE BOOL "" FORCE)
         endif()
     endif()
 

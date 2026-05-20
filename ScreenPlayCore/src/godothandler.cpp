@@ -29,20 +29,20 @@ GodotHandler::GodotHandler(QObject* parent)
 bool GodotHandler::openGodotEditor(const QString& contentPath, const QString& godotEditorExecutablePath) const
 {
     const QList<QString> godotCmd = { "--editor", "--path", m_util.toLocal(contentPath) };
-    
+
     // Convert from URL string ("file:///path/...") to local file path
     QString godotLocalPath = m_util.toLocal(godotEditorExecutablePath);
-    
+
     // On macOS, handle .app bundles by getting the actual executable inside
     QString actualGodotPath = godotLocalPath;
     QFileInfo godotExeInfo(godotLocalPath);
-    
+
     if (godotExeInfo.isDir() && godotLocalPath.endsWith(".app")) {
         // This is a macOS .app bundle, get the actual executable
         actualGodotPath = godotLocalPath + "/Contents/MacOS/Godot";
         qInfo() << "Using Godot executable from .app bundle:" << actualGodotPath;
     }
-    
+
     QProcess process;
     process.setProgram(actualGodotPath);
     process.setArguments(godotCmd);
@@ -96,7 +96,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
 
         std::optional<QFileInfo> godotPackageFileOpt = getGodotProjectExportFile(absolutePath);
         if (!godotPackageFileOpt.has_value()) {
-            co_return Result { false, {}, "Unable to read project.json or missing version field" };
+            co_return Result { false, { }, "Unable to read project.json or missing version field" };
         }
 
         QFileInfo godotPackageFile = godotPackageFileOpt.value();
@@ -105,7 +105,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         if (godotPackageFile.exists()) {
             if (overwrite) {
                 if (!QFile::moveToTrash(godotPackageFile.absoluteFilePath())) {
-                    co_return Result { false, {}, QString("Unable to delete old export: %1").arg(godotPackageFile.absoluteFilePath()) };
+                    co_return Result { false, { }, QString("Unable to delete old export: %1").arg(godotPackageFile.absoluteFilePath()) };
                 }
             } else {
                 // Skip reexport
@@ -150,7 +150,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
             presetCandidates << QStringLiteral("Linux") << QStringLiteral("Linux/X11");
         } else {
             qWarning() << "Unsupported kernel type for Godot export" << kernelType;
-            co_return Result { false, {}, tr("Unsupported platform for Godot export") };
+            co_return Result { false, { }, tr("Unsupported platform for Godot export") };
         }
 
         // Inspect available presets to ensure the requested one exists
@@ -190,7 +190,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         const QString exportPresetName = resolvePreset(presetCandidates);
         if (exportPresetName.isEmpty()) {
             qWarning() << "No suitable Godot export preset resolved" << presetCandidates;
-            co_return Result { false, {}, tr("No usable Godot export preset found") };
+            co_return Result { false, { }, tr("No usable Godot export preset found") };
         }
 
         // Convert from URL string ("file:///path/...") to local file path
@@ -200,7 +200,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         // On macOS, handle .app bundles by getting the actual executable inside
         QString actualGodotPath = godotLocalPath;
         QFileInfo godotExeInfo(godotLocalPath);
-        
+
         if (godotExeInfo.isDir() && godotLocalPath.endsWith(".app")) {
             // This is a macOS .app bundle, get the actual executable
             QString bundleExecutable = godotLocalPath + "/Contents/MacOS/Godot";
@@ -211,18 +211,18 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
             } else {
                 QString errorMessage = tr("Godot executable not found inside .app bundle at: %1").arg(bundleExecutable);
                 qCritical() << errorMessage;
-                co_return Result { false, {}, errorMessage };
+                co_return Result { false, { }, errorMessage };
             }
         } else {
             if (!godotExeInfo.exists()) {
                 QString errorMessage = tr("Godot executable not found at: %1").arg(godotLocalPath);
                 qCritical() << errorMessage;
-                co_return Result { false, {}, errorMessage };
+                co_return Result { false, { }, errorMessage };
             }
             if (!godotExeInfo.isExecutable()) {
                 QString errorMessage = tr("Godot executable is not executable: %1").arg(godotLocalPath);
                 qCritical() << errorMessage;
-                co_return Result { false, {}, errorMessage };
+                co_return Result { false, { }, errorMessage };
             }
         }
 
@@ -254,7 +254,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
             QString errorMessage = tr("Failed to export Godot project. Error: %1").arg(process.errorString());
             qCritical() << errorMessage;
-            co_return Result { false, {}, errorMessage };
+            co_return Result { false, { }, errorMessage };
         }
 
         // Check if the project.zip file was created

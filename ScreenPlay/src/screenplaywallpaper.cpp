@@ -270,13 +270,13 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
     if (!m_connection) {
         qCInfo(screenPlayWallpaper) << "Cannot request quit, wallpaper never connected!";
         setState(ScreenPlayEnums::AppState::ClosingFailed);
-        co_return Result { true, {}, "Quit wallpaper (it was never connected)" };
+        co_return Result { true, { }, "Quit wallpaper (it was never connected)" };
     }
 
     if (!m_connection->close()) {
         qCCritical(screenPlayWallpaper) << "Cannot close wallpaper!";
         setState(ScreenPlayEnums::AppState::ClosingFailed);
-        co_return Result { false, {}, "Failed to close connection to wallpaper" };
+        co_return Result { false, { }, "Failed to close connection to wallpaper" };
     }
 
     QTimer timer;
@@ -289,16 +289,16 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
         if (processState == ProcessManager::ProcessState::NotRunning) {
             qCInfo(screenPlayWallpaper) << "Process" << m_processID << "terminated successfully";
             setState(ScreenPlayEnums::AppState::ClosedGracefully);
-            co_return Result { true, {}, "Quit wallpaper gracefully" };
+            co_return Result { true, { }, "Quit wallpaper gracefully" };
         } else if (processState == ProcessManager::ProcessState::InvalidPID) {
             qCInfo(screenPlayWallpaper) << "Process" << m_processID << "has invalid PID - assuming successful termination";
             setState(ScreenPlayEnums::AppState::ClosedGracefully);
-            co_return Result { true, {}, "Quit wallpaper gracefully (invalid PID)" };
+            co_return Result { true, { }, "Quit wallpaper gracefully (invalid PID)" };
         }
         // If Running, continue waiting
     }
     setState(ScreenPlayEnums::AppState::ClosingFailed);
-    co_return Result { false, {}, QString("Wallpaper with appID '%1' failed to disconnect after %2 attempts").arg(m_appID).arg(maxRetries) };
+    co_return Result { false, { }, QString("Wallpaper with appID '%1' failed to disconnect after %2 attempts").arg(m_appID).arg(maxRetries) };
 }
 
 void ScreenPlayWallpaper::setupSDKConnection()

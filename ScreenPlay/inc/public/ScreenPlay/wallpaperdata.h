@@ -71,7 +71,7 @@ private:
     bool m_isLooping = true;
     float m_volume = 1.0f;
     Video::FillMode m_fillMode = Video::FillMode::Fill;
-    QVector<int> m_monitors {};
+    QVector<int> m_monitors { };
     Godot::Fps m_godotFps = Godot::Fps::Fps60;
     float m_godot3DScale { 1.0f };
     Godot::ScaleMode3D m_godot3DScaleMode = Godot::ScaleMode3D::Bilinear;

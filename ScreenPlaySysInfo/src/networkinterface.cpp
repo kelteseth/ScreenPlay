@@ -93,7 +93,7 @@ QString NetworkInterface::findMainInterface()
     }
 
     qCWarning(sysInfoNetwork) << "No suitable network interface found";
-    return {};
+    return { };
 }
 
 void NetworkInterface::updateStats()

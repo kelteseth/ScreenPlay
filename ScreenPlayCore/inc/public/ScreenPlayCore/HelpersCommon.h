@@ -62,7 +62,7 @@ struct CheapestType<T*> {
 
 #define MEMBER(type, name) \
 private:                   \
-    type m_##name {};
+    type m_##name { };
 
 #define MEMBER_DEFAULT(type, name, value) \
 private:                                  \

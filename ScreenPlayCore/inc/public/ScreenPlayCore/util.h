@@ -135,7 +135,7 @@ class Result {
 
 public:
     explicit Result() { }
-    explicit Result(bool success, const QVariant& status = {}, const QString& message = "")
+    explicit Result(bool success, const QVariant& status = { }, const QString& message = "")
     {
         m_success = success;
         m_status = status;

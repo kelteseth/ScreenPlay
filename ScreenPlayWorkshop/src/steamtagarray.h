@@ -70,7 +70,7 @@ public:
 private:
     QVector<QByteArray> m_storage;
     QVector<const char*> m_pointers;
-    SteamParamStringArray_t m_array {};
+    SteamParamStringArray_t m_array { };
 };
 
 } // namespace ScreenPlayWorkshop

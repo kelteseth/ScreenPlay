@@ -103,8 +103,8 @@ private:
 
 private:
     static WindowsIntegration* instance;
-    HWND m_windowHandle {};
-    HWND m_windowHandleWorker {};
+    HWND m_windowHandle { };
+    HWND m_windowHandleWorker { };
     // Hook handles
     HHOOK m_mouseHook;
     HHOOK m_keyboardHook;

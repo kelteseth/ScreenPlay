@@ -39,8 +39,8 @@ private:
 #if defined(_WIN32)
     std::wstring m_endpointWide;
     HANDLE m_handle { INVALID_HANDLE_VALUE };
-    OVERLAPPED m_overlappedRead {};
-    OVERLAPPED m_overlappedWrite {};
+    OVERLAPPED m_overlappedRead { };
+    OVERLAPPED m_overlappedWrite { };
 
     [[nodiscard]] bool ensureOverlappedEvents();
 #else
@@ -134,7 +134,7 @@ bool LocalSocket::Impl::connect()
         return false;
     }
 
-    sockaddr_un addr {};
+    sockaddr_un addr { };
     addr.sun_family = AF_UNIX;
     std::snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", m_unixPath.c_str());
 
@@ -371,7 +371,7 @@ bool LocalSocket::Impl::configureSocket()
 [[nodiscard]] std::string LocalSocket::Impl::endpointToUnixPath(const std::string& endpoint)
 {
     if (endpoint.empty()) {
-        return {};
+        return { };
     }
 
     if (!endpoint.empty() && endpoint.front() == '/') {
@@ -394,7 +394,7 @@ bool LocalSocket::Impl::configureSocket()
     }
 
     std::string candidate = tmpDir + endpoint;
-    constexpr size_t maxPath = sizeof(sockaddr_un{}.sun_path);
+    constexpr size_t maxPath = sizeof(sockaddr_un { }.sun_path);
     if (candidate.size() >= maxPath) {
         candidate.resize(maxPath - 1);
     }

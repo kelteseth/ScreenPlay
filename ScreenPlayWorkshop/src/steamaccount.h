@@ -83,8 +83,8 @@ private:
 
 private:
     QString m_username;
-    quint32 m_accountID {};
-    quint32 m_amountSubscribedItems {};
+    quint32 m_accountID { };
+    quint32 m_amountSubscribedItems { };
     QImage m_avatar;
     CSteamID m_steamID;
     bool m_avatarLoaded = false;
