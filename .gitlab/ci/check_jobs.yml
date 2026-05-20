@@ -1,6 +1,7 @@
 formatting:
   interruptible: true
   dependencies: []
+  needs: []
   stage: check
   image:
     name: ubuntu:24.04
