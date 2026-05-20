@@ -4,7 +4,7 @@ Period: 2026-01-01 – present
 
 ---
 
-## [!116](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/116) Godot Wallpaper on macOS & Linux
+## [!116](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/116) Godot Wallpaper on macOS
 
 #### New
 - **Godot wallpaper on macOS and Linux** — previously Windows-only. The Godot editor and exported wallpaper bundle ship inside the main app, so no extra install step is needed ([`9eb90ec2`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9eb90ec2))
