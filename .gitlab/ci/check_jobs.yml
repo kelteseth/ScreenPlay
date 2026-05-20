@@ -13,13 +13,13 @@ formatting:
   script:
   - apt update -y
   - apt install -y wget curl ca-certificates gnupg
-  # LLVM 21 apt repo — install only clang-format-21 (matches dev setup) instead
+  # LLVM 22 apt repo — install only clang-format-22 (matches dev setup) instead
   # of the whole toolchain that llvm.sh would pull in.
   - wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg
-  - echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" > /etc/apt/sources.list.d/llvm.list
+  - echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" > /etc/apt/sources.list.d/llvm.list
   - apt update -y
-  - apt install -y clang-format-21
-  - update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-21 100
+  - apt install -y clang-format-22
+  - update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-22 100
   # Install uv
   - curl -LsSf https://astral.sh/uv/install.sh | sh
   - source $HOME/.local/bin/env
