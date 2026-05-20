@@ -6,8 +6,7 @@ formatting:
   image:
     name: ubuntu:24.04
   tags:
-  - docker
-  - docker_internal_vm
+  - saas-linux-small-amd64
   script:
   - apt update -y
   - apt install wget curl lsb-release software-properties-common gnupg -y
