@@ -11,9 +11,7 @@ SystemTrayIcon {
     // macOS: monochrome silhouette + mask=true so the OS recolors the icon to
     // match the menu bar (white on dark mode, black on light, accent on hover).
     // Other platforms keep the colorful .ico — Windows/Linux trays render full color.
-    icon.source: Qt.platform.os === "osx"
-        ? "qrc:/qt/qml/ScreenPlay/assets/icons/app_macos.png"
-        : "qrc:/qt/qml/ScreenPlay/assets/icons/app.ico"
+    icon.source: Qt.platform.os === "osx" ? "qrc:/qt/qml/ScreenPlay/assets/icons/app_macos.png" : "qrc:/qt/qml/ScreenPlay/assets/icons/app.ico"
     icon.mask: Qt.platform.os === "osx"
     tooltip: qsTr("ScreenPlay - Double click to change you settings.")
     onActivated: function (reason) {
