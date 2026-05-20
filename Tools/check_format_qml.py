@@ -21,10 +21,13 @@ def format_qml_file(file):
         executable = "qmlformat.exe"
     qt_bin_path = defines.QT_BIN_PATH
     executable = qt_bin_path.joinpath(executable)
-    command = [executable, "-i", file, "--semicolon-rule=essential"]
+    command = [str(executable), "-i", file, "--semicolon-rule=essential"]
 
-    # Add -i for formatting in place
-    process = subprocess.run(command, capture_output=True, shell=True)
+    # Run with shell=False (default) so the list args reach qmlformat directly.
+    # With shell=True, Python interprets a list as `/bin/sh -c <executable>` and
+    # treats the remaining items as positional args to the shell — so qmlformat
+    # would run with no arguments and exit 255.
+    process = subprocess.run(command, capture_output=True)
     print("Format: %s \t return: %s" % (file, process.returncode))
 
 
