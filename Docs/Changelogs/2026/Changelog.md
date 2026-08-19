@@ -12,6 +12,7 @@ Period: 2026-01-01 – present
 - **Godot wallpaper re-exports itself when you change it**: edit a Godot wallpaper file and the next build re-exports it for you. The build log says whether the wallpaper is up to date or will be rebuilt ([`4e1d2a78`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4e1d2a78))
 - **macOS tray icons match the menu bar**: on macOS the tray icon and its menu items follow light and dark mode. Other platforms keep the colored icon ([`8857b69d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/8857b69d))
 - **Linux AppImage**: ScreenPlay now comes as a single AppImage file for Linux. Download it, make it executable, run it. No install and no extra libraries needed. Works on any Linux distribution ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
+- **Wallpapers fade in from your desktop**: a wallpaper now crossfades from your real desktop background when it starts, instead of flashing black, and fades back out when it stops. Works on Windows, macOS and KDE, and for Godot wallpapers. On macOS it reads the current wallpaper from the system, including dynamic and aerial wallpapers ([`546a63ae`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/546a63ae))
 
 #### Fixed
 - **Godot wallpapers start more reliably**: the wallpaper now waits for the Godot process to be ready instead of using a fixed timer ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
