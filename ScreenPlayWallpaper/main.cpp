@@ -213,6 +213,9 @@ int main(int argc, char* argv[])
     }
 
     auto quickView = std::make_shared<QQuickView>();
+    // QQuickWindow clears to white by default; with fractional Retina scaling a
+    // 1px edge of that clear colour shows around the wallpaper. Clear to black.
+    quickView->setColor(Qt::black);
     FrameRateLimiter frameRateLimiter(quickView.get());
     frameRateLimiter.setMaxFps(fpsLimitValue);
 

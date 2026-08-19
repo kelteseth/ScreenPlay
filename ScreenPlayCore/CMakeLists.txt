@@ -112,6 +112,29 @@ target_compile_features(ScreenPlayCoreIpcLib PUBLIC cxx_std_17)
 target_include_directories(ScreenPlayCoreIpcLib PUBLIC inc/public/)
 set_target_properties(ScreenPlayCoreIpcLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# Reads the OS desktop background (per monitor) so a freshly started wallpaper
+# can crossfade from the real desktop instead of a black frame. Qt-free like
+# ScreenPlayCoreIpcLib so it also compiles into the Godot GDExtension. The
+# platform reader is picked per-OS.
+set(desktop_background_sources inc/public/ScreenPlayCore/desktopbackground.h src/desktopbackground.cpp)
+if(WIN32)
+    list(APPEND desktop_background_sources src/desktopbackground_win.cpp)
+elseif(APPLE)
+    list(APPEND desktop_background_sources src/desktopbackground_mac.mm)
+elseif(UNIX)
+    list(APPEND desktop_background_sources src/desktopbackground_linux.cpp)
+endif()
+add_library(ScreenPlayCoreDesktopBackgroundLib STATIC ${desktop_background_sources})
+target_compile_features(ScreenPlayCoreDesktopBackgroundLib PUBLIC cxx_std_17)
+target_include_directories(ScreenPlayCoreDesktopBackgroundLib PUBLIC inc/public/)
+set_target_properties(ScreenPlayCoreDesktopBackgroundLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(APPLE)
+    # AVFoundation/CoreMedia: extract a still frame from aerial wallpaper videos.
+    target_link_libraries(ScreenPlayCoreDesktopBackgroundLib PUBLIC "-framework Cocoa" "-framework AVFoundation" "-framework CoreMedia")
+elseif(WIN32)
+    target_link_libraries(ScreenPlayCoreDesktopBackgroundLib PUBLIC ole32.lib)
+endif()
+
 set(RESOURCES
     # cmake-format: sort
     assets/icons/attach_file.svg
@@ -229,6 +252,7 @@ target_link_libraries(
            QCoro6::Core
            QCoro6::Qml
            ScreenPlayCoreIpcLib
+           ScreenPlayCoreDesktopBackgroundLib
            fmt::fmt-header-only
            LibArchive::LibArchive
            QArchive)

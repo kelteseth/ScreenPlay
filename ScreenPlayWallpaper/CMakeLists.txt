@@ -29,8 +29,8 @@ endif()
 qt_standard_project_setup(REQUIRES 6.8)
 
 if(WIN32)
-    set(SOURCES src/windowsdesktopproperties.cpp src/winwindow.cpp)
-    set(HEADER src/windowsdesktopproperties.h src/winwindow.h)
+    set(SOURCES src/winwindow.cpp)
+    set(HEADER src/winwindow.h)
 elseif(APPLE)
     set(SOURCES src/macwindow.cpp)
     set(HEADER src/macwindow.h)
@@ -39,10 +39,11 @@ elseif(UNIX)
     set(HEADER src/linuxwaylandwindow.h)
 endif()
 
-set(SOURCES ${SOURCES} src/basewindow.cpp src/framelimiter.cpp)
+set(SOURCES ${SOURCES} src/basewindow.cpp src/desktopproperties.cpp src/framelimiter.cpp)
 set(HEADER
     ${HEADER}
     src/basewindow.h
+    src/desktopproperties.h
     src/framelimiter.h
     src/wallpaperstate.h)
 
@@ -107,6 +108,7 @@ target_link_libraries(
     ScreenPlayWallpaperLib
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
+           ScreenPlayCoreDesktopBackgroundLib
            ScreenPlayWeatherLibplugin
            Qt6::Quick
            Qt6::Gui

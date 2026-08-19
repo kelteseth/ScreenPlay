@@ -41,7 +41,6 @@ WallpaperExit::Code WinWindow::start()
         connect(screen, &QScreen::geometryChanged, this, &WinWindow::configureWindowGeometry);
     }
 
-    m_windowsDesktopProperties = std::make_unique<WindowsDesktopProperties>();
     auto winHandle = reinterpret_cast<HWND>(m_quickView->winId());
     if (winHandle)
         m_windowsIntegration.setWindowHandle(winHandle);
@@ -50,7 +49,6 @@ WallpaperExit::Code WinWindow::start()
         qCCritical(wallpaperWin, "Could not get a valid window handle!");
         return WallpaperExit::Code::Invalid_Start_Windows_HandleError;
     }
-    qRegisterMetaType<WindowsDesktopProperties*>();
     qRegisterMetaType<WinWindow*>();
 
     m_quickView->setResizeMode(QQuickView::ResizeMode::SizeRootObjectToView);

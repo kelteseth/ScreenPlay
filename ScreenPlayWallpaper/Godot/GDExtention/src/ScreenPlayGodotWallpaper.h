@@ -9,6 +9,7 @@
 #include "godot_cpp/classes/scene_tree.hpp"
 #include "godot_cpp/classes/viewport.hpp"
 #include "godot_cpp/classes/window.hpp"
+#include "godot_cpp/variant/dictionary.hpp"
 #include "godot_cpp/variant/string.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 
@@ -48,6 +49,10 @@ public:
     bool get_pipeConnected() const;
     bool send_ping();
     void exit();
+
+    // Desktop background of this wallpaper's monitor, for the startup crossfade.
+    // See ScreenPlayCore/desktopbackground.h (shared with the Qt endpoints).
+    godot::Dictionary get_desktop_background();
 
     godot::String get_projectPackageFile() const;
     void set_projectPackageFile(const godot::String& projectPackageFile);

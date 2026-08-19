@@ -4,8 +4,12 @@
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/scene_tree.hpp"
 #include "godot_cpp/core/class_db.hpp"
+#include "godot_cpp/variant/color.hpp"
+#include "godot_cpp/variant/dictionary.hpp"
 #include "godot_cpp/variant/utility_functions.hpp"
 #include "godot_cpp/variant/vector2i.hpp"
+
+#include "ScreenPlayCore/desktopbackground.h"
 
 //// ScreenPlayWallpaper
 using namespace godot;
@@ -22,6 +26,7 @@ void ScreenPlayGodotWallpaper::_bind_methods()
     ClassDB::bind_method(godot::D_METHOD("writeToPipe", "message"), &ScreenPlayGodotWallpaper::writeToPipe);
     ClassDB::bind_method(godot::D_METHOD("send_ping"), &ScreenPlayGodotWallpaper::send_ping);
     ClassDB::bind_method(godot::D_METHOD("exit"), &ScreenPlayGodotWallpaper::exit);
+    ClassDB::bind_method(godot::D_METHOD("get_desktop_background"), &ScreenPlayGodotWallpaper::get_desktop_background);
 
     ClassDB::bind_method(godot::D_METHOD("get_activeScreensList"), &ScreenPlayGodotWallpaper::get_activeScreensList);
     ClassDB::bind_method(godot::D_METHOD("set_activeScreensList", "screens"), &ScreenPlayGodotWallpaper::set_activeScreensList);
@@ -295,6 +300,56 @@ bool ScreenPlayGodotWallpaper::writeToPipe(const godot::String& message)
         m_pipeConnected = false;
     }
     return success;
+}
+
+/*!
+    \brief Returns the OS desktop background of this wallpaper's monitor so
+           main.gd can crossfade from the real desktop on startup, mirroring the
+           Qt DesktopProperties path. Uses the same Qt-free reader
+           (ScreenPlayCoreDesktopBackgroundLib).
+
+    Dictionary keys: has (bool), image_path (String, "" for solid color),
+    fill_mode (int matching ScreenPlay::DesktopFillMode), color (Color),
+    spanning (bool).
+*/
+godot::Dictionary ScreenPlayGodotWallpaper::get_desktop_background()
+{
+    godot::Dictionary result;
+    result["has"] = false;
+    result["image_path"] = godot::String();
+    result["fill_mode"] = 0;
+    result["color"] = godot::Color(0, 0, 0, 1);
+    result["spanning"] = false;
+
+    const ScreenPlay::DesktopBackgroundList list = ScreenPlay::readDesktopBackgrounds();
+    if (list.empty())
+        return result;
+
+    int screenIndex = 0;
+    if (m_activeScreensList.size() > 0)
+        screenIndex = static_cast<int>(m_activeScreensList[0]);
+
+    // Prefer geometry (Windows/macOS report real monitor rects); fall back to
+    // the monitor index (KDE keys purely by index).
+    const ScreenPlay::DesktopBackground* bg = nullptr;
+    if (godot::DisplayServer* ds = godot::DisplayServer::get_singleton()) {
+        const godot::Vector2i pos = ds->screen_get_position(screenIndex);
+        const godot::Vector2i size = ds->screen_get_size(screenIndex);
+        bg = list.forRect(pos.x, pos.y, size.x, size.y);
+    }
+    if (!bg || (bg->width == 0 && bg->height == 0)) {
+        if (const ScreenPlay::DesktopBackground* byIndex = list.forIndex(screenIndex))
+            bg = byIndex;
+    }
+    if (!bg)
+        return result;
+
+    result["has"] = !bg->imagePath.empty() || true; // the color is always usable
+    result["image_path"] = godot::String::utf8(bg->imagePath.c_str(), static_cast<int>(bg->imagePath.size()));
+    result["fill_mode"] = static_cast<int>(bg->fillMode);
+    result["color"] = godot::Color(bg->colorR / 255.0f, bg->colorG / 255.0f, bg->colorB / 255.0f, 1.0f);
+    result["spanning"] = bg->spanning;
+    return result;
 }
 
 bool ScreenPlayGodotWallpaper::send_ping()

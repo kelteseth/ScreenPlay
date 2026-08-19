@@ -47,11 +47,11 @@ void installSpaceObserver()
     }
 
     gSpaceObserver = [[[NSWorkspace sharedWorkspace] notificationCenter] addObserverForName:NSWorkspaceActiveSpaceDidChangeNotification
-                                                                                         object:nil
-                                                                                          queue:[NSOperationQueue mainQueue]
-                                                                                     usingBlock:^(NSNotification*) {
-                                                                                         reapplyForCurrentSpace();
-                                                                                     }];
+                                                                                     object:nil
+                                                                                      queue:[NSOperationQueue mainQueue]
+                                                                                 usingBlock:^(NSNotification*) {
+                                                                                     reapplyForCurrentSpace();
+                                                                                 }];
 }
 
 void uninstallSpaceObserver()
@@ -88,6 +88,10 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
     // Hide the window while we reconfigure it to prevent any visual flash
     [window orderOut:nil];
 
+    // Suppress the default macOS window "open" scale/zoom animation - a wallpaper
+    // should just appear at desktop level, not fly in.
+    [window setAnimationBehavior:NSWindowAnimationBehaviorNone];
+
     // Snap the window to the FULL NSScreen frame, including the area behind the
     // menu bar. Godot's macOS DisplayServer offsets window positions by the menu
     // bar height, so a Godot-driven wallpaper would otherwise start below the bar.
@@ -98,6 +102,14 @@ void setBackgroundLevelImpl(void* cocoaWindowOrView)
     }
 
     [window setLevel:CGWindowLevelForKey(kCGDesktopWindowLevelKey) + 1];
+
+    // Tag the window as sRGB so the compositor colour-manages Qt's sRGB content
+    // to the display the same way it renders the real desktop wallpaper. Without
+    // this the window is treated as device RGB (no remap), so on wide-gamut
+    // displays the wallpaper - and the desktop-background crossfade cover - looks
+    // brighter / more saturated than the actual desktop.
+    [window setColorSpace:[NSColorSpace sRGBColorSpace]];
+
     [window setBackgroundColor:[NSColor blackColor]];
     [window setAcceptsMouseMovedEvents:false];
     [window setMovableByWindowBackground:false];

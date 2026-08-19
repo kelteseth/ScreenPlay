@@ -131,9 +131,9 @@ if(WIN32)
                                                        $<$<CONFIG:Release>:_ITERATOR_DEBUG_LEVEL=0>)
 endif()
 
-# ScreenPlayCoreIpcLib is Qt-free by design - it gives this extension the exact same IPC frame reassembly as the Qt endpoints (see
-# ipcframebuffer.h).
-target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreIpcLib)
+# ScreenPlayCoreIpcLib / ScreenPlayCoreDesktopBackgroundLib are Qt-free by design - they give this extension the exact same IPC frame
+# reassembly and desktop-background reading as the Qt endpoints (see ipcframebuffer.h / desktopbackground.h).
+target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreIpcLib ScreenPlayCoreDesktopBackgroundLib)
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PUBLIC ${godot_cpp_target} ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib)
 elseif(APPLE)
