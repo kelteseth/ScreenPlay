@@ -72,7 +72,7 @@ def build_godot_extension(preset: str):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Build SP to the bin build folder: D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.2_MSVC_Debug/bin')
+    parser = argparse.ArgumentParser(description='Build SP to the bin build folder: D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.11.1_MSVC_Debug/bin')
     parser.add_argument('--build_path', dest="build_path", type=str, help='Build folder')
     parser.add_argument('--skip_if_exists', dest="skip_if_exists", default=False, action="store_true", help='Skips the build if the exported executable already exists. Used for faster CMake configure')
     parser.add_argument('--skip_extension_build', dest="skip_extension_build", default=False, action="store_true", help='Skip rebuilding the GDExtension via CMake before exporting. Use when invoking from inside a CMake build to avoid recursion.')
@@ -82,7 +82,7 @@ def main():
 
     if not args.build_path:
         print("ERROR: Please specify the build folder")
-        print("py build_godot.py --build_path D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.10.2_MSVC_Debug/bin/")
+        print("py build_godot.py --build_path D:/Backup/Code/Qt/build_ScreenPlay_Qt_6.11.1_MSVC_Debug/bin/")
         sys.exit(1)
 
     abs_build_path = Path(args.build_path)

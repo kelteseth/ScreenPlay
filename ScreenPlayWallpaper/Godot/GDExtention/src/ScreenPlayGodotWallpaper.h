@@ -7,15 +7,16 @@
 
 #include "godot_cpp/classes/node.hpp"
 #include "godot_cpp/classes/scene_tree.hpp"
-#include "godot_cpp/classes/timer.hpp"
 #include "godot_cpp/classes/viewport.hpp"
 #include "godot_cpp/classes/window.hpp"
 #include "godot_cpp/variant/string.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 
+#include <deque>
 #include <string>
 
 #include "LocalSocket.h"
+#include "ScreenPlayCore/ipcframebuffer.h"
 
 #if defined(_WIN32)
 #include "windowsintegration.h"
@@ -32,7 +33,6 @@ public:
     bool send_welcome();
     bool writeToPipe(const godot::String& message);
     godot::String read_from_pipe();
-    void messageReceived(const std::string& key, const std::string& value);
 
     godot::PackedInt64Array get_activeScreensList() const;
     void set_activeScreensList(const godot::PackedInt64Array& screens);
@@ -73,7 +73,6 @@ private:
     bool configureWindowGeometry();
     void hideFromTaskbar(HWND hwnd);
 #endif
-    void _on_pipe_read_timer_timeout();
 
 private:
     godot::String m_appID = "";
@@ -88,7 +87,10 @@ private:
     bool m_pipeConnected = false;
     bool m_screenPlayConnected = false;
     LocalSocket m_localSocket;
-    godot::Timer* m_pipeReadTimer = nullptr;
+    // Same frame reassembly as the Qt endpoints (ScreenPlayCoreIpcLib):
+    // socket reads arrive coalesced or split, never one-message-per-read.
+    ScreenPlay::IpcFrameBuffer m_frameBuffer;
+    std::deque<std::string> m_pendingMessages;
 
     godot::PackedInt64Array m_activeScreensList;
     float m_volume = 1.0f;
