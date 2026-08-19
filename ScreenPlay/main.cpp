@@ -57,6 +57,9 @@ int main(int argc, char* argv[])
     QGuiApplication::setOrganizationName("ScreenPlay");
     QGuiApplication::setOrganizationDomain("screen-play.app");
     QGuiApplication::setApplicationName("ScreenPlay");
+    // Matches the installed desktop entry (Tools/Packaging) so Wayland
+    // compositors map the window to the right taskbar icon via its app_id.
+    QGuiApplication::setDesktopFileName("app.screen_play.ScreenPlay");
     QGuiApplication::setApplicationVersion(QString(SCREENPLAY_VERSION));
     QGuiApplication::setQuitOnLastWindowClosed(false);
 

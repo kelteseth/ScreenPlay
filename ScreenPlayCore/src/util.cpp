@@ -6,6 +6,7 @@
 #include <QDesktopServices>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonParseError>
 #include <QLoggingCategory>
@@ -207,33 +208,50 @@ QString Util::executableBinEnding()
     return QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows ? ".exe" : "";
 }
 
-/*!
-  \brief True when ffmpeg/ffprobe are shipped next to the application binary
-         (Windows and macOS). False on Linux, where we rely on system PATH.
-*/
-bool Util::isFFmpegBundled()
-{
-    using QOsv = QOperatingSystemVersion;
-    const auto os = QOsv::currentType();
-    return os == QOsv::Windows || os == QOsv::MacOS;
+namespace {
+    /*!
+      \brief Absolute path to an ffmpeg-family tool (\a baseName is "ffmpeg" or
+             "ffprobe") shipped next to the application executable.
+    */
+    QString bundledFFmpegToolPath(const QString& baseName)
+    {
+        const QString suffix = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows
+            ? QStringLiteral(".exe")
+            : QString();
+        return QGuiApplication::applicationDirPath() + QLatin1Char('/') + baseName + suffix;
+    }
+
+    /*!
+      \brief Returns the bundled tool path when it exists next to the application
+             executable, otherwise the bare name resolved via the system PATH.
+    */
+    QString resolveFFmpegTool(const QString& baseName)
+    {
+        const QString bundled = bundledFFmpegToolPath(baseName);
+        return QFileInfo::exists(bundled) ? bundled : baseName;
+    }
 }
 
 /*!
-  \brief Returns the path used to invoke ffmpeg.
-         Bundled platforms (Windows/macOS) resolve to a binary next to the
-         application executable (Contents/MacOS on macOS); Linux returns the
-         bare name and relies on the system PATH.
+  \brief True when an ffmpeg binary is shipped next to the application
+         executable. This is the case on Windows/macOS deploy builds and on the
+         self-contained Linux AppImage, where ffmpeg/ffprobe are copied into the
+         application directory. When false (e.g. a plain Linux developer build)
+         the system PATH is used instead.
+*/
+bool Util::isFFmpegBundled()
+{
+    return QFileInfo::exists(bundledFFmpegToolPath(QStringLiteral("ffmpeg")));
+}
+
+/*!
+  \brief Returns the path used to invoke ffmpeg: the bundled binary next to the
+         application executable when present (Windows/macOS deploy and the Linux
+         AppImage), otherwise the bare name resolved via the system PATH.
 */
 QString Util::ffmpegExecutable()
 {
-    using QOsv = QOperatingSystemVersion;
-    const QString suffix = QOsv::currentType() == QOsv::Windows
-        ? QStringLiteral(".exe")
-        : QString();
-    const QString name = QStringLiteral("ffmpeg") + suffix;
-    return isFFmpegBundled()
-        ? QGuiApplication::applicationDirPath() + QLatin1Char('/') + name
-        : name;
+    return resolveFFmpegTool(QStringLiteral("ffmpeg"));
 }
 
 /*!
@@ -242,14 +260,7 @@ QString Util::ffmpegExecutable()
 */
 QString Util::ffprobeExecutable()
 {
-    using QOsv = QOperatingSystemVersion;
-    const QString suffix = QOsv::currentType() == QOsv::Windows
-        ? QStringLiteral(".exe")
-        : QString();
-    const QString name = QStringLiteral("ffprobe") + suffix;
-    return isFFmpegBundled()
-        ? QGuiApplication::applicationDirPath() + QLatin1Char('/') + name
-        : name;
+    return resolveFFmpegTool(QStringLiteral("ffprobe"));
 }
 
 /*!

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+[Desktop Entry]
+Type=Application
+Name=ScreenPlay
+GenericName=Wallpaper Engine
+Comment=Set video, scene, website and widget wallpapers on your desktop
+Exec=ScreenPlayApp
+Icon=app.screen_play.ScreenPlay
+Terminal=false
+Categories=AudioVideo;Graphics;Utility;
+Keywords=wallpaper;video;widget;desktop;background;live;
+StartupWMClass=app.screen_play.ScreenPlay

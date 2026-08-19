@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only -->
+<component type="desktop-application">
+  <id>app.screen_play.ScreenPlay</id>
+
+  <name>ScreenPlay</name>
+  <summary>Video, scene, website and widget wallpapers for your desktop</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+
+  <developer id="app.screen_play">
+    <name>Elias Steurer</name>
+  </developer>
+
+  <description>
+    <p>
+      ScreenPlay is a cross-platform, open source app for animated wallpapers and
+      widgets. Use videos, interactive scenes, websites or GIFs as your desktop
+      background and place widgets on top of it. Multi-monitor setups and a
+      timeline for scheduling different wallpapers throughout the day are
+      supported.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Video, scene (QML/Godot), website, GIF and shader wallpapers</li>
+      <li>Desktop widgets</li>
+      <li>Independent wallpapers per monitor</li>
+      <li>Timeline scheduling</li>
+      <li>Steam Workshop integration</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">app.screen_play.ScreenPlay.desktop</launchable>
+
+  <url type="homepage">https://screen-play.app</url>
+  <url type="bugtracker">https://gitlab.com/kelteseth/ScreenPlay/-/issues</url>
+  <url type="vcs-browser">https://gitlab.com/kelteseth/ScreenPlay</url>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+
+  <content_rating type="oars-1.1" />
+</component>

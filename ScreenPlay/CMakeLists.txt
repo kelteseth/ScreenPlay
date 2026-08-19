@@ -595,6 +595,35 @@ elseif(APPLE)
             GROUP_EXECUTE
             WORLD_READ
             WORLD_EXECUTE)
+elseif(UNIX)
+    # Linux: ffmpeg/ffprobe are the self-contained static builds fetched by Tools/download_ffmpeg.py. They are only present for
+    # deploy/AppImage builds; a plain developer build falls back to the system PATH (see Util::ffmpegExecutable).
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffmpeg" "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffprobe"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        PERMISSIONS
+            OWNER_READ
+            OWNER_WRITE
+            OWNER_EXECUTE
+            GROUP_READ
+            GROUP_EXECUTE
+            WORLD_READ
+            WORLD_EXECUTE
+        OPTIONAL)
+endif()
+
+# Linux desktop integration files (used by the AppImage packaging and by a system-wide install). Installed into the freedesktop.org standard
+# locations so tools like linuxdeploy pick them up automatically.
+if(UNIX AND NOT APPLE)
+    set(SCREENPLAY_APP_ID "app.screen_play.ScreenPlay")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../Tools/Packaging/${SCREENPLAY_APP_ID}.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../Tools/Packaging/${SCREENPLAY_APP_ID}.metainfo.xml"
+            DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/metainfo")
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app_512x512.png"
+        DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/512x512/apps"
+        RENAME "${SCREENPLAY_APP_ID}.png")
 endif()
 
 register_qt_mac_app_name("ScreenPlay")

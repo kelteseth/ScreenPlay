@@ -11,7 +11,8 @@ import defines
 from shutil import move, rmtree
 from util import cd_repo_root_path
 from sys import stdout
-from defines import FFMPEG_VERSION_MAC, FFMPEG_VERSION_WIN
+import tarfile
+from defines import FFMPEG_VERSION_MAC, FFMPEG_VERSION_WIN, FFMPEG_VERSION_LINUX
 from rich_console import console
 from rich.panel import Panel
 from download_util import stream_download
@@ -129,6 +130,31 @@ def download_prebuild_ffmpeg_windows(extraction_path: str, progress=None, outer_
     extract_7z_executables(extraction_path, download(base_url, extraction_path, name, progress, outer_task))
 
 
+def download_prebuild_ffmpeg_linux(extraction_path: str, progress=None, outer_task=None):
+    # johnvansickle.com static builds are fully self-contained (no external
+    # shared libs), which is exactly what we want to bundle into the AppImage.
+    base_url = "https://johnvansickle.com/ffmpeg/releases/"
+    name = f"ffmpeg-{FFMPEG_VERSION_LINUX}-amd64-static.tar.xz"
+
+    tarball = download(base_url, extraction_path, name, progress, outer_task)
+
+    # The tarball extracts to a single ffmpeg-*-amd64-static/ directory that
+    # holds the ffmpeg and ffprobe binaries. Pull just those two out into the
+    # extraction path root, matching the Windows/macOS layout.
+    with tarfile.open(tarball, "r:xz") as tar:
+        for member in tar.getmembers():
+            base = os.path.basename(member.name)
+            if member.isfile() and base in ("ffmpeg", "ffprobe"):
+                member.name = base
+                tar.extract(member, extraction_path)
+                binary_path = os.path.join(extraction_path, base)
+                os.chmod(binary_path, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+
+    # The extracted tarball is large (~40 MB) and no longer needed.
+    if os.path.isfile(tarball):
+        os.remove(tarball)
+
+
 def execute(progress=None, outer_task=None) -> bool:
     root_path = cd_repo_root_path()
     extraction_path = os.path.join(root_path, "ThirdParty/ffmpeg")
@@ -156,6 +182,13 @@ def execute(progress=None, outer_task=None) -> bool:
                     f"[green]✔[/] FFmpeg [bold]{installed_version}[/] already installed."
                 )
                 return True
+            elif platform.system() == "Linux":
+                # The Linux static build is a rolling release, so there is no
+                # exact version to match against; any working binary is fine.
+                console.print(
+                    f"[green]✔[/] FFmpeg [bold]{installed_version}[/] already installed."
+                )
+                return True
             else:
                 console.print(
                     f"[yellow]![/] Found FFmpeg {installed_version}, updating..."
@@ -175,6 +208,8 @@ def execute(progress=None, outer_task=None) -> bool:
         download_prebuild_ffmpeg_windows(extraction_path, progress, outer_task)
     elif platform.system() == "Darwin":
         download_prebuild_ffmpeg_mac(extraction_path, progress, outer_task)
+    elif platform.system() == "Linux":
+        download_prebuild_ffmpeg_linux(extraction_path, progress, outer_task)
 
     console.print(Panel("[bold green]FFmpeg setup complete![/]", style="green"))
     return True

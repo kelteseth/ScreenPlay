@@ -294,9 +294,18 @@ void Settings::setupWidgetAndWindowPaths()
             qInfo() << "Godot editor found at:" << m_globalVariables->godotEditorExecutablePath();
         }
     } else if (QSysInfo::kernelType() == "linux") {
-        m_globalVariables->setWidgetExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWidget/SPWidget"));
-        m_globalVariables->setWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaper/SPWallpaper"));
-        m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaperGodot"));
+        if (isDeployVersion) {
+            // Deploy/AppImage layout: every binary sits next to the manager
+            // executable in a single bin/ directory.
+            m_globalVariables->setWidgetExecutablePath(QUrl(appDir.path() + "/SPWidget"));
+            m_globalVariables->setWallpaperExecutablePath(QUrl(appDir.path() + "/SPWallpaper"));
+            m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/ScreenPlayWallpaperGodot"));
+        } else {
+            // Build-tree layout: each target lives in its own subdirectory.
+            m_globalVariables->setWidgetExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWidget/SPWidget"));
+            m_globalVariables->setWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaper/SPWallpaper"));
+            m_globalVariables->setGodotWallpaperExecutablePath(QUrl(appDir.path() + "/../ScreenPlayWallpaperGodot"));
+        }
         const auto godotEditorName = "Godot_" + godotVersion + "_linux.x86_64";
         m_globalVariables->setGodotEditorExecutablePath(QUrl(appDir.path() + "/" + godotEditorName));
     } else {

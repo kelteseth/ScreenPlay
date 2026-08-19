@@ -54,6 +54,10 @@ VCPKG_BASE_PACKAGES =  [
 PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
 FFMPEG_VERSION_MAC = "8.0"
 FFMPEG_VERSION_WIN = "8.1.1"
+# Linux uses the johnvansickle.com "release" static build (self-contained, no
+# extra shared libs) so it can be bundled into the AppImage. The build is a
+# rolling "latest stable" tarball, so we do not pin an exact version here.
+FFMPEG_VERSION_LINUX = "release"
 # None stable version omit patch: 4.3-rc2 or 4.5 stable
 GODOT_VERSION = "4.5.1"
 GODOT_RELEASE_TYPE = "stable"

@@ -3,6 +3,7 @@
 
 *~
 *.autosave
+*.AppImage
 *.a
 *.core
 *.moc

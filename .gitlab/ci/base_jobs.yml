@@ -27,7 +27,9 @@
     # the wl_fixes interface, which only exists in core Wayland from 1.23 onwards.
     # libvulkan-dev provides <vulkan/vulkan.h>; without it Qt's QVulkanInstance
     # is an incomplete type and ScreenPlayCore's graphics API probe fails to build.
-    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev -y
+    # patchelf, file and desktop-file-utils are needed by Tools/build_appimage.py
+    # and linuxdeploy when packaging the AppImage.
+    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils -y
     - gcc --version
     - g++ --version
     - cmake --version
