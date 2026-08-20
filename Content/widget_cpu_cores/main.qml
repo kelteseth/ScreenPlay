@@ -58,10 +58,13 @@ Item {
             columnSpacing: 10
 
             Repeater {
-                model: sys.cpu.perCoreUsage
+                // Use the core count (stable) as the model so delegates persist
+                // across updates and the meter animates from its last value
+                // instead of being recreated at 0 every tick.
+                model: sys.cpu.perCoreUsage.length
                 delegate: Rectangle {
                     required property int index
-                    required property real modelData
+                    readonly property real usage: sys.cpu.perCoreUsage[index] ?? 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: "#1c2230"
@@ -71,9 +74,9 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        height: parent.height * (modelData / 100)
+                        height: parent.height * (parent.usage / 100)
                         radius: 6
-                        color: root.loadColor(modelData / 100)
+                        color: root.loadColor(parent.usage / 100)
                         Behavior on height {
                             NumberAnimation {
                                 duration: 250

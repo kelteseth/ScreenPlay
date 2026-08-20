@@ -156,14 +156,31 @@ void AudioVisualizer::computeBands(const std::vector<float>& magnitude, int samp
     for (int b = 0; b < m_bandCount; ++b) {
         const float f0 = kMinFreq * std::pow(kMaxFreq / kMinFreq, float(b) / float(m_bandCount));
         const float f1 = kMinFreq * std::pow(kMaxFreq / kMinFreq, float(b + 1) / float(m_bandCount));
-        int bin0 = std::max(1, int(f0 / binHz));
-        int bin1 = std::min(bins - 1, std::max(bin0 + 1, int(f1 / binHz)));
+        const int lo = int(f0 / binHz);
+        const int hi = int(f1 / binHz);
 
-        float peakMag = 0.0f;
-        for (int i = bin0; i < bin1; ++i)
-            peakMag = std::max(peakMag, magnitude[i]);
+        // At low frequencies a band is narrower than one FFT bin, so several
+        // neighbouring bands would otherwise read the exact same bin and render
+        // as one flat plateau. Interpolate at the band centre for those narrow
+        // bands; for wide (high-frequency) bands, take the peak across the bins
+        // they cover so transients are not missed.
+        float mag;
+        if (hi > lo + 1) {
+            const int a = std::clamp(lo, 1, bins - 1);
+            const int c = std::clamp(hi, a + 1, bins);
+            float peakMag = 0.0f;
+            for (int i = a; i < c; ++i)
+                peakMag = std::max(peakMag, magnitude[i]);
+            mag = peakMag;
+        } else {
+            const float centre = std::sqrt(f0 * f1);
+            const float pos = centre / binHz;
+            const int i0 = std::clamp(int(pos), 1, bins - 2);
+            const float frac = std::clamp(pos - float(i0), 0.0f, 1.0f);
+            mag = magnitude[i0] * (1.0f - frac) + magnitude[i0 + 1] * frac;
+        }
 
-        const qreal target = shapeMagnitude(peakMag, m_gain);
+        const qreal target = shapeMagnitude(mag, m_gain);
 
         // Attack fast, release slow so bars feel snappy but do not flicker.
         qreal current = m_bands[b];

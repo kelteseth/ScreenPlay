@@ -90,7 +90,7 @@ private:
     qreal m_smoothing = 0.65;
     int m_updateInterval = 16; // ~60 fps
 
-    static constexpr int kFftSize = 1024;
+    static constexpr int kFftSize = 2048;
     std::vector<float> m_ring; // last kFftSize mono samples
     std::vector<float> m_magnitude;
 

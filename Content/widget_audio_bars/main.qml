@@ -51,17 +51,19 @@ Item {
         spacing: 3
 
         Repeater {
-            model: audio.bands
+            // Band count is stable, so delegates persist and each bar animates
+            // from its previous height instead of being recreated every frame.
+            model: audio.bandCount
             delegate: Item {
                 required property int index
-                required property real modelData
+                readonly property real level: audio.bands[index] ?? 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
                 Rectangle {
                     id: bar
                     width: parent.width
-                    height: Math.max(2, parent.parent.height * 0.9 * modelData)
+                    height: Math.max(2, parent.parent.height * 0.9 * parent.level)
                     anchors.bottom: parent.bottom
                     radius: width * 0.5
                     gradient: Gradient {

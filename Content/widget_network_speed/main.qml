@@ -91,23 +91,25 @@ Item {
         id: downGraph
         property var samples: []
         function push(v) {
-            samples.push(v);
-            if (samples.length > 60)
-                samples.shift();
-            samplesChanged();
+            var arr = samples;
+            arr.push(v);
+            if (arr.length > 60)
+                arr.shift();
+            // Reassign a new array so the samplesChanged property signal fires.
+            samples = arr.slice();
         }
-        signal samplesChanged
     }
     QtObject {
         id: upGraph
         property var samples: []
         function push(v) {
-            samples.push(v);
-            if (samples.length > 60)
-                samples.shift();
-            samplesChanged();
+            var arr = samples;
+            arr.push(v);
+            if (arr.length > 60)
+                arr.shift();
+            // Reassign a new array so the samplesChanged property signal fires.
+            samples = arr.slice();
         }
-        signal samplesChanged
     }
 
     component SpeedStat: Item {
@@ -165,8 +167,14 @@ Item {
                     ctx.lineTo(width, height);
                     ctx.lineTo(0, height);
                     ctx.closePath();
-                    ctx.globalAlpha = 0.15;
-                    ctx.fillStyle = stat.accent;
+                    // Aurora fill: fade the accent down to transparent instead
+                    // of a flat translucent block.
+                    var c = stat.accent;
+                    var rgb = Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255);
+                    var grad = ctx.createLinearGradient(0, 0, 0, height);
+                    grad.addColorStop(0, "rgba(" + rgb + ",0.4)");
+                    grad.addColorStop(1, "rgba(" + rgb + ",0.0)");
+                    ctx.fillStyle = grad;
                     ctx.fill();
                 }
             }

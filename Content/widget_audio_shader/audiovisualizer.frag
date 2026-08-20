@@ -1,9 +1,11 @@
 #version 440
 
 // Audio-reactive fragment shader for ScreenPlay widgets/wallpapers.
-// The QML side feeds a handful of scalar uniforms derived from the live
-// spectrum (bass/mid/treble/level) plus a running time. Everything below is
-// GPU work, so it stays smooth even at wallpaper resolution.
+// Draws a radial spectrum: a circle whose outline waves outward per frequency
+// band, on a fully transparent background - no backdrop, just the line. The
+// live spectrum arrives as a 1D texture (`spectrum`, one texel per band) plus a
+// few summary scalars. Output is premultiplied alpha so it blends cleanly over
+// the desktop / wallpaper behind the widget.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -18,26 +20,9 @@ layout(std140, binding = 0) uniform buf {
     float level;
     vec2 resolution;
 };
+layout(binding = 1) uniform sampler2D spectrum;
 
-// Cheap 2D value noise.
-float hash(vec2 p)
-{
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise(vec2 p)
-{
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
+const float PI = 3.14159265;
 
 void main()
 {
@@ -47,33 +32,36 @@ void main()
     uv.x *= aspect;
 
     float r = length(uv);
-    float a = atan(uv.y, uv.x);
+    float ang = atan(uv.y, uv.x);
 
-    // Bass drives the pulsing core radius, treble adds high-frequency ripples.
-    float ring = 0.35 + bass * 0.45;
-    float ripple = sin(a * 12.0 + time * 2.0) * treble * 0.05;
-    float d = abs(r - ring - ripple);
+    // Angle -> spectrum as a triangle wave over the full circle: seamless where
+    // it wraps and mirror-symmetric left/right, with no fold seam. A slow drift
+    // turns it gently (chill).
+    float t = fract(ang / (2.0 * PI) + 0.5 + time * 0.006);
+    float u = abs(t * 2.0 - 1.0);
+    // textureLod (fixed level) avoids the derivative-based mip selection that
+    // otherwise smears into a thin radial slit at the angle wrap / apexes.
+    float amp = textureLod(spectrum, vec2(u, 0.5), 0.0).r;
+    amp = pow(amp, 1.2); // gentle peaks
 
-    // Flowing noise field modulated by the mids.
-    float n = noise(uv * (3.0 + mid * 6.0) + vec2(time * 0.25, -time * 0.2));
-    n += 0.5 * noise(uv * 8.0 - time * 0.4);
+    // Calm base radius that breathes a little with bass; modest spike height so
+    // it reads as a wavy line, not rays.
+    float radius = 0.42 + bass * 0.06 + amp * 0.18;
 
-    // Glow that tightens as the overall level rises.
-    float glow = 0.02 / (d + 0.02);
-    glow *= 0.6 + level * 1.6;
+    // Thin glowing contour that follows the radius.
+    float d = abs(r - radius);
+    float ring = 0.008 / (d + 0.008);
+    ring *= 0.5 + level * 0.8;
+    ring = min(ring, 1.4); // cap so loud spikes glow instead of streaking
 
-    // Color: hue rotates with time and treble, brightened by the glow + noise.
-    vec3 baseA = vec3(0.05, 0.6, 1.0);   // cyan
-    vec3 baseB = vec3(1.0, 0.15, 0.55);  // magenta
-    vec3 col = mix(baseA, baseB, 0.5 + 0.5 * sin(time * 0.5 + treble * 4.0 + r * 3.0));
-    col *= glow;
-    col += baseB * pow(n, 3.0) * (0.3 + bass * 0.8);
+    // Palette: cyan/magenta across the spectrum, drifting slowly.
+    vec3 cyan = vec3(0.05, 0.75, 1.0);
+    vec3 magenta = vec3(1.0, 0.18, 0.62);
+    vec3 tint = mix(cyan, magenta, 0.5 - 0.5 * cos(u * PI + time * 0.08));
 
-    // Radial vignette to keep the edges calm.
-    col *= smoothstep(1.4, 0.2, r);
+    vec3 col = tint * ring;
+    float alpha = clamp(ring, 0.0, 1.0);
 
-    // Tone map so bright beats do not blow out.
-    col = col / (col + vec3(1.0));
-
-    fragColor = vec4(col, 1.0) * qt_Opacity;
+    // Premultiplied-alpha output: transparent except for the ring.
+    fragColor = vec4(col, alpha) * qt_Opacity;
 }
