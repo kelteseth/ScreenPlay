@@ -270,6 +270,8 @@ cython_debug/
 # Cloned and built by Tools/setup_linux.sh
 /ThirdParty/layer-shell-qt/
 /ThirdParty/extra-cmake-modules/
+# Fetched by CMake (FetchContent) for the Godot GDExtension universal build
+/ThirdParty/godot_cpp/
 # Stale ECM copy from an older setup layout
 /Tools/ThirdParty/
 /ThirdParty/Godot/Godot_*.*
