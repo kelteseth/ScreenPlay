@@ -78,7 +78,7 @@ private:
     float m_volume = 1.0f;
     Video::FillMode m_fillMode = Video::FillMode::Fill;
     int m_fpsLimit = -1; // -1 = inherit global setting
-    QVector<int> m_monitors {};
+    QVector<int> m_monitors { };
     Godot::Fps m_godotFps = Godot::Fps::Fps60;
     float m_godot3DScale { 1.0f };
     Godot::ScaleMode3D m_godot3DScaleMode = Godot::ScaleMode3D::Bilinear;

@@ -74,13 +74,13 @@ QCoro::Task<Result> ScreenPlayWidget::close()
         // Kill it so it does not linger as an orphan.
         qCritical() << "Cannot request quit, widget never connected - terminating process" << m_processID;
         terminate();
-        co_return Result { true, {}, "Widget was never connected" };
+        co_return Result { true, { }, "Widget was never connected" };
     }
 
     if (!m_connection->close()) {
         qWarning() << "Could not deliver quit command to widget" << m_appID << "- force-terminating";
         if (!terminate())
-            co_return Result { false, {}, "Failed to close widget connection and could not terminate its process" };
+            co_return Result { false, { }, "Failed to close widget connection and could not terminate its process" };
     }
 
     co_return Result { true, { }, "Widget closed successfully" };

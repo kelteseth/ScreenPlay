@@ -555,7 +555,7 @@ std::optional<std::shared_ptr<ScreenPlayWallpaper>> ScreenPlayTimelineManager::s
 QCoro::Task<Result> ScreenPlayTimelineManager::startAllWallpaperAtTimelineIndex(const int timelineIndex)
 {
     if (timelineIndex < 0 || timelineIndex >= m_wallpaperTimelineSectionsList.size())
-        co_return Result { false, {}, QString("Invalid timeline index %1").arg(timelineIndex) };
+        co_return Result { false, { }, QString("Invalid timeline index %1").arg(timelineIndex) };
 
     auto nextTimeline = m_wallpaperTimelineSectionsList.at(timelineIndex);
     auto result = co_await startSectionWallpapers(nextTimeline);
@@ -1022,7 +1022,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index,
         co_return Result { false, { }, "Timeline must always have at least one element that spans across the whole timeline from 00:00:00 to 23:59:59" };
     }
     if (index < 0 || index >= timelineCount) {
-        co_return Result { false, {}, QString("Invalid timeline index %1 (have %2 sections)").arg(index).arg(timelineCount) };
+        co_return Result { false, { }, QString("Invalid timeline index %1 (have %2 sections)").arg(index).arg(timelineCount) };
     }
 
     std::shared_ptr<WallpaperTimelineSection> wallpapterTimelineSection = m_wallpaperTimelineSectionsList.at(index);
@@ -1030,7 +1030,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::removeTimelineAt(const int index,
     // wallpapers shut down, during which another operation may have reordered
     // the sections. The identifier pins the request to the intended section.
     if (!identifier.isEmpty() && wallpapterTimelineSection->identifier != identifier) {
-        co_return Result { false, {},
+        co_return Result { false, { },
             QString("Timeline section at index %1 has identifier '%2', expected '%3' - the UI is out of sync, please retry")
                 .arg(index)
                 .arg(wallpapterTimelineSection->identifier, identifier) };
@@ -1288,7 +1288,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::setValueAtMonitorTimelineIndex(
             } else if (!category.isEmpty()) {
                 wallpaper->updateProperty(category, key, value);
             } else {
-                co_return Result { false, {}, QString("Unknown key '%1' with empty category for wallpaper on monitor %2").arg(key).arg(monitorIndex) };
+                co_return Result { false, { }, QString("Unknown key '%1' with empty category for wallpaper on monitor %2").arg(key).arg(monitorIndex) };
             }
 
             // If it's currently active, also send the update to the running process
@@ -1571,7 +1571,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::stopTimelineAndClearWallpaperData
 
     if (anyFailed) {
         timelineSection->state = Failed; // Mark timeline as failed
-        co_return Result { false, {}, QString("Unable to close one or more wallpapers") };
+        co_return Result { false, { }, QString("Unable to close one or more wallpapers") };
     }
 
     timelineSection->wallpaperList.clear();
@@ -1708,7 +1708,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     if (!screenPlayWallpaper->start()) {
         screenPlayWallpaper->setState(ScreenPlayEnums::AppState::StartingFailed);
         setMonitorModelAppState(screenPlayWallpaper->monitors(), ScreenPlayEnums::AppState::StartingFailed);
-        co_return Result { false, {}, QString("Failed to start wallpaper: %1").arg(screenPlayWallpaper->absolutePath()) };
+        co_return Result { false, { }, QString("Failed to start wallpaper: %1").arg(screenPlayWallpaper->absolutePath()) };
     }
 
     // Wait for the handshake without polling: the wallpaper reports Active
@@ -1740,7 +1740,7 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     if (screenPlayWallpaper->processState() != ProcessManager::ProcessState::Running) {
         screenPlayWallpaper->setState(ScreenPlayEnums::AppState::StartingFailed);
         setMonitorModelAppState(screenPlayWallpaper->monitors(), ScreenPlayEnums::AppState::StartingFailed);
-        co_return Result { false, {},
+        co_return Result { false, { },
             QString("Wallpaper process %1 exited after %2 ms before connecting: %3")
                 .arg(screenPlayWallpaper->processID())
                 .arg(elapsed.elapsed())
@@ -1751,6 +1751,6 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     screenPlayWallpaper->setState(ScreenPlayEnums::AppState::Timeout);
     setMonitorModelAppState(screenPlayWallpaper->monitors(), ScreenPlayEnums::AppState::Timeout);
 
-    co_return Result { false, {}, QString("Wallpaper process is still running but failed to connect within %1 ms: %2").arg(maxWait.count()).arg(screenPlayWallpaper->absolutePath()) };
+    co_return Result { false, { }, QString("Wallpaper process is still running but failed to connect within %1 ms: %2").arg(maxWait.count()).arg(screenPlayWallpaper->absolutePath()) };
 }
 }

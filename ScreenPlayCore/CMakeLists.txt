@@ -112,10 +112,8 @@ target_compile_features(ScreenPlayCoreIpcLib PUBLIC cxx_std_17)
 target_include_directories(ScreenPlayCoreIpcLib PUBLIC inc/public/)
 set_target_properties(ScreenPlayCoreIpcLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# Reads the OS desktop background (per monitor) so a freshly started wallpaper
-# can crossfade from the real desktop instead of a black frame. Qt-free like
-# ScreenPlayCoreIpcLib so it also compiles into the Godot GDExtension. The
-# platform reader is picked per-OS.
+# Reads the OS desktop background (per monitor) so a freshly started wallpaper can crossfade from the real desktop instead of a black frame.
+# Qt-free like ScreenPlayCoreIpcLib so it also compiles into the Godot GDExtension. The platform reader is picked per-OS.
 set(desktop_background_sources inc/public/ScreenPlayCore/desktopbackground.h src/desktopbackground.cpp)
 if(WIN32)
     list(APPEND desktop_background_sources src/desktopbackground_win.cpp)

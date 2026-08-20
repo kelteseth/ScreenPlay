@@ -39,7 +39,11 @@ elseif(UNIX)
     set(HEADER src/linuxwaylandwindow.h)
 endif()
 
-set(SOURCES ${SOURCES} src/basewindow.cpp src/desktopproperties.cpp src/framelimiter.cpp)
+set(SOURCES
+    ${SOURCES}
+    src/basewindow.cpp
+    src/desktopproperties.cpp
+    src/framelimiter.cpp)
 set(HEADER
     ${HEADER}
     src/basewindow.h

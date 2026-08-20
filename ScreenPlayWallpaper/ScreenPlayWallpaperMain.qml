@@ -76,7 +76,7 @@ Rectangle {
 
         // The desktop's solid / letterbox fill color, painted behind the image
         // so Fit and Center modes (and pure solid-color desktops) crossfade too.
-        imgCoverColor.color = dp.color
+        imgCoverColor.color = dp.color;
 
         // A single image spanning multiple monitors is not reproduced per
         // monitor here; only crossfade when this wallpaper owns exactly one
