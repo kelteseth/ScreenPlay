@@ -15,6 +15,7 @@ Period: 2026-01-01 – present
 - **Wallpapers fade in from your desktop**: a wallpaper now crossfades from your real desktop background when it starts, instead of flashing black, and fades back out when it stops. Works on Windows, macOS and KDE, and for Godot wallpapers. On macOS it reads the current wallpaper from the system, including dynamic and aerial wallpapers ([`546a63ae`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/546a63ae))
 
 #### Fixed
+- **Quit on macOS**: Quit ScreenPlay, Cmd+Q and Quit in the dock closed the app but left every wallpaper running. They now close all wallpapers and widgets first ([`b040b568`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/b040b568))
 - **Godot wallpapers start more reliably**: the wallpaper now waits for the Godot process to be ready instead of using a fixed timer ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
 - **macOS release build**: fixed code signing and install paths for the macOS release build, including the bundled Godot editor and wallpaper ([`663bfd9b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/663bfd9b), [`feaa6ce3`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/feaa6ce3))
 - **macOS ffmpeg permissions**: ffmpeg and ffprobe were sometimes not marked as executable after unpacking ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23))
