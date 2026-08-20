@@ -252,7 +252,8 @@ Period: 2026-01-01 – present
 #### New
 
 **Audio**
-- New `ScreenPlayAudio` module with an `AudioVisualizer` QML type that captures the system audio output (WASAPI loopback on Windows) and exposes a smoothed spectrum for widgets and wallpapers: `bands`, `bass`/`mid`/`treble`/`level`/`peak`, plus a `beat()` signal. Capture, FFT, log-spaced banding and attack/decay smoothing run in C++; QML only binds the results. On platforms without a loopback backend the type stays silent (`available` is false).
+- New `ScreenPlayAudio` module with an `AudioVisualizer` QML type that captures the system audio output and exposes a smoothed spectrum for widgets and wallpapers: `bands`, `bass`/`mid`/`treble`/`level`/`peak`, plus a `beat()` signal. Capture, FFT, log-spaced banding and attack/decay smoothing run in C++; QML only binds the results. On platforms without a loopback backend the type stays silent (`available` is false).
+- Loopback capture backends: **WASAPI** on Windows and a **Core Audio process tap** on macOS 14.2 or newer. The macOS tap needs no screen recording permission and shows no recording indicator; macOS asks once for audio recording access when the first visualizer starts. Swapping the default output device (headphones) restarts capture automatically.
 - `widget_audio_bars` example — 64-band spectrum analyzer with a beat flash and reflection.
 - `widget_audio_shader` example — GPU fragment-shader visualizer (precompiled `.qsb`) driven by the spectrum summary and advanced per-frame with `FrameAnimation`.
 

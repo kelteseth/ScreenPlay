@@ -17,29 +17,24 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 set(QML qml/TestMain.qml)
 
-set(QML_PLUGIN_SOURCES
-    # cmake-format: sort
-    src/audiovisualizer.cpp)
+set(QML_PLUGIN_SOURCES # cmake-format: sort
+                       src/audiovisualizer.cpp)
 
 if(WIN32)
     list(APPEND QML_PLUGIN_SOURCES src/audiocapture_win.cpp)
+elseif(APPLE)
+    list(APPEND QML_PLUGIN_SOURCES src/audiocapture_mac.mm)
 else()
     list(APPEND QML_PLUGIN_SOURCES src/audiocapture_stub.cpp)
 endif()
 
-set(QML_PLUGIN_HEADER
-    # cmake-format: sort
-    inc/private/audiocapture.h
-    inc/private/fft.h
-    inc/public/ScreenPlayAudio/audiovisualizer.h)
+set(QML_PLUGIN_HEADER # cmake-format: sort
+                      inc/private/audiocapture.h inc/private/fft.h inc/public/ScreenPlayAudio/audiovisualizer.h)
 
 qt_add_library(ScreenPlayAudioLib STATIC)
 target_compile_features(ScreenPlayAudioLib PRIVATE cxx_std_23)
 
-target_link_libraries(
-    ScreenPlayAudioLib
-    PRIVATE Qt6::Core
-            Qt6::Quick)
+target_link_libraries(ScreenPlayAudioLib PRIVATE Qt6::Core Qt6::Quick)
 
 target_include_directories(ScreenPlayAudioLib PUBLIC inc/public)
 
@@ -50,6 +45,13 @@ if(WIN32)
     # WASAPI loopback: device enumeration + audio client live in ole32.
     target_link_libraries(ScreenPlayAudioLib PUBLIC ole32.lib)
     target_compile_definitions(ScreenPlayAudioLib PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
+endif()
+
+if(APPLE)
+    # Core Audio process tap loopback. The backend is Objective-C++ and uses ARC for the tap description, the dispatch queue and the
+    # property listener block.
+    set_source_files_properties(src/audiocapture_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(ScreenPlayAudioLib PUBLIC "-framework AudioToolbox" "-framework CoreAudio" "-framework Foundation")
 endif()
 
 qt_add_qml_module(

@@ -10,8 +10,8 @@ namespace ScreenPlayAudio {
 // Captures the system audio output (loopback) and hands back mono float
 // samples in the range [-1, 1]. The platform specific backend is hidden behind
 // the Impl pointer so the QML-facing AudioVisualizer stays portable. On
-// Windows this is a WASAPI loopback client; on other platforms it is a silent
-// stub until a native backend is added.
+// Windows this is a WASAPI loopback client, on macOS a Core Audio process tap;
+// on other platforms it is a silent stub until a native backend is added.
 class AudioCapture {
 public:
     AudioCapture();
