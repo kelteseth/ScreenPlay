@@ -1,0 +1,16 @@
+{
+    "title": "Network Speed",
+    "description": "Live download and upload throughput with rolling sparklines",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "type": "qmlWidget",
+    "tags": [
+        "system",
+        "network",
+        "speed",
+        "bandwidth",
+        "monitoring",
+        "stats",
+        "qml"
+    ]
+}

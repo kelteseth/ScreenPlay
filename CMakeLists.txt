@@ -177,6 +177,10 @@ if(WIN32)
     add_subdirectory(ScreenPlaySysInfo)
 endif()
 
+# Audio spectrum module. Compiles everywhere (silent stub off Windows) so the
+# example widgets/wallpapers load cross-platform; real loopback capture on Win.
+add_subdirectory(ScreenPlayAudio)
+
 # Generate single deployment script after all targets are defined
 generate_qt_deployment_script()
 

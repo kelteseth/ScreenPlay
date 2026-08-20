@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #pragma once
 #include <QDebug>
+#include <QList>
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
@@ -12,6 +13,8 @@
 
 #include <QAxObject>
 #include <QSettings>
+#include <pdh.h>
+#include <pdhmsg.h>
 #include <qt_windows.h>
 #pragma comment(lib, "wbemuuid.lib")
 
@@ -24,6 +27,7 @@ public:
 class CPU : public QObject {
     Q_OBJECT
     Q_PROPERTY(float usage READ usage NOTIFY usageChanged)
+    Q_PROPERTY(QList<qreal> perCoreUsage READ perCoreUsage NOTIFY perCoreUsageChanged)
     Q_PROPERTY(int tickRate READ tickRate WRITE setTickRate NOTIFY tickRateChanged)
     Q_PROPERTY(QString name READ name NOTIFY cpuInfoChanged)
     Q_PROPERTY(QString description READ description NOTIFY cpuInfoChanged)
@@ -40,6 +44,7 @@ public:
     explicit CPU(QObject* parent = nullptr);
 
     float usage() const { return m_usage; }
+    QList<qreal> perCoreUsage() const { return m_perCoreUsage; }
     int tickRate() const { return m_tickRate; }
     QString name() const { return m_name; }
     QString description() const { return m_description; }
@@ -53,6 +58,7 @@ public:
 
 signals:
     void usageChanged(float usage);
+    void perCoreUsageChanged();
     void tickRateChanged(int tickRate);
     void cpuInfoChanged();
 
@@ -64,9 +70,11 @@ public slots:
 
 private:
     void updateCPUInfo();
+    void updatePerCoreUsage();
 
 private:
     float m_usage = 0.0f;
+    QList<qreal> m_perCoreUsage;
     int m_tickRate = 1000;
     QString m_name;
     QString m_description;
@@ -82,4 +90,11 @@ private:
     uint64_t lastKernelTime = 0;
     uint64_t lastUserTime = 0;
     QTimer m_updateTimer;
+
+#ifdef Q_OS_WIN
+    // PDH query for per-logical-processor "% Processor Time".
+    PDH_HQUERY m_pdhQuery = nullptr;
+    PDH_HCOUNTER m_pdhCounter = nullptr;
+    bool m_pdhReady = false;
+#endif
 };

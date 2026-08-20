@@ -1,0 +1,16 @@
+{
+    "title": "Battery",
+    "description": "Battery charge ring with charging state and estimated time remaining",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "type": "qmlWidget",
+    "tags": [
+        "system",
+        "battery",
+        "power",
+        "laptop",
+        "monitoring",
+        "stats",
+        "qml"
+    ]
+}

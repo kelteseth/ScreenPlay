@@ -231,3 +231,17 @@ Period: 2026-01-01 – present
 - **Qt** updated 6.10.2 → **6.11.1**; FFmpeg Windows 8.1 → 8.1.1; `aqtinstall` pulled from git (releases lag behind Qt versions); `requires-python` bumped to ≥ 3.10 ([`f1c89742`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/f1c89742))
 - **chuck_tester** switched from `FetchContent` to a **git submodule** so the framework is editable in-tree (`git submodule update --init` after cloning) ([`36cf3503`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/36cf3503))
 - **vcpkg** updated to 19.04.2026 ([`64501b85`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/64501b85))
+
+---
+
+## System stat widgets — Audio spectrum, GPU shader visualizer, CPU cores, network & battery
+#### New
+
+**Audio**
+- New `ScreenPlayAudio` module with an `AudioVisualizer` QML type that captures the system audio output (WASAPI loopback on Windows) and exposes a smoothed spectrum for widgets and wallpapers: `bands`, `bass`/`mid`/`treble`/`level`/`peak`, plus a `beat()` signal. Capture, FFT, log-spaced banding and attack/decay smoothing run in C++; QML only binds the results. On platforms without a loopback backend the type stays silent (`available` is false).
+- `widget_audio_bars` example — 64-band spectrum analyzer with a beat flash and reflection.
+- `widget_audio_shader` example — GPU fragment-shader visualizer (precompiled `.qsb`) driven by the spectrum summary and advanced per-frame with `FrameAnimation`.
+
+**System info**
+- `ScreenPlaySysInfo` gains a `Battery` type (charge %, charging state, AC line, estimated time remaining) and per-logical-core CPU load via `CPU.perCoreUsage` (PDH on Windows).
+- `widget_cpu_cores`, `widget_network_speed` and `widget_battery` example widgets.

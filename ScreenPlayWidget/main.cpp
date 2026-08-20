@@ -47,8 +47,13 @@ int main(int argc, char* argv[])
             { "/widget_rss_hackernews", ContentTypes::InstalledType::QMLWidget }, // 6
             { "/widget_rss_guardian", ContentTypes::InstalledType::QMLWidget }, // 7
             { "/widget_xkcd", ContentTypes::InstalledType::QMLWidget }, // 8
+            { "/widget_audio_bars", ContentTypes::InstalledType::QMLWidget }, // 9
+            { "/widget_audio_shader", ContentTypes::InstalledType::QMLWidget }, // 10
+            { "/widget_cpu_cores", ContentTypes::InstalledType::QMLWidget }, // 11 (Note: per-core Windows only)
+            { "/widget_network_speed", ContentTypes::InstalledType::QMLWidget }, // 12
+            { "/widget_battery", ContentTypes::InstalledType::QMLWidget }, // 13
         };
-        const int index = 6;
+        const int index = 9;
         QString projectPath = exampleContentPath + contentFolder.at(index).first;
 
         // Lets center the widget

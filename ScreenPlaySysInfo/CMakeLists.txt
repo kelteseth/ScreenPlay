@@ -20,6 +20,7 @@ set(QML qml/TestMain.qml)
 
 set(QML_PLUGIN_SOURCES
     # cmake-format: sort
+    src/battery.cpp
     src/cpu.cpp
     src/gpu.cpp
     src/ipaddress.cpp
@@ -35,6 +36,7 @@ endif()
 
 set(QML_PLUGIN_HEADER
     # cmake-format: sort
+    inc/public/ScreenPlaySysInfo/battery.h
     inc/public/ScreenPlaySysInfo/cpu.h
     inc/public/ScreenPlaySysInfo/gpu.h
     inc/public/ScreenPlaySysInfo/ipaddress.h
@@ -65,7 +67,7 @@ target_include_directories(ScreenPlaySysInfoLib PRIVATE inc/private inc/public/S
 
 if(WIN32)
     find_package(Qt6 COMPONENTS AxContainer)
-    target_link_libraries(ScreenPlaySysInfoLib PUBLIC Qt6::AxContainer ole32.lib winmm.lib)
+    target_link_libraries(ScreenPlaySysInfoLib PUBLIC Qt6::AxContainer ole32.lib winmm.lib pdh.lib)
     target_compile_definitions(ScreenPlaySysInfoLib PUBLIC WIN32_LEAN_AND_MEAN _WINSOCKAPI_ NOMINMAX)
 endif()
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "cpu.h"
 #include <QLoggingCategory>
+#include <QPair>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(sysInfoCpu, "screenplay.sysinfo.cpu")
 
@@ -15,6 +17,17 @@ CPU::CPU(QObject* parent)
     connect(&m_updateTimer, &QTimer::timeout, this, &CPU::update);
     m_updateTimer.start(m_tickRate);
     updateCPUInfo();
+
+#ifdef Q_OS_WIN
+    // Set up a PDH query for per-logical-processor load. The English counter
+    // path keeps this working regardless of the system's UI language.
+    if (PdhOpenQuery(nullptr, 0, &m_pdhQuery) == ERROR_SUCCESS) {
+        if (PdhAddEnglishCounterW(m_pdhQuery, L"\\Processor(*)\\% Processor Time", 0, &m_pdhCounter) == ERROR_SUCCESS) {
+            PdhCollectQueryData(m_pdhQuery); // prime the first sample
+            m_pdhReady = true;
+        }
+    }
+#endif
 }
 #ifdef Q_OS_WIN
 inline uint64_t FileTimeToInt64(const FILETIME& ft)
@@ -56,6 +69,50 @@ void CPU::update()
     currentUsage = float(cu / 100);
     // publish result
     setUsage(currentUsage);
+    updatePerCoreUsage();
+#endif
+}
+
+void CPU::updatePerCoreUsage()
+{
+#ifdef Q_OS_WIN
+    if (!m_pdhReady)
+        return;
+    if (PdhCollectQueryData(m_pdhQuery) != ERROR_SUCCESS)
+        return;
+
+    DWORD bufferSize = 0;
+    DWORD itemCount = 0;
+    PDH_STATUS status = PdhGetFormattedCounterArrayW(m_pdhCounter, PDH_FMT_DOUBLE, &bufferSize, &itemCount, nullptr);
+    if (status != PDH_MORE_DATA || bufferSize == 0)
+        return;
+
+    QByteArray storage(int(bufferSize), Qt::Uninitialized);
+    auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(storage.data());
+    if (PdhGetFormattedCounterArrayW(m_pdhCounter, PDH_FMT_DOUBLE, &bufferSize, &itemCount, items) != ERROR_SUCCESS)
+        return;
+
+    // The wildcard yields one instance per logical core named "0".."N" plus a
+    // "_Total" aggregate. Keep the numeric cores, ordered by their index.
+    QList<QPair<int, qreal>> cores;
+    for (DWORD i = 0; i < itemCount; ++i) {
+        bool ok = false;
+        const int index = QString::fromWCharArray(items[i].szName).toInt(&ok);
+        if (!ok)
+            continue;
+        cores.append({ index, std::clamp(items[i].FmtValue.doubleValue, 0.0, 100.0) });
+    }
+    std::sort(cores.begin(), cores.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+
+    QList<qreal> usage;
+    usage.reserve(cores.size());
+    for (const auto& core : cores)
+        usage.append(core.second);
+
+    if (usage != m_perCoreUsage) {
+        m_perCoreUsage = usage;
+        emit perCoreUsageChanged();
+    }
 #endif
 }
 

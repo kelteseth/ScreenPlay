@@ -1,0 +1,16 @@
+{
+    "title": "CPU Cores",
+    "description": "Live per-core CPU load meters with a color-coded heat scale",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "type": "qmlWidget",
+    "tags": [
+        "system",
+        "cpu",
+        "cores",
+        "monitoring",
+        "performance",
+        "stats",
+        "qml"
+    ]
+}
