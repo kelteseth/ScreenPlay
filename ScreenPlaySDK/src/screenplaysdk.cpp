@@ -48,7 +48,11 @@ void ScreenPlaySDK::start()
         disconnected();
     });
 
-    m_socket.connectToServer("ScreenPlay");
+    // "ScreenPlayIPC", not "ScreenPlay": see the note in ScreenPlayManager. On
+    // Linux the "ScreenPlay" name collided with the app's <temp>/ScreenPlay log
+    // directory, so the server never bound and this connect always failed. Keep
+    // in sync with ScreenPlayManager and ScreenPlay/main.cpp.
+    m_socket.connectToServer("ScreenPlayIPC");
     if (!m_socket.waitForConnected(1000)) {
         disconnected();
     }
@@ -123,7 +127,7 @@ void ScreenPlaySDK::readyRead()
             continue;
 
         // Try to parse as JSON first (commands from the main app arrive as JSON).
-        QJsonParseError err {};
+        QJsonParseError err { };
         auto doc = QJsonDocument::fromJson(msg.toUtf8(), &err);
 
         if (err.error != QJsonParseError::NoError) {

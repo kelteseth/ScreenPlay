@@ -30,7 +30,11 @@
 bool isAnotherScreenPlayInstanceRunning()
 {
     QLocalSocket socket;
-    socket.connectToServer("ScreenPlay", QIODeviceBase::ExistingOnly);
+    // IPC channel name. Must stay in sync with ScreenPlayManager's QLocalServer
+    // and ScreenPlaySDK's QLocalSocket. It must NOT be "ScreenPlay": on Linux Qt
+    // resolves the name to <temp>/ScreenPlay, which is the app's log directory,
+    // so the server could never bind there and IPC silently failed.
+    socket.connectToServer("ScreenPlayIPC", QIODeviceBase::ExistingOnly);
     // If we cannot connect to a running ScreenPlay
     // pipe we are alone
     if (!socket.isOpen()) {
