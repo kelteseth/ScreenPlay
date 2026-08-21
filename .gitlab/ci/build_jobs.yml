@@ -37,3 +37,18 @@ standalone_linux:
       - Build/ScreenPlay-*-x86_64.AppImage
       - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
     expire_in: 1 week
+
+standalone_fedora:
+  stage: build
+  extends:
+    - .base_fedora_build
+  script:
+    # Single call: build_appimage.py does the cmake configure + build + install
+    # + package itself, so there is no separate build.py step. Fedora only ships
+    # the AppImage, so the deploy .zip is not built or uploaded here.
+    - uv run python Tools/build_appimage.py
+  artifacts:
+    paths:
+      - Build/ScreenPlay-*-x86_64.AppImage
+      - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
+    expire_in: 1 week

@@ -13,8 +13,10 @@ formatting:
   script:
   - apt update -y
   # libglib2.0-0t64 is a runtime dep of qmlformat (from aqt-downloaded Qt) and
-  # is not present in the bare ubuntu:24.04 image.
-  - apt install -y wget curl ca-certificates gnupg libglib2.0-0t64
+  # is not present in the bare ubuntu:24.04 image. git is required by `uv sync`:
+  # aqtinstall is pulled from a git URL, so without git the sync fails before the
+  # format checks even run ("Git executable not found").
+  - apt install -y git wget curl ca-certificates gnupg libglib2.0-0t64
   # LLVM 22 apt repo — install only clang-format-22 (matches dev setup) instead
   # of the whole toolchain that llvm.sh would pull in.
   - wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg

@@ -29,7 +29,10 @@
     # is an incomplete type and ScreenPlayCore's graphics API probe fails to build.
     # patchelf, file and desktop-file-utils are needed by Tools/build_appimage.py
     # and linuxdeploy when packaging the AppImage.
-    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils -y
+    # libnss3 + libnspr4 provide the NSS/NSPR runtime (libnss3.so, libnspr4.so,
+    # libsmime3.so, libplc4.so, ...) that SPWidget pulls in through QtWebEngine.
+    # Without them linuxdeploy aborts with "Could not find dependency: libnspr4.so".
+    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 libnspr4 -y
     - gcc --version
     - g++ --version
     - cmake --version
@@ -44,6 +47,44 @@
     - ./Tools/setup_linux.sh
   image:
     name: ubuntu:26.04
+  tags:
+    - docker
+    - docker_internal_vm
+  artifacts:
+    expire_in: "4 weeks"
+    paths:
+      - Build/Deploy
+
+.base_fedora_build:
+  interruptible: true
+  dependencies: []
+  before_script:
+    # Fedora equivalents of the Ubuntu package set above. Qt itself comes from
+    # aqt (see setup.py), so only the X11/Wayland/GL/vulkan dev libraries Qt and
+    # layer-shell-qt link against are needed here. nss + nspr let linuxdeploy
+    # bundle SPWidget's QtWebEngine NSS/NSPR dependencies (libnspr4.so, ...).
+    # patchelf/file/desktop-file-utils are used by build_appimage.py + linuxdeploy.
+    - dnf install -y gcc gcc-c++ make cmake ninja-build lld git curl wget zip unzip
+      tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip
+      wayland-devel wayland-protocols-devel vulkan-loader-devel mesa-libGL-devel
+      mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' 'xcb-util*' libX11-devel
+      libXrender-devel libXi-devel libXext-devel libXfixes-devel libXcursor-devel
+      libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel
+      fontconfig-devel freetype-devel nss nspr
+    - gcc --version
+    - g++ --version
+    - cmake --version
+    # Install uv
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - source $HOME/.local/bin/env
+    - uv sync
+    - uv run python Tools/setup.py
+    - git submodule sync --recursive
+    - git submodule update --init --recursive
+    - chmod +x Tools/setup_linux.sh
+    - ./Tools/setup_linux.sh
+  image:
+    name: fedora:44
   tags:
     - docker
     - docker_internal_vm
