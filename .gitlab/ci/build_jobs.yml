@@ -22,10 +22,10 @@ standalone_osx:
       - Build/ScreenPlay-*-64-osx-universal-Release.zip.sha256.txt
     expire_in: 1 week
 
-standalone_linux:
+standalone_ubuntu2604:
   stage: build
   extends:
-    - .base_linux_build
+    - .base_ubuntu2604_build
   script:
     - uv run python Tools/build.py --preset=linux-deploy-release
     # Reuse the deploy build above (no recompile) to package a self-contained AppImage.
@@ -38,10 +38,10 @@ standalone_linux:
       - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
     expire_in: 1 week
 
-standalone_fedora:
+standalone_fedora44:
   stage: build
   extends:
-    - .base_fedora_build
+    - .base_fedora44_build
   script:
     # Single call: build_appimage.py does the cmake configure + build + install
     # + package itself, so there is no separate build.py step. Fedora only ships

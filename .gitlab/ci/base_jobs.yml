@@ -14,7 +14,7 @@
     paths:
       - Build/Deploy
 
-.base_linux_build:
+.base_ubuntu2604_build:
   interruptible: true
   dependencies: []
   before_script:
@@ -55,7 +55,7 @@
     paths:
       - Build/Deploy
 
-.base_fedora_build:
+.base_fedora44_build:
   interruptible: true
   dependencies: []
   before_script:

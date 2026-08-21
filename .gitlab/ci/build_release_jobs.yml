@@ -7,7 +7,7 @@ variables:
 steam_linux:
   stage: release_build
   extends:
-  - .base_linux_build
+  - .base_ubuntu2604_build
   script:
   - uv run python Tools/build.py --preset=linux-deploy-release
   # Reuse the deploy build above (no recompile) to package a self-contained AppImage.
