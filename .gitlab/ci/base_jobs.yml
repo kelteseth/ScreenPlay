@@ -64,8 +64,11 @@
     # layer-shell-qt link against are needed here. nss + nspr let linuxdeploy
     # bundle SPWidget's QtWebEngine NSS/NSPR dependencies (libnspr4.so, ...).
     # patchelf/file/desktop-file-utils are used by build_appimage.py + linuxdeploy.
+    # python3-devel provides Python.h: Fedora 44 ships CPython 3.14, which has no
+    # prebuilt brotli wheel, so `uv sync` compiles it from source (via aqtinstall
+    # -> py7zr -> brotli) and needs the Python headers to do it.
     - dnf install -y gcc gcc-c++ make cmake ninja-build lld git curl wget zip unzip
-      tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip
+      tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip python3-devel
       wayland-devel wayland-protocols-devel vulkan-loader-devel mesa-libGL-devel
       mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' 'xcb-util*' libX11-devel
       libXrender-devel libXi-devel libXext-devel libXfixes-devel libXcursor-devel
