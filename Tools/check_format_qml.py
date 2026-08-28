@@ -9,23 +9,50 @@ import hashlib
 from format_util import find_files
 from format_util import execute_threaded
 from sys import stdout, exit
-import hashlib
 import shutil
 
 stdout.reconfigure(encoding='utf-8')
 
 
-def format_qml_file(file):
-    executable = "qmlformat"
-    if os.name == 'nt':
-        executable = "qmlformat.exe"
-    qt_bin_path = defines.QT_BIN_PATH
-    executable = qt_bin_path.joinpath(executable)
-    command = [executable, "-i", file, "--semicolon-rule=essential"]
+def qmlformat_path():
+    """Path to the qmlformat that ships with the Qt version this repo pins."""
+    executable = "qmlformat.exe" if os.name == 'nt' else "qmlformat"
+    return defines.QT_BIN_PATH.joinpath(executable)
 
-    # Add -i for formatting in place
-    process = subprocess.run(command, capture_output=True, shell=True)
-    print("Format: %s \t return: %s" % (file, process.returncode))
+
+def ensure_qmlformat():
+    """Fail early and readably when qmlformat is missing.
+
+    Without this the first worker raises FileNotFoundError from inside the
+    process pool, which surfaces as a multiprocessing traceback that says
+    nothing about what to install.
+    """
+    path = qmlformat_path()
+    if not path.is_file():
+        print(f"qmlformat not found at: {path}")
+        print(f"That path is built from defines.QT_VERSION ({defines.QT_VERSION}) "
+              f"and defines.QT_PLATFORM ({defines.QT_PLATFORM}).")
+        print("Install that Qt with 'uv run Tools/setup.py', or point defines.QT_VERSION "
+              "at the Qt version you have.")
+        exit(1)
+    return path
+
+
+def run_qmlformat(file):
+    """Formats `file` in place. Returns (ok, stderr)."""
+    process = subprocess.run(
+        [str(qmlformat_path()), "-i", file, "--semicolon-rule=essential"],
+        capture_output=True)
+    return process.returncode == 0, process.stderr.decode("utf-8", errors="replace")
+
+
+def format_qml_file(file):
+    ok, stderr = run_qmlformat(file)
+    if not ok:
+        print("Format FAILED: %s\n%s" % (file, stderr))
+        return False
+    print("Format: %s" % file)
+    return True
 
 
 def compute_md5(file_path):
@@ -34,37 +61,34 @@ def compute_md5(file_path):
         return hashlib.md5(f.read()).hexdigest()
 
 
-# Instead of comparing the direct outputs (which was leading to ambiguous results),
-# this function uses a workaround that checks the file's MD5 hash before and after formatting.
+# qmlformat has no --check mode, so the only way to know whether a file is
+# already formatted is to format it and compare. We therefore work on a copy:
+# the file is formatted in place, hashed against the untouched copy, and then
+# always restored - --check must leave the working tree exactly as it found it.
 def check_format_qml_file(file):
-    executable = "qmlformat"
-    if os.name == 'nt':
-        executable = "qmlformat.exe"
-    qt_bin_path = defines.QT_BIN_PATH
-    executable = qt_bin_path.joinpath(executable)
-
-    # Step 1: Copy the original file
     backup_file = file + ".backup"
-    shutil.copy(file, backup_file)
+    # copy2 keeps the original mtime, which the restore below then puts back, so
+    # a check run does not invalidate incremental build state.
+    shutil.copy2(file, backup_file)
+    try:
+        ok, stderr = run_qmlformat(file)
+        if not ok:
+            print(f"{file} could not be parsed by qmlformat:\n{stderr}")
+            return False
 
-    # Step 2: Run qmlformat with in-place editing
-    subprocess.run([executable, "-i", file, "--semicolon-rule=essential"], check=True)
-
-    # Step 3: Compare MD5 hash of the original (backup) and the formatted file
-    original_hash = compute_md5(backup_file)
-    formatted_hash = compute_md5(file)
-
-    # Step 4: Remove the backup copy
-    os.remove(backup_file)
-
-    # Step 5: Return the comparison result
-    if original_hash != formatted_hash:
-        print(f"{file} is not correctly formatted.")
-        return False
-    return True
+        if compute_md5(backup_file) != compute_md5(file):
+            print(f"{file} is not correctly formatted.")
+            return False
+        return True
+    finally:
+        # Runs even if qmlformat crashed or was missing, so a failed run never
+        # leaves .qml.backup litter behind or a half-formatted tree.
+        shutil.move(backup_file, file)
 
 
 def main(git_staged_only=False, check_only=False):
+    ensure_qmlformat()
+
     exclude_folders = ("ThirdParty","Build", "ScreenPlayWallpaper/Godot/GDExtention/extern/godot-cpp")
     file_list = find_files(('.qml'), util.repo_root_path(),
                            git_staged_only, exclude_folders)
@@ -75,7 +99,10 @@ def main(git_staged_only=False, check_only=False):
             print("Some files are not correctly formatted!")
             exit(1)
     else:
-        execute_threaded(file_list, format_qml_file)
+        result = execute_threaded(file_list, format_qml_file)
+        if not result:
+            print("Some files could not be formatted!")
+            exit(1)
 
 
 if __name__ == "__main__":
