@@ -32,7 +32,10 @@
     # libnss3 + libnspr4 provide the NSS/NSPR runtime (libnss3.so, libnspr4.so,
     # libsmime3.so, libplc4.so, ...) that SPWidget pulls in through QtWebEngine.
     # Without them linuxdeploy aborts with "Could not find dependency: libnspr4.so".
-    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 libnspr4 -y
+    # libasound2-dev provides the ALSA runtime (libasound.so.2), also pulled in
+    # by SPWidget through QtWebEngine's audio backend; without it linuxdeploy
+    # aborts with "Could not find dependency: libasound.so.2".
+    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 libnspr4 libasound2-dev -y
     - gcc --version
     - g++ --version
     - cmake --version
@@ -63,6 +66,9 @@
     # aqt (see setup.py), so only the X11/Wayland/GL/vulkan dev libraries Qt and
     # layer-shell-qt link against are needed here. nss + nspr let linuxdeploy
     # bundle SPWidget's QtWebEngine NSS/NSPR dependencies (libnspr4.so, ...).
+    # alsa-lib provides the ALSA runtime (libasound.so.2), also pulled in by
+    # SPWidget through QtWebEngine's audio backend; without it linuxdeploy aborts
+    # with "Could not find dependency: libasound.so.2".
     # patchelf/file/desktop-file-utils are used by build_appimage.py + linuxdeploy.
     # python3-devel provides Python.h: Fedora 44 ships CPython 3.14, which has no
     # prebuilt brotli wheel, so `uv sync` compiles it from source (via aqtinstall
@@ -73,7 +79,7 @@
       mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' 'xcb-util*' libX11-devel
       libXrender-devel libXi-devel libXext-devel libXfixes-devel libXcursor-devel
       libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel
-      fontconfig-devel freetype-devel nss nspr
+      fontconfig-devel freetype-devel nss nspr alsa-lib
     - gcc --version
     - g++ --version
     - cmake --version
