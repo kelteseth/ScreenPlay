@@ -270,4 +270,7 @@ Period: 2026-01-01 – present
 - The CPU name, core/thread counts, clock and cache sizes no longer go through **WMI**: Windows reads them from the registry and `GetLogicalProcessorInformation` instead, which drops the `Qt6::AxContainer` dependency and roughly 200 lines of COM/`QAxObject` code. `CPU.socketDesignation` was the only value WMI uniquely provided and is now always empty.
 - Network speed no longer spikes when a byte counter wraps or an interface resets — that sample is skipped instead. macOS counters are truncated to 32 bits by the kernel and wrap every 4 GB, which previously produced an absurd reading.
 - Every `#ifdef Q_OS_*` is gone from `ScreenPlaySysInfo`; platform code lives only in the per-OS backend files.
+
+#### Fixed
+- **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
 - `widget_cpu_cores`, `widget_network_speed` and `widget_battery` example widgets.
