@@ -5,7 +5,7 @@
 #include <memory>
 #include <vector>
 
-namespace ScreenPlayAudio {
+namespace ScreenPlaySysInfo {
 
 // Captures the system audio output (loopback) and hands back mono float
 // samples in the range [-1, 1]. The platform specific backend is hidden behind
@@ -38,4 +38,4 @@ private:
     std::unique_ptr<Impl> d;
 };
 
-} // namespace ScreenPlayAudio
+} // namespace ScreenPlaySysInfo

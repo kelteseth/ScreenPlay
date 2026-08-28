@@ -1,16 +1,13 @@
 // networkinterface.cpp
 #include "networkinterface.h"
+
+#include "ScreenPlaySysInfo/networkmetrics.h"
+
 #include <QDateTime>
 #include <QLoggingCategory>
 #include <algorithm>
 
 Q_LOGGING_CATEGORY(sysInfoNetwork, "screenplay.sysinfo.network")
-
-#ifdef Q_OS_WIN
-#include "networkinterface_win.h"
-#pragma comment(lib, "iphlpapi.lib")
-#pragma comment(lib, "ws2_32.lib")
-#endif
 
 NetworkInterface::NetworkInterface(QObject* parent)
     : QObject { parent }
@@ -65,10 +62,8 @@ QString NetworkInterface::findMainInterface()
         const auto name = ethernetIface->humanReadableName();
         qCDebug(sysInfoNetwork) << "Found physical Ethernet interface:" << name;
         m_currentInterface = *ethernetIface;
-#ifdef Q_OS_WIN
         m_ifIndex = ethernetIface->index();
         qCDebug(sysInfoNetwork) << "Interface index:" << m_ifIndex;
-#endif
         return name;
     }
 
@@ -85,10 +80,8 @@ QString NetworkInterface::findMainInterface()
         const auto name = wifiIface->humanReadableName();
         qCDebug(sysInfoNetwork) << "Found Wi-Fi interface:" << name;
         m_currentInterface = *wifiIface;
-#ifdef Q_OS_WIN
         m_ifIndex = wifiIface->index();
         qCDebug(sysInfoNetwork) << "Interface index:" << m_ifIndex;
-#endif
         return name;
     }
 
@@ -98,25 +91,30 @@ QString NetworkInterface::findMainInterface()
 
 void NetworkInterface::updateStats()
 {
-#ifdef Q_OS_WIN
-    ULONG64 newBytesReceived = 0;
-    ULONG64 newBytesSent = 0;
-    bool interfaceUp = false;
+    const auto stats = ScreenPlaySysInfo::readNetworkStats(m_ifIndex);
+    if (stats.valid) {
+        const quint64 newBytesReceived = stats.bytesReceived;
+        const quint64 newBytesSent = stats.bytesSent;
+        const bool interfaceUp = stats.isUp;
 
-    if (NetworkInterfaceImpl::getInterfaceStats(m_ifIndex, newBytesReceived, newBytesSent, interfaceUp)) {
         const auto currentTime = QDateTime::currentMSecsSinceEpoch();
         const auto timeDiff = currentTime - m_lastUpdateTime;
 
-        // Update speeds
+        // Update speeds. A counter that moved backwards means it wrapped or the
+        // interface was reset - macOS in particular truncates its byte counters
+        // to 32 bits, so a busy link wraps every 4 GB. Report zero for that one
+        // sample instead of turning the underflow into an absurd spike.
         if (timeDiff > 0 && m_lastUpdateTime > 0) {
-            m_downloadSpeed = static_cast<double>(newBytesReceived - m_lastBytesReceived) * 1000.0 / timeDiff;
-            m_uploadSpeed = static_cast<double>(newBytesSent - m_lastBytesSent) * 1000.0 / timeDiff;
-
-            // Debug output for speeds
-            // if (m_downloadSpeed > 0 || m_uploadSpeed > 0) {
-            //     qDebug() << "Download speed:" << (m_downloadSpeed / 1024.0 / 1024.0) << "MB/s"
-            //              << "Upload speed:" << (m_uploadSpeed / 1024.0 / 1024.0) << "MB/s";
-            // }
+            const bool countersAdvanced = qint64(newBytesReceived) >= m_lastBytesReceived
+                && qint64(newBytesSent) >= m_lastBytesSent;
+            if (countersAdvanced) {
+                m_downloadSpeed = double(qint64(newBytesReceived) - m_lastBytesReceived) * 1000.0 / timeDiff;
+                m_uploadSpeed = double(qint64(newBytesSent) - m_lastBytesSent) * 1000.0 / timeDiff;
+            } else {
+                qCDebug(sysInfoNetwork) << "Byte counters went backwards, skipping this speed sample";
+                m_downloadSpeed = 0.0;
+                m_uploadSpeed = 0.0;
+            }
         }
 
         // Update totals
@@ -129,7 +127,6 @@ void NetworkInterface::updateStats()
 
         emit statsChanged();
     }
-#endif
 
     // Also check interface validity
     auto qtinterface = QNetworkInterface::interfaceFromName(m_currentInterface.name());

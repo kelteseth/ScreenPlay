@@ -8,6 +8,10 @@ find_package(unofficial-godot-cpp CONFIG REQUIRED)
 set(SOURCES
     src/ScreenPlayGodotWallpaper.h
     src/ScreenPlayGodotWallpaper.cpp
+    src/ScreenPlayAudioVisualizer.h
+    src/ScreenPlayAudioVisualizer.cpp
+    src/ScreenPlaySystemInfo.h
+    src/ScreenPlaySystemInfo.cpp
     src/WindowsPipe.h
     src/WindowsPipe.cpp
     src/RegisterExtension.cpp)
@@ -24,9 +28,15 @@ if(WIN32)
                                                        $<$<CONFIG:Release>:_ITERATOR_DEBUG_LEVEL=0>)
 endif()
 
-# ScreenPlayCoreIpcLib is Qt-free by design - it gives this extension the exact same IPC frame reassembly as the Qt endpoints (see
-# ipcframebuffer.h).
-target_link_libraries(${PROJECT_NAME} PUBLIC unofficial::godot::cpp ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreIpcLib)
+# Every ScreenPlay library linked here is Qt-free by design, so this extension shares the exact same code as the Qt endpoints instead of
+# reimplementing it: IPC frame reassembly (ipcframebuffer.h) plus, from ScreenPlaySysInfoNativeLib, the system audio capture and spectrum
+# analysis (spectrumanalyzer.h) and the counters behind the RAM/Battery/Uptime/CPU types (systemmetrics.h, cpumetrics.h).
+target_link_libraries(
+    ${PROJECT_NAME}
+    PUBLIC unofficial::godot::cpp
+           ScreenPlayWallpaperWindowsIntegration
+           ScreenPlayCoreIpcLib
+           ScreenPlaySysInfoNativeLib)
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreWindowsExtrasLib)
 endif()

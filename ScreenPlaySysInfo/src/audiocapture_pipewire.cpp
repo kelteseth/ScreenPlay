@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
-#include "audiocapture.h"
+#include "ScreenPlaySysInfo/audiocapture.h"
 
-#include <QLoggingCategory>
+#include "ScreenPlaySysInfo/audiolog.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -11,8 +11,6 @@
 #include <pipewire/pipewire.h>
 #include <spa/param/audio/format-utils.h>
 #include <spa/utils/result.h>
-
-Q_LOGGING_CATEGORY(audioCapture, "screenplay.audio.capture")
 
 // PipeWire loopback backend. It mirrors the WASAPI backend's contract: open a
 // capture stream on the default output, downmix to mono floats in [-1, 1] and
@@ -23,7 +21,7 @@ Q_LOGGING_CATEGORY(audioCapture, "screenplay.audio.capture")
 //
 // The stream runs on its own pw_thread_loop; the process callback fires on that
 // thread and appends into a mutex-guarded buffer that the Qt-side read() drains.
-namespace ScreenPlayAudio {
+namespace ScreenPlaySysInfo {
 
 struct AudioCapture::Impl {
     pw_thread_loop* loop = nullptr;
@@ -74,9 +72,9 @@ void AudioCapture::Impl::onStateChanged(void* userdata, pw_stream_state /*old*/,
 {
     auto* self = static_cast<Impl*>(userdata);
     if (state == PW_STREAM_STATE_ERROR)
-        qCWarning(audioCapture) << "PipeWire stream error:" << (error ? error : "unknown");
+        logWarning() << "PipeWire stream error:" << (error ? error : "unknown");
     else
-        qCDebug(audioCapture) << "PipeWire stream state:" << pw_stream_state_as_string(state);
+        logDebug() << "PipeWire stream state:" << pw_stream_state_as_string(state);
     Q_UNUSED(self);
 }
 
@@ -96,8 +94,8 @@ void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_p
 
     self->sampleRate = int(info.info.raw.rate);
     self->channels = int(info.info.raw.channels);
-    qCInfo(audioCapture) << "PipeWire loopback negotiated" << self->sampleRate << "Hz"
-                         << self->channels << "ch";
+    logInfo() << "PipeWire loopback negotiated" << self->sampleRate << "Hz"
+              << self->channels << "ch";
 }
 
 void AudioCapture::Impl::onProcess(void* userdata)
@@ -157,7 +155,7 @@ bool AudioCapture::start()
 
     d->loop = pw_thread_loop_new("screenplay-audio", nullptr);
     if (d->loop == nullptr) {
-        qCWarning(audioCapture) << "Failed to create PipeWire thread loop";
+        logWarning() << "Failed to create PipeWire thread loop";
         d->teardown();
         return false;
     }
@@ -188,7 +186,7 @@ bool AudioCapture::start()
         &streamEvents,
         d.get());
     if (d->stream == nullptr) {
-        qCWarning(audioCapture) << "Failed to create PipeWire stream";
+        logWarning() << "Failed to create PipeWire stream";
         d->teardown();
         return false;
     }
@@ -209,19 +207,19 @@ bool AudioCapture::start()
         pw_stream_flags(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS),
         params, 1);
     if (res < 0) {
-        qCWarning(audioCapture) << "PipeWire stream connect failed:" << spa_strerror(res);
+        logWarning() << "PipeWire stream connect failed:" << spa_strerror(res);
         d->teardown();
         return false;
     }
 
     if (pw_thread_loop_start(d->loop) < 0) {
-        qCWarning(audioCapture) << "Failed to start PipeWire thread loop";
+        logWarning() << "Failed to start PipeWire thread loop";
         d->teardown();
         return false;
     }
 
     d->running = true;
-    qCInfo(audioCapture) << "PipeWire loopback capture started";
+    logInfo() << "PipeWire loopback capture started";
     return true;
 }
 
@@ -259,4 +257,4 @@ int AudioCapture::read(std::vector<float>& out)
     return count;
 }
 
-} // namespace ScreenPlayAudio
+} // namespace ScreenPlaySysInfo

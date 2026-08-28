@@ -39,7 +39,7 @@ int main(int argc, char* argv[])
         using namespace ScreenPlay;
         QList<QPair<QString, ContentTypes::InstalledType>> contentFolder = {
             { "/widget_weather", ContentTypes::InstalledType::QMLWidget }, // 0
-            { "/widget_system_stats", ContentTypes::InstalledType::QMLWidget }, // 1 (Note: Windows only)
+            { "/widget_system_stats", ContentTypes::InstalledType::QMLWidget }, // 1 (Note: CPU load Windows only)
             { "/widget_hello_world", ContentTypes::InstalledType::QMLWidget }, // 2
             { "/widget_year_countdown", ContentTypes::InstalledType::QMLWidget }, // 3
             { "/widget_analog_clock", ContentTypes::InstalledType::QMLWidget }, // 4

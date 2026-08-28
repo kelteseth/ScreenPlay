@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ram.h"
-#include "sysinfoapi.h"
+
+#include "systemmetrics.h"
+
 #include <QtQml/qqml.h>
 #include <qmetatype.h>
 
@@ -22,25 +24,19 @@ RAM::RAM(QObject* parent)
  */
 void RAM::update()
 {
-    // Get values from system
-    MEMORYSTATUSEX memoryStatus;
-    memoryStatus.dwLength = sizeof(MEMORYSTATUSEX); // needed for internal api
-    bool success = GlobalMemoryStatusEx(&memoryStatus);
-    if (!success)
+    const auto status = ScreenPlaySysInfo::readMemoryStatus();
+    if (!status.valid)
         return;
 
-    // Apply total values
-    setTotalPhysicalMemory(memoryStatus.ullTotalPhys);
-    setTotalPagingMemory(memoryStatus.ullTotalPageFile);
-    setTotalVirtualMemory(memoryStatus.ullTotalVirtual);
+    setTotalPhysicalMemory(status.totalPhysical);
+    setTotalPagingMemory(status.totalPaging);
+    setTotalVirtualMemory(status.totalVirtual);
 
-    // calculate usages
-    setUsedPhysicalMemory(m_totalPhysicalMemory - memoryStatus.ullAvailPhys);
-    setUsedPagingMemory(m_totalPagingMemory - memoryStatus.ullAvailPageFile);
-    setUsedVirtualMemory(m_totalVirtualMemory - memoryStatus.ullAvailVirtual);
+    setUsedPhysicalMemory(status.usedPhysical);
+    setUsedPagingMemory(status.usedPaging);
+    setUsedVirtualMemory(status.usedVirtual);
 
-    // set overall usage
-    setUsage(memoryStatus.dwMemoryLoad);
+    setUsage(status.usagePercent);
 }
 
 #include "moc_ram.cpp"

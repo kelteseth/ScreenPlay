@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
-#include "audiocapture.h"
+#include "ScreenPlaySysInfo/audiocapture.h"
 
-#include <QLoggingCategory>
+#include "ScreenPlaySysInfo/audiolog.h"
 
 #include <audioclient.h>
+#include <iomanip>
 #include <mmdeviceapi.h>
 
-Q_LOGGING_CATEGORY(audioCapture, "screenplay.audio.capture")
-
-namespace ScreenPlayAudio {
+namespace ScreenPlaySysInfo {
 
 namespace {
     // WASAPI hands us floats for a typical shared-mode mix format, but we stay
@@ -91,14 +90,14 @@ bool AudioCapture::start()
     hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
         __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&d->enumerator));
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "Failed to create device enumerator" << Qt::hex << hr;
+        logWarning() << "Failed to create device enumerator" << std::hex << hr;
         d->release();
         return false;
     }
 
     hr = d->enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &d->device);
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "No default render endpoint" << Qt::hex << hr;
+        logWarning() << "No default render endpoint" << std::hex << hr;
         d->release();
         return false;
     }
@@ -106,14 +105,14 @@ bool AudioCapture::start()
     hr = d->device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
         reinterpret_cast<void**>(&d->client));
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "Failed to activate audio client" << Qt::hex << hr;
+        logWarning() << "Failed to activate audio client" << std::hex << hr;
         d->release();
         return false;
     }
 
     hr = d->client->GetMixFormat(&d->mixFormat);
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "GetMixFormat failed" << Qt::hex << hr;
+        logWarning() << "GetMixFormat failed" << std::hex << hr;
         d->release();
         return false;
     }
@@ -127,7 +126,7 @@ bool AudioCapture::start()
     hr = d->client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
         bufferDuration, 0, d->mixFormat, nullptr);
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "Audio client Initialize failed" << Qt::hex << hr;
+        logWarning() << "Audio client Initialize failed" << std::hex << hr;
         d->release();
         return false;
     }
@@ -135,21 +134,21 @@ bool AudioCapture::start()
     hr = d->client->GetService(__uuidof(IAudioCaptureClient),
         reinterpret_cast<void**>(&d->capture));
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "GetService(IAudioCaptureClient) failed" << Qt::hex << hr;
+        logWarning() << "GetService(IAudioCaptureClient) failed" << std::hex << hr;
         d->release();
         return false;
     }
 
     hr = d->client->Start();
     if (FAILED(hr)) {
-        qCWarning(audioCapture) << "Audio client Start failed" << Qt::hex << hr;
+        logWarning() << "Audio client Start failed" << std::hex << hr;
         d->release();
         return false;
     }
 
     d->running = true;
-    qCInfo(audioCapture) << "Loopback capture started" << d->sampleRate << "Hz" << d->channels << "ch"
-                         << (d->isFloat ? "float" : "pcm16");
+    logInfo() << "Loopback capture started" << d->sampleRate << "Hz" << d->channels << "ch"
+              << (d->isFloat ? "float" : "pcm16");
     return true;
 }
 
@@ -182,7 +181,7 @@ int AudioCapture::read(std::vector<float>& out)
     HRESULT hr = d->capture->GetNextPacketSize(&packetLength);
     if (hr == AUDCLNT_E_DEVICE_INVALIDATED) {
         // Default device changed (e.g. headphones plugged in). Reopen.
-        qCInfo(audioCapture) << "Endpoint invalidated, restarting capture";
+        logInfo() << "Endpoint invalidated, restarting capture";
         stop();
         start();
         return 0;
@@ -225,4 +224,4 @@ int AudioCapture::read(std::vector<float>& out)
     return total;
 }
 
-} // namespace ScreenPlayAudio
+} // namespace ScreenPlaySysInfo

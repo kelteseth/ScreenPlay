@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
 import QtQuick.Layouts
-import ScreenPlayAudio
+import ScreenPlaySysInfo
 
 // Classic spectrum analyzer. The C++ AudioVisualizer already smooths the bands,
 // so QML just maps each value to a bar height. A short Behavior adds the final

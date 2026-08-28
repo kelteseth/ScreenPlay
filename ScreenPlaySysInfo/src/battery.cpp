@@ -2,9 +2,7 @@
 
 #include "battery.h"
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
+#include "systemmetrics.h"
 
 Battery::Battery(QObject* parent)
     : QObject(parent)
@@ -25,34 +23,20 @@ void Battery::setTickRate(int tickRate)
 
 void Battery::update()
 {
-    bool hasBattery = m_hasBattery;
-    int percent = m_percent;
-    bool charging = m_charging;
-    bool acConnected = m_acConnected;
-    int secondsLeft = m_secondsLeft;
-
-#ifdef Q_OS_WIN
-    SYSTEM_POWER_STATUS status {};
-    if (GetSystemPowerStatus(&status)) {
-        // BatteryFlag bit 128 == "no system battery".
-        hasBattery = !(status.BatteryFlag & 128) && status.BatteryLifePercent != 255;
-        percent = status.BatteryLifePercent == 255 ? -1 : int(status.BatteryLifePercent);
-        acConnected = status.ACLineStatus == 1;
-        // Bit 8 of BatteryFlag == charging.
-        charging = (status.BatteryFlag & 8) != 0;
-        secondsLeft = status.BatteryLifeTime == DWORD(-1) ? -1 : int(status.BatteryLifeTime);
-    }
-#endif
-
-    if (hasBattery == m_hasBattery && percent == m_percent && charging == m_charging
-        && acConnected == m_acConnected && secondsLeft == m_secondsLeft)
+    const auto status = ScreenPlaySysInfo::readBatteryStatus();
+    if (!status.valid)
         return;
 
-    m_hasBattery = hasBattery;
-    m_percent = percent;
-    m_charging = charging;
-    m_acConnected = acConnected;
-    m_secondsLeft = secondsLeft;
+    if (status.hasBattery == m_hasBattery && status.percent == m_percent
+        && status.charging == m_charging && status.acConnected == m_acConnected
+        && status.secondsLeft == m_secondsLeft)
+        return;
+
+    m_hasBattery = status.hasBattery;
+    m_percent = status.percent;
+    m_charging = status.charging;
+    m_acConnected = status.acConnected;
+    m_secondsLeft = status.secondsLeft;
     emit changed();
 }
 

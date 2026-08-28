@@ -51,7 +51,7 @@ target_link_libraries(
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
            ScreenPlayWeatherLibplugin
-           ScreenPlayAudioLibplugin
+           ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui
            Qt6::Widgets
@@ -80,7 +80,7 @@ target_compile_features(SPWidget PRIVATE cxx_std_23)
 target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin)
 
 if(WIN32)
-    target_link_libraries(ScreenPlayWidgetLib PUBLIC ScreenPlaySysInfoLibplugin sentry::sentry)
+    target_link_libraries(ScreenPlayWidgetLib PUBLIC sentry::sentry)
     target_compile_definitions(ScreenPlayWidgetLib PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 
     # Disable console window on Windows

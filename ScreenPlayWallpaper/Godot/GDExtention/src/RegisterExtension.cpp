@@ -6,7 +6,9 @@
 #include "godot_cpp/core/defs.hpp"
 #include "godot_cpp/godot.hpp"
 
+#include "ScreenPlayAudioVisualizer.h"
 #include "ScreenPlayGodotWallpaper.h"
+#include "ScreenPlaySystemInfo.h"
 
 /// @file
 /// Register our classes with Godot.
@@ -23,6 +25,8 @@ void initializeExtension(godot::ModuleInitializationLevel p_level)
         return;
     }
     godot::ClassDB::register_class<ScreenPlayGodotWallpaper>();
+    godot::ClassDB::register_class<ScreenPlayAudioVisualizer>();
+    godot::ClassDB::register_class<ScreenPlaySystemInfo>();
 }
 
 /// @brief Called by Godot to let us do any cleanup.

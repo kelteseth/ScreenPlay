@@ -8,21 +8,11 @@
 #include <QTimer>
 #include <QVariantMap>
 
-#ifdef Q_OS_WIN
-#include <objbase.h>
+#include <memory>
 
-#include <QAxObject>
-#include <QSettings>
-#include <pdh.h>
-#include <pdhmsg.h>
-#include <qt_windows.h>
-#pragma comment(lib, "wbemuuid.lib")
-
-class WMIHelper {
-public:
-    static QVariantMap getCPUInfo();
-};
-#endif
+namespace ScreenPlaySysInfo {
+class CpuLoadReader;
+}
 
 class CPU : public QObject {
     Q_OBJECT
@@ -42,6 +32,7 @@ class CPU : public QObject {
 
 public:
     explicit CPU(QObject* parent = nullptr);
+    ~CPU() override;
 
     float usage() const { return m_usage; }
     QList<qreal> perCoreUsage() const { return m_perCoreUsage; }
@@ -70,7 +61,6 @@ public slots:
 
 private:
     void updateCPUInfo();
-    void updatePerCoreUsage();
 
 private:
     float m_usage = 0.0f;
@@ -86,15 +76,9 @@ private:
     int m_numberOfCores = 0;
     int m_threadCount = 0;
 
-    uint64_t lastIdleTime = 0;
-    uint64_t lastKernelTime = 0;
-    uint64_t lastUserTime = 0;
     QTimer m_updateTimer;
 
-#ifdef Q_OS_WIN
-    // PDH query for per-logical-processor "% Processor Time".
-    PDH_HQUERY m_pdhQuery = nullptr;
-    PDH_HCOUNTER m_pdhCounter = nullptr;
-    bool m_pdhReady = false;
-#endif
+    // Load sampling and the static CPU description both live in the Qt-free
+    // ScreenPlaySysInfo::cpumetrics backends, shared with the Godot extension.
+    std::unique_ptr<ScreenPlaySysInfo::CpuLoadReader> m_loadReader;
 };

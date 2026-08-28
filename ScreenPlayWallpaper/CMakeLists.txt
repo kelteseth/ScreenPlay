@@ -108,7 +108,7 @@ target_link_libraries(
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
            ScreenPlayWeatherLibplugin
-           ScreenPlayAudioLibplugin
+           ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui
            Qt6::Widgets
@@ -128,12 +128,7 @@ target_compile_features(SPWallpaper PRIVATE cxx_std_23)
 target_link_libraries(SPWallpaper PRIVATE ScreenPlayWallpaperLib ScreenPlayWallpaperLibplugin)
 
 if(WIN32)
-    target_link_libraries(
-        ScreenPlayWallpaperLib
-        PUBLIC ScreenPlayWallpaperWindowsIntegration
-               ScreenPlaySysInfoLibplugin
-               ScreenPlayCoreWindowsExtrasLib
-               sentry::sentry)
+    target_link_libraries(ScreenPlayWallpaperLib PUBLIC ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib sentry::sentry)
     target_compile_definitions(SPWallpaper PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
     target_compile_definitions(ScreenPlayWallpaperLib PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 

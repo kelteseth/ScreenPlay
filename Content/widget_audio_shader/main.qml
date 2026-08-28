@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
-import ScreenPlayAudio
+import ScreenPlaySysInfo
 
 // GPU audio visualizer. All the heavy pixel work happens in the compiled
 // fragment shader; QML forwards the spectrum as a 1-D texture plus a few

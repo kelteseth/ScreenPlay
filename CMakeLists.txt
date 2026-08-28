@@ -173,13 +173,10 @@ if(${SCREENPLAY_STEAM})
     add_subdirectory(ScreenPlayWorkshop)
 endif()
 
-if(WIN32)
-    add_subdirectory(ScreenPlaySysInfo)
-endif()
-
-# Audio spectrum module. Compiles everywhere (silent stub off Windows) so the
-# example widgets/wallpapers load cross-platform; real loopback capture on Win.
-add_subdirectory(ScreenPlayAudio)
+# System info module: CPU/RAM/battery/uptime/network counters plus the audio spectrum (AudioVisualizer). Builds on all three desktop
+# platforms; audio loopback capture is native on Windows (WASAPI), macOS (Core Audio tap) and Linux (PipeWire), falling back to a silent
+# stub elsewhere so the example widgets/wallpapers still load.
+add_subdirectory(ScreenPlaySysInfo)
 
 # Generate single deployment script after all targets are defined
 generate_qt_deployment_script()

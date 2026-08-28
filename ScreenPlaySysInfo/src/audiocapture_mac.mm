@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
-#include "audiocapture.h"
+#include "ScreenPlaySysInfo/audiocapture.h"
 
-#include <QLoggingCategory>
+#include "ScreenPlaySysInfo/audiolog.h"
 
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreAudio/AudioHardwareTapping.h>
@@ -14,9 +14,7 @@
 #include <atomic>
 #include <cstdint>
 
-Q_LOGGING_CATEGORY(audioCapture, "screenplay.audio.capture")
-
-namespace ScreenPlayAudio {
+namespace ScreenPlaySysInfo {
 
 namespace {
 
@@ -186,7 +184,7 @@ bool AudioCapture::Impl::open()
 {
     NSString* outputUID = deviceUID(defaultOutputDevice());
     if (outputUID.length == 0) {
-        qCWarning(audioCapture) << "No default output device to tap";
+        logWarning() << "No default output device to tap";
         return false;
     }
 
@@ -203,9 +201,9 @@ bool AudioCapture::Impl::open()
 
     OSStatus status = AudioHardwareCreateProcessTap(tapDescription, &tap);
     if (status != noErr) {
-        qCWarning(audioCapture) << "Could not create the system audio tap, status" << status
-                                << "- ScreenPlay needs the audio recording permission in "
-                                   "System Settings > Privacy & Security";
+        logWarning() << "Could not create the system audio tap, status" << status
+                     << "- ScreenPlay needs the audio recording permission in "
+                        "System Settings > Privacy & Security";
         tap = kAudioObjectUnknown;
         return false;
     }
@@ -240,7 +238,7 @@ bool AudioCapture::Impl::open()
 
     status = AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)aggregateDescription, &aggregate);
     if (status != noErr) {
-        qCWarning(audioCapture) << "Could not create the loopback aggregate device, status" << status;
+        logWarning() << "Could not create the loopback aggregate device, status" << status;
         aggregate = kAudioObjectUnknown;
         close();
         return false;
@@ -252,7 +250,7 @@ bool AudioCapture::Impl::open()
             appendMono(input);
         });
     if (status != noErr) {
-        qCWarning(audioCapture) << "Could not install the capture IO proc, status" << status;
+        logWarning() << "Could not install the capture IO proc, status" << status;
         ioProc = nullptr;
         close();
         return false;
@@ -260,7 +258,7 @@ bool AudioCapture::Impl::open()
 
     status = AudioDeviceStart(aggregate, ioProc);
     if (status != noErr) {
-        qCWarning(audioCapture) << "Could not start the loopback aggregate device, status" << status;
+        logWarning() << "Could not start the loopback aggregate device, status" << status;
         close();
         return false;
     }
@@ -275,7 +273,7 @@ bool AudioCapture::Impl::open()
     AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &kDefaultOutputAddress, queue, deviceListener);
 
     running = true;
-    qCInfo(audioCapture) << "System audio tap started" << sampleRate << "Hz";
+    logInfo() << "System audio tap started" << sampleRate << "Hz";
     return true;
 }
 
@@ -322,7 +320,7 @@ bool AudioCapture::start()
     if (@available(macOS 14.2, *))
         return d->open();
 
-    qCWarning(audioCapture) << "System audio capture needs macOS 14.2 or newer";
+    logWarning() << "System audio capture needs macOS 14.2 or newer";
     return false;
 }
 
@@ -348,7 +346,7 @@ int AudioCapture::read(std::vector<float>& out)
         return 0;
 
     if (d->outputDeviceChanged.exchange(false, std::memory_order_relaxed)) {
-        qCInfo(audioCapture) << "Default output device changed, restarting capture";
+        logInfo() << "Default output device changed, restarting capture";
         stop();
         start();
         return 0;
@@ -357,4 +355,4 @@ int AudioCapture::read(std::vector<float>& out)
     return d->ring.pop(out);
 }
 
-} // namespace ScreenPlayAudio
+} // namespace ScreenPlaySysInfo

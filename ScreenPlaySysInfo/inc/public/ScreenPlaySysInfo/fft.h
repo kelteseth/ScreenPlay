@@ -9,7 +9,7 @@
 // Small dependency-free radix-2 Cooley-Tukey FFT used by the audio
 // visualizer. It works in place on interleaved real/imaginary arrays and is
 // only ever called on power-of-two sizes (the visualizer uses 1024 samples).
-namespace ScreenPlayAudio {
+namespace ScreenPlaySysInfo {
 
 inline constexpr float kPi = 3.14159265358979323846f;
 
@@ -90,4 +90,4 @@ private:
     std::vector<float> m_im;
 };
 
-} // namespace ScreenPlayAudio
+} // namespace ScreenPlaySysInfo

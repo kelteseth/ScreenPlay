@@ -251,6 +251,9 @@ def main():
     elif system() == "Darwin":
         vcpkg_command = "./vcpkg"
         vcpkg_packages_list.append("curl")
+        # ScreenPlaySysInfo needs infoware on every platform. The d3d feature is
+        # Windows-only, so mac/Linux take the plain port.
+        vcpkg_packages_list.append("infoware")
         platform_command = commands_list()
         platform_command.add("chmod +x bootstrap-vcpkg.sh", vcpkg_path)
         platform_command.add("./bootstrap-vcpkg.sh", vcpkg_path, False)
@@ -258,6 +261,7 @@ def main():
         vcpkg_triplet = ["x64-osx", "arm64-osx"]
     elif system() == "Linux":
         vcpkg_command = "./vcpkg"
+        vcpkg_packages_list.append("infoware")
         platform_command = commands_list()
         platform_command.add("chmod +x bootstrap-vcpkg.sh", vcpkg_path)
         platform_command.add("./bootstrap-vcpkg.sh", vcpkg_path, False)

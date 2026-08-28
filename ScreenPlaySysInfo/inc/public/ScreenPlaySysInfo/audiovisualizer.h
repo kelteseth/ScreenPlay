@@ -9,15 +9,18 @@
 #include <memory>
 #include <vector>
 
-namespace ScreenPlayAudio {
-class AudioCapture;
+namespace ScreenPlaySysInfo {
+class SpectrumAnalyzer;
 }
 
 // AudioVisualizer captures the system's audio output and turns it into a
 // normalized spectrum that QML can bind to directly. It follows the same
-// "C++ produces, QML binds" split as the ScreenPlaySysInfo types: all of the
-// capture and FFT work happens here and QML only ever sees the smoothed
-// `bands` list plus a few summary values.
+// "C++ produces, QML binds" split as the ScreenPlaySysInfo types: QML only ever
+// sees the smoothed `bands` list plus a few summary values.
+//
+// Capture, FFT, banding and beat detection all live in the Qt-free
+// ScreenPlaySysInfo::SpectrumAnalyzer, which the Godot extension shares; this
+// class only adds properties, signals and the update timer on top.
 //
 // Typical use from a widget or wallpaper:
 //   AudioVisualizer { id: audio; running: true; bandCount: 48 }
@@ -78,9 +81,9 @@ private slots:
 
 private:
     void resetBands();
-    void computeBands(const std::vector<float>& magnitude, int sampleRate);
+    void publish(bool beatDetected);
 
-    std::unique_ptr<ScreenPlayAudio::AudioCapture> m_capture;
+    std::unique_ptr<ScreenPlaySysInfo::SpectrumAnalyzer> m_analyzer;
     QTimer m_timer;
 
     bool m_running = false;
@@ -90,18 +93,10 @@ private:
     qreal m_smoothing = 0.65;
     int m_updateInterval = 16; // ~60 fps
 
-    static constexpr int kFftSize = 2048;
-    std::vector<float> m_ring; // last kFftSize mono samples
-    std::vector<float> m_magnitude;
-
     QList<qreal> m_bands;
     qreal m_level = 0.0;
     qreal m_peak = 0.0;
     qreal m_bass = 0.0;
     qreal m_mid = 0.0;
     qreal m_treble = 0.0;
-
-    // Simple energy-based beat detection over the bass region.
-    qreal m_bassAvg = 0.0;
-    int m_beatCooldown = 0;
 };

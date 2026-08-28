@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import QtQuick
-import ScreenPlayAudio
+import ScreenPlaySysInfo
 
 // Minimal harness for eyeballing the AudioVisualizer output during development.
 Item {
