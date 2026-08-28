@@ -67,15 +67,13 @@ struct AudioCapture::Impl {
     }
 };
 
-void AudioCapture::Impl::onStateChanged(void* userdata, pw_stream_state /*old*/,
+void AudioCapture::Impl::onStateChanged(void* /*userdata*/, pw_stream_state /*old*/,
     pw_stream_state state, const char* error)
 {
-    auto* self = static_cast<Impl*>(userdata);
     if (state == PW_STREAM_STATE_ERROR)
         logWarning() << "PipeWire stream error:" << (error ? error : "unknown");
     else
         logDebug() << "PipeWire stream state:" << pw_stream_state_as_string(state);
-    Q_UNUSED(self);
 }
 
 void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_pod* param)
