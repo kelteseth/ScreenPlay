@@ -6,6 +6,9 @@ Item {
     id: root
     height: wrapper.childrenRect.height
 
+    // Set by the list so the delegate scales with the widget.
+    property real scaleFactor: 1
+
     property string points
     property string commentCount
     property string pubDate
@@ -46,7 +49,7 @@ Item {
     RowLayout {
         id: wrapper
         width: root.width
-        spacing: 5
+        spacing: Math.round(5 * root.scaleFactor)
         ColumnLayout {
             Layout.fillHeight: true
             Layout.fillWidth: true
@@ -55,7 +58,7 @@ Item {
                 id: titleText
                 text: model.title
                 wrapMode: Text.WordWrap
-                font.pointSize: 14
+                font.pointSize: Math.max(1, Math.round(14 * root.scaleFactor))
                 font.bold: true
                 color: "white"
                 Layout.maximumWidth: wrapper.width * .9
@@ -72,7 +75,7 @@ Item {
                 id: descriptionText
                 text: root.points + " Points • " + root.commentCount + " Comments 🔗 " + "• Published: " + root.pubDateFormatted
                 wrapMode: Text.WordWrap
-                font.pointSize: 10
+                font.pointSize: Math.max(1, Math.round(10 * root.scaleFactor))
                 opacity: .7
                 color: "white"
                 MouseArea {

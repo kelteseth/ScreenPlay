@@ -19,10 +19,6 @@
 #include <QtQuick/QQuickView>
 #include <QtQuick/QQuickWindow>
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
-
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlaySDK/screenplaysdk.h"
 #include <memory>
@@ -52,6 +48,8 @@ public:
     Q_PROPERTY(ScreenPlay::ContentTypes::InstalledType type READ type WRITE setType NOTIFY typeChanged)
     Q_PROPERTY(ScreenPlaySDK* sdk READ sdk WRITE setSdk NOTIFY sdkChanged)
     Q_PROPERTY(bool debugMode READ debugMode WRITE setDebugMode NOTIFY debugModeChanged)
+    Q_PROPERTY(qreal cornerRadius READ cornerRadius CONSTANT)
+    Q_PROPERTY(bool editMode READ editMode NOTIFY editModeChanged)
 
     QString appID() const { return m_appID; }
     QPoint position() const { return m_position; }
@@ -61,6 +59,8 @@ public:
     const QUrl& projectSourceFileAbsolute() const { return m_projectSourceFileAbsolute; }
     ScreenPlaySDK* sdk() const { return m_sdk.get(); }
     bool debugMode() const { return m_debugMode; }
+    qreal cornerRadius() const;
+    bool editMode() const { return m_editMode; }
 
     qint64 mainAppPID() const;
     void setMainAppPID(qint64 mainAppPID);
@@ -79,6 +79,7 @@ signals:
     void debugModeChanged(bool debugMode);
 
     void mainAppPIDChanged(qint64 mainAppPID);
+    void editModeChanged(bool editMode);
 
 public slots:
     void setSize(QSize size);
@@ -102,9 +103,7 @@ public slots:
 
     QPointF cursorPos() { return QCursor::pos(); }
 
-#ifdef Q_OS_WIN
-    void setWindowBlur(quint64 style = 3);
-#endif
+    void setBackdropEnabled(const bool enabled);
 
     void setPosition(QPoint position)
     {
@@ -182,9 +181,7 @@ private:
     QFileSystemWatcher m_fileSystemWatcher;
     QTimer m_liveReloadLimiter;
     QUrl m_projectSourceFileAbsolute;
-#ifdef Q_OS_WIN
-    HWND m_hwnd;
-#endif
     bool m_debugMode = false;
+    bool m_editMode = false;
 };
 }

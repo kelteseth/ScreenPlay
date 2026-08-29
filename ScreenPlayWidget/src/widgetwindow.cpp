@@ -4,10 +4,10 @@
 #include <QDirIterator>
 #include <QGuiApplication>
 #include <QLoggingCategory>
-#include <QSysInfo>
 
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlayCore/util.h"
+#include "widgetintegration.h"
 
 Q_LOGGING_CATEGORY(widgetWindow, "screenplay.widget.window")
 
@@ -40,19 +40,9 @@ WidgetWindow::WidgetWindow(
 {
     setMainAppPID(mainAppPID);
 
-    Qt::WindowFlags flags = m_quickView->flags();
-    if (QSysInfo::productType() == "macos") {
-        // Setting it as a SlashScreen causes the window to hide on focus lost
-        m_quickView->setFlags(flags | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
-    } else if (QSysInfo::productType() == "windows") {
-        // Must be splash screen to not show up in the taskbar
-        m_quickView->setFlags(flags | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::BypassWindowManagerHint | Qt::SplashScreen);
-    }
-
-#ifdef Q_OS_WIN
-    m_hwnd = reinterpret_cast<HWND>(m_quickView->winId());
-    setWindowBlur();
-#endif
+    // Every platform needs a different set of flags to end up as a frameless,
+    // taskbar-less widget. WidgetIntegration picks the right one at build time.
+    m_quickView->setFlags(m_quickView->flags() | WidgetIntegration::windowFlags());
 
     ScreenPlay::Util util;
     if (projectPath == "test") {
@@ -135,6 +125,17 @@ void WidgetWindow::destroyThis()
 
 void WidgetWindow::messageReceived(const QString& key, const QString& value)
 {
+    // Edit mode is ours, not the widget's. Forwarding it would make the scene
+    // try to assign an editMode property on the user's own root item.
+    if (key == "editMode") {
+        const bool enabled = value == "true";
+        if (m_editMode != enabled) {
+            m_editMode = enabled;
+            emit editModeChanged(m_editMode);
+        }
+        return;
+    }
+
     emit qmlSceneValueReceived(key, value);
 }
 
@@ -154,42 +155,23 @@ void WidgetWindow::setWidgetSize(const int with, const int height)
     m_quickView->setHeight(height);
 }
 
-#ifdef Q_OS_WIN
-void WidgetWindow::setWindowBlur(quint64 style)
+/*!
+  \brief Corner radius the QML chrome should draw with. Comes from the platform
+         so the chrome and the native backdrop stay in sync.
+*/
+qreal WidgetWindow::cornerRadius() const
 {
-
-    const HINSTANCE hModule = LoadLibrary(TEXT("user32.dll"));
-    if (hModule) {
-        struct ACCENTPOLICY {
-            int nAccentState;
-            int nFlags;
-            int nColor;
-            int nAnimationId;
-        };
-        struct WINCOMPATTRDATA {
-            int nAttribute;
-            PVOID pData;
-            ULONG ulDataSize;
-        };
-        enum class Accent {
-            DISABLED = 0,
-            GRADIENT = 1,
-            TRANSPARENTGRADIENT = 2,
-            BLURBEHIND = 3,
-            ACRYLIC = 4,
-            INVALID = 5
-        };
-        typedef BOOL(WINAPI * pSetWindowCompositionAttribute)(HWND, WINCOMPATTRDATA*);
-        const pSetWindowCompositionAttribute SetWindowCompositionAttribute = (pSetWindowCompositionAttribute)GetProcAddress(hModule, "SetWindowCompositionAttribute");
-        if (SetWindowCompositionAttribute) {
-            ACCENTPOLICY policy = { static_cast<int>(style), 0, 0, 0 }; // ACCENT_ENABLE_BLURBEHIND=3...
-            WINCOMPATTRDATA data = { 19, &policy, sizeof(ACCENTPOLICY) }; // WCA_ACCENT_POLICY=19
-            SetWindowCompositionAttribute(m_hwnd, &data);
-        }
-        FreeLibrary(hModule);
-    }
+    return WidgetIntegration::cornerRadius();
 }
-#endif
+
+/*!
+  \brief Turn the translucent backdrop behind the widget on or off. Does
+         nothing on platforms without a system backdrop.
+*/
+void WidgetWindow::setBackdropEnabled(const bool enabled)
+{
+    WidgetIntegration::setBackdropEnabled(m_quickView.get(), enabled);
+}
 
 /*!
   \brief Call the qml engine clearComponentCache. This function is used for
@@ -204,6 +186,11 @@ void WidgetWindow::clearComponentCache()
 void WidgetWindow::show()
 {
     m_quickView->show();
+
+    // Must run after the window is mapped: showing it can reset the window
+    // level and hand the native content view back to Qt.
+    WidgetIntegration::applyNativeSetup(m_quickView.get());
+    setBackdropEnabled(true);
 }
 
 void WidgetWindow::sendCloseMessage()

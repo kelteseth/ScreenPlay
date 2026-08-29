@@ -8,8 +8,15 @@ import ScreenPlaySysInfo
 // (vsync-driven, so it stays smooth without a Timer).
 Item {
     id: root
-    implicitWidth: 800
-    implicitHeight: 800
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 800
+    readonly property real designHeight: 800
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     AudioVisualizer {
         id: audio
@@ -81,6 +88,6 @@ Item {
         anchors.centerIn: parent
         text: "Waiting for system audio…"
         color: "#88ffffff"
-        font.pixelSize: 20
+        font.pixelSize: Math.max(1, Math.round(20 * root.scaleFactor))
     }
 }

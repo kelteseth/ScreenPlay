@@ -275,3 +275,22 @@ Period: 2026-01-01 – present
 
 #### Fixed
 - **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
+
+---
+
+## Widget window decoration, edit mode and resizable widgets
+
+#### New
+- **Edit mode for widgets.** "Move widgets" in the tray menu puts every running widget into an edit mode; only then does a widget show a drag bar with a close button and a resize grip in its corner. Outside edit mode a widget is pure content — nothing is drawn over it and nothing swallows its clicks. Previously an invisible 20 px strip across the top of every widget was always live, so the top of an interactive widget could never be clicked, and there was no hint the strip existed. Widgets started while edit mode is on come up with their chrome already visible. The chrome is overlaid rather than added to the window, so toggling edit mode never moves or resizes a widget.
+- **Widgets can be resized.** Dragging the corner grip in edit mode resizes the widget; the minimum size is clamped so a widget can never be shrunk into something that cannot be grabbed again. The size is not persisted and resets when ScreenPlay restarts.
+- **Bundled widgets scale with their window.** Every example widget now derives a `scaleFactor` from its current size against the size it was designed for, and multiplies its fonts, margins, spacings, radii and drawn geometry by it — so making a widget bigger makes its content bigger instead of adding empty space. `widget_analog_clock` scales its clock face as a whole, since it is built from fixed-size images at absolute positions.
+
+#### Fixed
+- **Widgets on macOS sat at the normal window level.** Only `FramelessWindowHint` was set, so a widget dropped behind whatever you focused, appeared in Mission Control and Cmd-Tab, and did not follow you across Spaces. Widgets now use a floating window level with the same collection behaviour the wallpaper already used, and stay visible when another app takes focus.
+- **Widgets had no window setup at all on Linux** — the platform branch only covered Windows and macOS, so a widget was a normal decorated window with a title bar underneath its own chrome. It is now a frameless utility window that stays out of the taskbar and window switcher.
+- `widget_year_countdown` never declared an `implicitHeight`, so it was laid out at the 100 px fallback height instead of its intended size.
+- `widget_analog_clock` anchored the clock's centre cap to an id that does not exist, logging a `ReferenceError` on every load and leaving the cap unpositioned.
+
+#### Changed
+- **The widget backdrop no longer uses the undocumented Windows accent-policy blur where a supported API exists.** On Windows 11 22H2 and newer the widget uses the DWM system backdrop with rounded corners; the old `SetWindowCompositionAttribute` blur — which smears while a window is dragged — remains only as the Windows 10 fallback. `Qt::BypassWindowManagerHint` was dropped, as it disables DWM composition effects and per-monitor DPI handling. macOS gains an equivalent backdrop through an `NSVisualEffectView` in a child window, rounded to match.
+- **Widget window setup is now one implementation per OS**, selected at build time (`widgetintegration_{win,mac,linux}.cpp`), mirroring the split `ScreenPlayWallpaper` already uses. `widgetwindow.cpp` no longer branches on the platform at all — the `QSysInfo::productType()` string comparisons and the inline `#ifdef Q_OS_WIN` blur code are gone.

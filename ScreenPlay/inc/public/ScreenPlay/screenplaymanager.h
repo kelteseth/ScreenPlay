@@ -32,6 +32,7 @@ class ScreenPlayManager : public QObject {
     Q_PROPERTY(int timelineSectionCount READ timelineSectionCount NOTIFY timelineSectionCountChanged FINAL)
     Q_PROPERTY(QJsonArray runningWallpapers READ runningWallpapers NOTIFY runningWallpapersChanged FINAL)
     Q_PROPERTY(bool isMuted READ isMuted WRITE setIsMuted NOTIFY isMutedChanged FINAL)
+    Q_PROPERTY(bool widgetsEditMode READ widgetsEditMode WRITE setWidgetsEditMode NOTIFY widgetsEditModeChanged FINAL)
     Q_PROPERTY(bool isPaused READ isPaused WRITE setIsPaused NOTIFY isPausedChanged FINAL)
     Q_PROPERTY(ScreenPlay::ProjectSettingsListModel* projectSettingsListModel READ projectSettingsListModel WRITE setProjectSettingsListModel NOTIFY projectSettingsListModelChanged FINAL)
 
@@ -107,6 +108,7 @@ public:
     int selectedTimelineIndex() const { return m_selectedTimelineIndex; }
     int activeTimelineIndex() const { return m_activeTimelineIndex; }
     bool isMuted() const { return m_isMuted; }
+    bool widgetsEditMode() const { return m_widgetsEditMode; }
     bool isPaused() const { return m_isPaused; }
     int timelineSectionCount() const { return m_screenPlayTimelineManager.timelineSectionCount(); }
 
@@ -116,6 +118,7 @@ public:
 public slots:
     void setSelectedTimelineIndex(int selectedTimelineIndex);
     void setIsMuted(bool isMuted);
+    void setWidgetsEditMode(bool widgetsEditMode);
     void setIsPaused(bool isPaused);
 
 signals:
@@ -126,6 +129,7 @@ signals:
     void timelineSectionCountChanged(int count);
     void runningWallpapersChanged();
     void isMutedChanged(bool isMuted);
+    void widgetsEditModeChanged(bool widgetsEditMode);
     void isPausedChanged(bool isPaused);
     void monitorConfigurationChanged();
     void requestRaise();
@@ -212,6 +216,7 @@ private:
     int m_selectedTimelineIndex { 0 };
     int m_activeTimelineIndex { -1 };
     bool m_isMuted { false };
+    bool m_widgetsEditMode { false };
     bool m_isPaused { false };
 };
 }

@@ -8,8 +8,15 @@ import QtQml.XmlListModel
 
 Item {
     id: root
-    implicitWidth: 480
-    implicitHeight: 480
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 480
+    readonly property real designHeight: 480
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     XmlListModel {
         id: feedModel
@@ -64,12 +71,13 @@ Item {
     ListView {
         id: list
         anchors.fill: parent
-        anchors.margins: 10
-        anchors.topMargin: 20
-        spacing: 10
+        anchors.margins: Math.round(10 * root.scaleFactor)
+        anchors.topMargin: Math.round(20 * root.scaleFactor)
+        spacing: Math.round(10 * root.scaleFactor)
         model: feedModel
         delegate: PostDelegate {
             width: root.width
+            scaleFactor: root.scaleFactor
         }
     }
 }

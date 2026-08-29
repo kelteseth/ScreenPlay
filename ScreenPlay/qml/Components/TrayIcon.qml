@@ -126,6 +126,16 @@ SystemTrayIcon {
         }
 
         MenuItem {
+            id: miWidgetsEditMode
+
+            text: App.screenPlayManager.widgetsEditMode ? qsTr("Finish moving widgets") : qsTr("Move widgets")
+            icon.source: App.screenPlayManager.widgetsEditMode ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_done.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
+            onTriggered: {
+                App.screenPlayManager.widgetsEditMode = !App.screenPlayManager.widgetsEditMode
+            }
+        }
+
+        MenuItem {
             text: qsTr("Quit ScreenPlay")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_cancel_presentation.svg"
             onTriggered: App.exit()

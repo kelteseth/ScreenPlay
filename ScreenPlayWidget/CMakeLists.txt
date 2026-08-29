@@ -9,6 +9,15 @@ set(SOURCES src/widgetwindow.cpp)
 
 set(HEADER src/widgetwindow.h)
 
+# The window decoration needs a different native API per platform, so exactly one implementation of src/widgetintegration.h is compiled in.
+if(WIN32)
+    set(INTEGRATION_SOURCES src/widgetintegration_win.cpp)
+elseif(APPLE)
+    set(INTEGRATION_SOURCES src/widgetintegration_mac.cpp src/widgetintegration_mac.mm)
+elseif(UNIX)
+    set(INTEGRATION_SOURCES src/widgetintegration_linux.cpp)
+endif()
+
 set(QML qml/Test.qml ScreenPlayWidgetMain.qml)
 
 set(RESOURCES
@@ -41,6 +50,21 @@ endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
+qt_add_library(ScreenPlayWidgetIntegration STATIC)
+target_sources(
+    ScreenPlayWidgetIntegration
+    PRIVATE ${INTEGRATION_SOURCES}
+    PUBLIC src/widgetintegration.h)
+target_compile_features(ScreenPlayWidgetIntegration PRIVATE cxx_std_23)
+target_include_directories(ScreenPlayWidgetIntegration PUBLIC src)
+target_link_libraries(ScreenPlayWidgetIntegration PUBLIC Qt6::Gui)
+
+if(WIN32)
+    target_link_libraries(ScreenPlayWidgetIntegration PRIVATE dwmapi)
+elseif(APPLE)
+    target_link_libraries(ScreenPlayWidgetIntegration PRIVATE "-framework Cocoa")
+endif()
+
 qt_add_library(ScreenPlayWidgetLib STATIC)
 
 # qml_typeregistration
@@ -48,7 +72,8 @@ target_include_directories(ScreenPlayWidgetLib PUBLIC src)
 
 target_link_libraries(
     ScreenPlayWidgetLib
-    PUBLIC ScreenPlaySDKLib
+    PUBLIC ScreenPlayWidgetIntegration
+           ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
            ScreenPlayWeatherLibplugin
            ScreenPlaySysInfoLibplugin
