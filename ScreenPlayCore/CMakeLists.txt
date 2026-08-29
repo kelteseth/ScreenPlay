@@ -118,6 +118,7 @@ set(RESOURCES
     assets/icons/brand_bluesky.svg
     assets/icons/brand_github.svg
     assets/icons/brand_gitlab.svg
+    assets/icons/brand_qt.svg
     assets/icons/brand_reddit.svg
     assets/icons/brand_twitch.svg
     assets/icons/description.svg
@@ -125,6 +126,7 @@ set(RESOURCES
     assets/icons/folder.svg
     assets/icons/font-awsome/close.svg
     assets/icons/font-awsome/frown-o.svg
+    assets/icons/font-awsome/html5-brands.svg
     assets/icons/font-awsome/lock-solid.svg
     assets/icons/font-awsome/patreon-brands.svg
     assets/icons/font-awsome/rotate-right-solid.svg

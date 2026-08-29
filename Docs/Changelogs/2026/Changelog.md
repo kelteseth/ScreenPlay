@@ -275,3 +275,6 @@ Period: 2026-01-01 – present
 
 #### Fixed
 - **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
+
+#### Changed
+- **Installed tab wallpaper filter split by type.** The single "Scenes" category is gone; QML, HTML (and website) and Godot wallpapers each get their own `SearchType`, tab and icon (Qt, HTML5, Godot), with Videos on its own tab. A divider separates wallpaper types from widget types, and each tab shows a hover tooltip and opens its documentation page on double-click.

@@ -20,16 +20,19 @@ public:
     enum class SearchType {
         All,
         Text,
-        Scene, // QML, HTML, Godot, Gif, Website wallpaper
         Wallpaper,
         Widget,
+        Godot,
+        QML, // QML wallpaper
+        HTML, // HTML + Website wallpaper
     };
     Q_ENUM(SearchType)
     /*!
         \brief When changing the enum, one also needs to change:
-             GlobalVariables::getAvailableWallpaper
-             GlobalVariables::getAvailableWidgets
-             ScreenPlayWallpaper: BaseWindow::parseWallpaperType()
+             Util::getAvailableWallpaper / getAvailableWidgets
+             Util::getInstalledTypeFromString (project.json "type" parsing)
+             Util::searchTypeFromInstalledType and the is*() helpers
+             ContentTypes::toString
     */
     enum class InstalledType {
         Unknown,

@@ -430,10 +430,12 @@ ScreenPlay::ContentTypes::SearchType Util::getSearchTypeFromInstalledType(const 
     using namespace ScreenPlay;
     switch (type) {
     case ContentTypes::InstalledType::GodotWallpaper:
-    case ContentTypes::InstalledType::HTMLWallpaper:
+        return ContentTypes::SearchType::Godot;
     case ContentTypes::InstalledType::QMLWallpaper:
+        return ContentTypes::SearchType::QML;
+    case ContentTypes::InstalledType::HTMLWallpaper:
     case ContentTypes::InstalledType::WebsiteWallpaper:
-        return ContentTypes::SearchType::Scene;
+        return ContentTypes::SearchType::HTML;
     case ContentTypes::InstalledType::VideoWallpaper:
     case ContentTypes::InstalledType::GifWallpaper:
         return ContentTypes::SearchType::Wallpaper;

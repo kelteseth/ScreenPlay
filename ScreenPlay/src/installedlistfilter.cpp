@@ -46,9 +46,11 @@ void InstalledListFilter::sortByName(const QString& name)
     \brief Sort by:
         All,
         Text,
-        Scene, //QML, HTML, Godot, Gif, Website wallpaper
         Wallpaper,
         Widget,
+        Godot,
+        QML,
+        HTML,
 */
 void InstalledListFilter::sortBySearchType(const ScreenPlay::ContentTypes::SearchType searchType)
 {

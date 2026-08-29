@@ -55,8 +55,10 @@ Item {
                 bottom: parent.bottom
             }
 
+            // Left group = wallpaper types.
             CustomTabButton {
                 text: qsTr("All")
+                ToolTip.text: qsTr("Show every installed item")
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_installed.svg"
                 onClicked: {
                     root.installedDrawer.close()
@@ -65,16 +67,9 @@ Item {
             }
 
             CustomTabButton {
-                text: qsTr("Scenes")
-                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_code.svg"
-                onClicked: {
-                    root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.Scene)
-                }
-            }
-
-            CustomTabButton {
                 text: qsTr("Videos")
+                ToolTip.text: qsTr("Video and GIF wallpapers")
+                docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_movie.svg"
                 onClicked: {
                     root.installedDrawer.close()
@@ -83,7 +78,60 @@ Item {
             }
 
             CustomTabButton {
+                text: qsTr("QML")
+                ToolTip.text: qsTr("QML (Qt Quick) wallpapers — code-based, animated scenes")
+                docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
+                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_qt.svg"
+                onClicked: {
+                    root.installedDrawer.close()
+                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.QML)
+                }
+            }
+
+            CustomTabButton {
+                text: qsTr("HTML")
+                ToolTip.text: qsTr("HTML and website wallpapers — web pages as your background")
+                docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
+                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/html5-brands.svg"
+                onClicked: {
+                    root.installedDrawer.close()
+                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.HTML)
+                }
+            }
+
+            CustomTabButton {
+                text: qsTr("Godot")
+                ToolTip.text: qsTr("Godot 3D engine wallpapers")
+                docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
+                icon.source: "qrc:/qt/qml/ScreenPlay/assets/icons/brand_godot.svg"
+                onClicked: {
+                    root.installedDrawer.close()
+                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.Godot)
+                }
+            }
+
+            // Visual divider: wallpaper types on the left, widget types on the
+            // right. A disabled, non-selectable tab acts as the gap.
+            TabButton {
+                enabled: false
+                width: 40
+                height: parent.height
+                background: Item {
+                    Rectangle {
+                        width: 1
+                        height: parent.height * 0.5
+                        anchors.centerIn: parent
+                        color: Material.dividerColor
+                    }
+                }
+                contentItem: Item {}
+            }
+
+            // Right group = widget types.
+            CustomTabButton {
                 text: qsTr("Widgets")
+                ToolTip.text: qsTr("Widgets — small standalone elements placed anywhere on the desktop")
+                docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/widgets/"
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_widgets.svg"
                 onClicked: {
                     root.installedDrawer.close()
@@ -154,12 +202,38 @@ Item {
     }
 
     component CustomTabButton: TabButton {
+        id: tabButton
         icon.height: 16
         icon.width: 16
         height: parent.height
         width: implicitWidth
         background: Item {}
         font.capitalization: Font.MixedCase
+        hoverEnabled: true
+        // All tabs share one tooltip instance, so binding ToolTip.visible
+        // straight to `hovered` ignores ToolTip.delay: sweeping between adjacent
+        // tabs keeps the shared tooltip visible and it just repositions. Gate it
+        // behind our own timer so it only appears after resting on a tab.
+        property bool showToolTip: false
+        onHoveredChanged: {
+            if (hovered) {
+                toolTipDelay.restart()
+            } else {
+                toolTipDelay.stop()
+                showToolTip = false
+            }
+        }
+        Timer {
+            id: toolTipDelay
+            interval: 1500
+            onTriggered: tabButton.showToolTip = true
+        }
+        ToolTip.visible: showToolTip && ToolTip.text.length > 0
+        // Double-click opens the relevant docs page in the browser.
+        property url docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/"
+        TapHandler {
+            onDoubleTapped: Qt.openUrlExternally(tabButton.docsUrl)
+        }
     }
 
     states: [
