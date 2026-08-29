@@ -2,8 +2,11 @@
 
 #include "ScreenPlaySysInfo/systemmetrics.h"
 
-#include <qt_windows.h>
-#include <sysinfoapi.h>
+// Qt-free native lib: use <windows.h> directly, not Qt's <qt_windows.h>. The
+// target already defines WIN32_LEAN_AND_MEAN and NOMINMAX (what qt_windows.h
+// sets), and this lib has no Qt include path. <windows.h> pulls in sysinfoapi.h
+// for GlobalMemoryStatusEx.
+#include <windows.h>
 
 namespace ScreenPlaySysInfo {
 
