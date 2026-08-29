@@ -8,8 +8,15 @@ import ScreenPlaySysInfo
 // formats the numbers and keeps a short rolling history for the sparklines.
 Item {
     id: root
-    implicitWidth: 460
-    implicitHeight: 260
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 460
+    readonly property real designHeight: 260
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     property color downColor: "#2ee6a6"
     property color upColor: "#ff8a5c"
@@ -36,28 +43,28 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#0d1117"
-        radius: 12
+        radius: Math.round(12 * root.scaleFactor)
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 22
-        spacing: 16
+        anchors.margins: Math.round(22 * root.scaleFactor)
+        spacing: Math.round(16 * root.scaleFactor)
 
         RowLayout {
             Layout.fillWidth: true
             Text {
                 text: net.name !== "" ? net.name : "Network"
                 color: "white"
-                font.pixelSize: 16
+                font.pixelSize: Math.max(1, Math.round(16 * root.scaleFactor))
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Rectangle {
-                width: 10
-                height: 10
-                radius: 5
+                width: Math.round(10 * root.scaleFactor)
+                height: width
+                radius: width / 2
                 color: net.isActive ? root.downColor : "#555b66"
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -66,9 +73,9 @@ Item {
         Row {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 16
+            spacing: Math.round(16 * root.scaleFactor)
             SpeedStat {
-                width: (parent.width - 16) / 2
+                width: (parent.width - Math.round(16 * root.scaleFactor)) / 2
                 height: parent.height
                 label: "↓ Download"
                 value: root.humanRate(net.downloadSpeed)
@@ -76,7 +83,7 @@ Item {
                 graph: downGraph
             }
             SpeedStat {
-                width: (parent.width - 16) / 2
+                width: (parent.width - Math.round(16 * root.scaleFactor)) / 2
                 height: parent.height
                 label: "↑ Upload"
                 value: root.humanRate(net.uploadSpeed)
@@ -121,22 +128,22 @@ Item {
 
         Column {
             anchors.fill: parent
-            spacing: 6
+            spacing: Math.round(6 * root.scaleFactor)
             Text {
                 text: stat.label
                 color: stat.accent
-                font.pixelSize: 13
+                font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
             }
             Text {
                 text: stat.value
                 color: "white"
-                font.pixelSize: 26
+                font.pixelSize: Math.max(1, Math.round(26 * root.scaleFactor))
                 font.weight: Font.Light
             }
             Canvas {
                 id: spark
                 width: stat.width
-                height: stat.height - 70
+                height: Math.max(0, stat.height - Math.round(70 * root.scaleFactor))
                 Connections {
                     target: stat.graph
                     function onSamplesChanged() {

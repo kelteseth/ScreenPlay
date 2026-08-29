@@ -5,8 +5,15 @@ import QtQuick.Window
 
 Item {
     id: root
-    implicitWidth: 250
-    implicitHeight: 150
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 250
+    readonly property real designHeight: 150
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     function timeChanged() {
         var date = new Date
@@ -46,11 +53,11 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 20
+        anchors.margins: Math.round(20 * root.scaleFactor)
         Text {
             id: txtClock
             Layout.alignment: Qt.AlignHCenter
-            font.pointSize: 40
+            font.pointSize: Math.max(1, Math.round(40 * root.scaleFactor))
             color: "white"
             font.weight: Font.Light
             font.family: "monospace"
@@ -59,7 +66,7 @@ Item {
         Text {
             id: txtDate
             Layout.alignment: Qt.AlignHCenter
-            font.pointSize: 12
+            font.pointSize: Math.max(1, Math.round(12 * root.scaleFactor))
             color: Material.color(Material.LightBlue)
             font.weight: Font.Light
             font.family: "monospace"

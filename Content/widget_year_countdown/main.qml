@@ -5,7 +5,16 @@ import QtQuick.Controls.Material
 
 Item {
     id: root
-    implicitWidth: 240
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 240
+    readonly property real designHeight: 200
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
+
     property int totalMinutes: 60
     property int remainingMinutes: Math.max(0, 60 - new Date().getMinutes())
     property int totalHours: 24
@@ -14,19 +23,20 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 10
+        anchors.margins: Math.round(10 * root.scaleFactor)
         ColumnLayout {
             Layout.fillWidth: true
             Label {
                 id: countdownTextMinutes
                 text: remainingMinutes + qsTr(" minutes left this hour")
+                font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
                 Layout.fillWidth: true
             }
 
             ProgressBar {
                 id: countdownProgressMinutes
                 Layout.fillWidth: true
-                height: 10
+                height: Math.round(10 * root.scaleFactor)
                 value: totalMinutes - remainingMinutes
                 to: totalMinutes
                 Timer {
@@ -45,13 +55,14 @@ Item {
             Label {
                 id: countdownTextHours
                 text: remainingHours + qsTr(" hours left today")
+                font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
                 Layout.fillWidth: true
             }
 
             ProgressBar {
                 id: countdownProgressHours
                 Layout.fillWidth: true
-                height: 10
+                height: Math.round(10 * root.scaleFactor)
                 value: totalHours - remainingHours
                 to: totalHours
                 Timer {
@@ -70,13 +81,14 @@ Item {
             Label {
                 id: countdownTextDays
                 text: remainingDays + qsTr(" days left this year")
+                font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
                 Layout.fillWidth: true
             }
 
             ProgressBar {
                 id: countdownProgressDays
                 Layout.fillWidth: true
-                height: 10
+                height: Math.round(10 * root.scaleFactor)
                 value: 365 - remainingDays
                 to: 365
 

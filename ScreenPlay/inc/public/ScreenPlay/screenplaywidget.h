@@ -28,6 +28,8 @@ public:
     QPoint position() const { return m_widgetData.position(); }
     QJsonObject getActiveSettingsJson();
 
+    bool setEditMode(const bool editMode);
+
 signals:
     void positionChanged(QPoint position);
     void requestSave();
@@ -40,7 +42,11 @@ protected:
     void onPingAliveTimeout() override;
 
 private:
+    bool sendEditMode();
+
+private:
     WidgetData m_widgetData;
     std::shared_ptr<Settings> m_settings;
+    bool m_editMode { false };
 };
 }

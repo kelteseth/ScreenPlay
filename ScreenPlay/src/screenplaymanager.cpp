@@ -303,6 +303,8 @@ bool ScreenPlayManager::startWidget(
     }
     setActiveWidgetsCounter(activeWidgetsCounter() + 1);
     m_screenPlayWidgets.append(widget);
+    // Remembered now, sent once the widget's SDK connection is established.
+    widget->setEditMode(m_widgetsEditMode);
     return true;
 }
 
@@ -934,6 +936,25 @@ void ScreenPlayManager::setIsMuted(bool isMuted)
     m_isMuted = isMuted;
     setAllWallpaperValue("muted", isMuted ? "true" : "false");
     emit isMutedChanged(m_isMuted);
+}
+
+/*!
+    \brief Put every running widget into edit mode, which is the only state in
+           which a widget shows its drag bar. Widgets started later pick the
+           mode up when they connect.
+*/
+void ScreenPlayManager::setWidgetsEditMode(bool widgetsEditMode)
+{
+    if (m_widgetsEditMode == widgetsEditMode)
+        return;
+
+    m_widgetsEditMode = widgetsEditMode;
+
+    for (const auto& widget : m_screenPlayWidgets) {
+        widget->setEditMode(m_widgetsEditMode);
+    }
+
+    emit widgetsEditModeChanged(m_widgetsEditMode);
 }
 
 void ScreenPlayManager::setIsPaused(bool isPaused)

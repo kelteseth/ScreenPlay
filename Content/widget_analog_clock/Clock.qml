@@ -42,10 +42,14 @@ Item {
         onTriggered: clock.timeChanged()
     }
 
+    // The clock face is built from fixed-size PNGs at absolute positions, so
+    // it is scaled as a whole rather than re-laid out.
     Item {
         anchors.centerIn: parent
         width: 200
         height: 240
+        scale: Math.min(clock.width / 200, clock.height / 240)
+        transformOrigin: Item.Center
 
         Rectangle {
             width: 200
@@ -112,7 +116,7 @@ Item {
         }
 
         Image {
-            anchors.centerIn: background
+            anchors.centerIn: parent
             source: "center.png"
         }
 

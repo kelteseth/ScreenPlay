@@ -7,11 +7,18 @@ import QtQml.XmlListModel
 
 Item {
     id: root
-    implicitWidth: 480
-    implicitHeight: 480
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 480
+    readonly property real designHeight: 480
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 10
+        anchors.margins: Math.round(10 * root.scaleFactor)
 
         RowLayout {
             Layout.fillWidth: true
@@ -19,7 +26,7 @@ Item {
                 id: combo
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                Layout.preferredHeight: 50
+                Layout.preferredHeight: Math.round(50 * root.scaleFactor)
                 valueRole: "rssurl"
                 textRole: "text"
                 Material.foreground: "white"
@@ -56,11 +63,12 @@ Item {
             id: list
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
+            spacing: Math.round(10 * root.scaleFactor)
             clip: true
             model: rssModel
             delegate: PostDelegate {
                 width: root.width
+                scaleFactor: root.scaleFactor
                 description: model.description
                 pubDate: model.pubDate
             }

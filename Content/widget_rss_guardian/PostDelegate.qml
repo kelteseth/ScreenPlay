@@ -5,8 +5,11 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    implicitHeight: 80
-    implicitWidth: 300
+    // Set by the list so the delegate scales with the widget.
+    property real scaleFactor: 1
+
+    implicitHeight: Math.round(80 * scaleFactor)
+    implicitWidth: Math.round(300 * scaleFactor)
 
     property string published
     property string rights
@@ -38,10 +41,10 @@ Item {
         Text {
             Layout.fillHeight: true
             Layout.fillWidth: true
-            font.pointSize: 12
+            font.pointSize: Math.max(1, Math.round(12 * root.scaleFactor))
             wrapMode: Text.Wrap
             text: model.title
-            height: 20
+            height: Math.round(20 * root.scaleFactor)
             color: "white"
         }
     }

@@ -7,8 +7,15 @@ import ScreenPlaySysInfo
 // left. On desktops without a battery the widget shows a friendly note.
 Item {
     id: root
-    implicitWidth: 260
-    implicitHeight: 260
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 260
+    readonly property real designHeight: 260
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     Battery {
         id: bat
@@ -37,7 +44,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#101418"
-        radius: 16
+        radius: Math.round(16 * root.scaleFactor)
     }
 
     Item {
@@ -46,20 +53,20 @@ Item {
 
         Shape {
             anchors.centerIn: parent
-            width: 180
-            height: 180
+            width: 180 * root.scaleFactor
+            height: 180 * root.scaleFactor
 
             // Track
             ShapePath {
                 strokeColor: "#242b33"
-                strokeWidth: 14
+                strokeWidth: 14 * root.scaleFactor
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc {
-                    centerX: 90
-                    centerY: 90
-                    radiusX: 78
-                    radiusY: 78
+                    centerX: 90 * root.scaleFactor
+                    centerY: 90 * root.scaleFactor
+                    radiusX: 78 * root.scaleFactor
+                    radiusY: 78 * root.scaleFactor
                     startAngle: 135
                     sweepAngle: 270
                 }
@@ -67,14 +74,14 @@ Item {
             // Charge arc
             ShapePath {
                 strokeColor: root.ringColor(bat.percent)
-                strokeWidth: 14
+                strokeWidth: 14 * root.scaleFactor
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc {
-                    centerX: 90
-                    centerY: 90
-                    radiusX: 78
-                    radiusY: 78
+                    centerX: 90 * root.scaleFactor
+                    centerY: 90 * root.scaleFactor
+                    radiusX: 78 * root.scaleFactor
+                    radiusY: 78 * root.scaleFactor
                     startAngle: 135
                     sweepAngle: 270 * Math.max(0, bat.percent) / 100
                     Behavior on sweepAngle {
@@ -89,19 +96,19 @@ Item {
 
         Column {
             anchors.centerIn: parent
-            spacing: 2
+            spacing: 2 * root.scaleFactor
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: bat.percent < 0 ? "?" : bat.percent + "%"
                 color: "white"
-                font.pixelSize: 44
+                font.pixelSize: Math.max(1, Math.round(44 * root.scaleFactor))
                 font.weight: Font.Light
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: (bat.charging ? "⚡ " : "") + root.timeText()
                 color: root.ringColor(bat.percent)
-                font.pixelSize: 14
+                font.pixelSize: Math.max(1, Math.round(14 * root.scaleFactor))
             }
         }
     }
@@ -111,6 +118,6 @@ Item {
         anchors.centerIn: parent
         text: "No battery detected"
         color: "#88ffffff"
-        font.pixelSize: 16
+        font.pixelSize: Math.max(1, Math.round(16 * root.scaleFactor))
     }
 }

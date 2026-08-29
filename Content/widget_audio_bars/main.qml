@@ -8,8 +8,15 @@ import ScreenPlaySysInfo
 // bit of polish and a beat pulse tints the whole widget.
 Item {
     id: root
-    implicitWidth: 900
-    implicitHeight: 320
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 900
+    readonly property real designHeight: 320
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     property color baseColor: "#00e5ff"
     property color peakColor: "#ff3d81"
@@ -47,8 +54,8 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 24
-        spacing: 3
+        anchors.margins: Math.round(24 * root.scaleFactor)
+        spacing: Math.max(1, Math.round(3 * root.scaleFactor))
 
         Repeater {
             // Band count is stable, so delegates persist and each bar animates
@@ -117,6 +124,6 @@ Item {
         anchors.centerIn: parent
         text: "Waiting for system audio…"
         color: "#88ffffff"
-        font.pixelSize: 20
+        font.pixelSize: Math.max(1, Math.round(20 * root.scaleFactor))
     }
 }

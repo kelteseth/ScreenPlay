@@ -7,23 +7,30 @@ import QtQuick.Controls.Material // This includes tells qml to use Material styl
 
 Item {
     id: root
-    implicitWidth: 350
-    implicitHeight: 180
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 350
+    readonly property real designHeight: 180
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 20
+        anchors.margins: Math.round(20 * root.scaleFactor)
         RowLayout {
-            spacing: 20
+            spacing: Math.round(20 * root.scaleFactor)
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignHCenter
 
             Rectangle {
-                implicitWidth: 100
-                implicitHeight: 100
+                implicitWidth: Math.round(100 * root.scaleFactor)
+                implicitHeight: Math.round(100 * root.scaleFactor)
                 Layout.alignment: Qt.AlignHCenter
-                radius: 10
+                radius: Math.round(10 * root.scaleFactor)
                 color: Material.color(Material.Orange)
                 // Bind the value of the slider
                 // to the opacity of the rectangle
@@ -38,6 +45,7 @@ Item {
 
             Label {
                 text: "Slider value: " + Math.floor(sizeSlider.value * 100) + "%"
+                font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
                 Layout.alignment: Qt.AlignHCenter
             }
         }

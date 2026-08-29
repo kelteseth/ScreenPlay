@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QJsonDocument>
 #include <QLoggingCategory>
 
 Q_LOGGING_CATEGORY(screenPlayWidget, "screenplay.screenplaywidget")
@@ -86,6 +87,31 @@ QCoro::Task<Result> ScreenPlayWidget::close()
     co_return Result { true, {}, "Widget closed successfully" };
 }
 
+/*!
+    \brief Tell the widget process to show or hide its drag chrome. The value is
+           remembered so a widget that is not connected yet still receives it
+           once its SDK connection is up.
+*/
+bool ScreenPlayWidget::setEditMode(const bool editMode)
+{
+    m_editMode = editMode;
+    return sendEditMode();
+}
+
+/*!
+    \brief The widget SDK forwards unknown JSON as generic key-value messages,
+           so edit mode needs no dedicated command.
+*/
+bool ScreenPlayWidget::sendEditMode()
+{
+    if (!m_connection)
+        return false;
+
+    QJsonObject obj;
+    obj.insert("editMode", m_editMode);
+    return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
 void ScreenPlayWidget::setupSDKConnection()
 {
     ScreenPlayExternalProcess::setupSDKConnection();
@@ -95,6 +121,11 @@ void ScreenPlayWidget::setupSDKConnection()
     }
 
     qInfo() << "[3/3] SDKConnected (Widget) saved!";
+
+    // A widget started while edit mode is already on must come up with its
+    // drag bar visible.
+    if (m_editMode)
+        sendEditMode();
 
     QObject::connect(m_connection.get(), &SDKConnection::jsonMessageReceived, this, [this](const QJsonObject obj) {
         if (obj.value("messageType") == "positionUpdate") {

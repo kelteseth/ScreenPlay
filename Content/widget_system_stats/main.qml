@@ -7,15 +7,22 @@ import ScreenPlaySysInfo
 
 Item {
     id: root
-    implicitWidth: 1200
-    implicitHeight: 600
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 1200
+    readonly property real designHeight: 600
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     Material.theme: Material.Dark
     Material.accent: Material.DeepOrange
 
     property color accentColor: Material.secondaryTextColor
     property string fontFamily: "Arial"
-    property int fontPointSize: 14
+    property int fontPointSize: Math.max(1, Math.round(14 * root.scaleFactor))
 
     SysInfo {
         id: sysInfo
@@ -35,14 +42,14 @@ Item {
 
     RowLayout {
         id: wrapper
-        spacing: 40
+        spacing: Math.round(40 * root.scaleFactor)
         anchors.centerIn: parent
         ColumnLayout {
             id: wrapperLeft
-            Layout.preferredWidth: 500
+            Layout.preferredWidth: Math.round(500 * root.scaleFactor)
 
             ColumnLayout {
-                spacing: 10
+                spacing: Math.round(10 * root.scaleFactor)
                 Item {
                     Layout.fillWidth: true
                 }
@@ -50,7 +57,7 @@ Item {
                     text: "Private Addresses"
                     color: root.accentColor
                     font {
-                        pointSize: 24
+                        pointSize: Math.max(1, Math.round(24 * root.scaleFactor))
                         family: root.fontFamily
                     }
                 }
@@ -58,7 +65,7 @@ Item {
                     text: root.stringListToString(ipAddress.privateIpV4AddressList)
                     color: root.accentColor
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: "Fira Code"
                     }
                 }
@@ -66,7 +73,7 @@ Item {
                     text: root.stringListToString(ipAddress.privateIpV6AddressList)
                     color: root.accentColor
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: "Fira Code"
                     }
                 }
@@ -76,7 +83,7 @@ Item {
 
                 Rectangle {
                     color: root.accentColor
-                    Layout.preferredHeight: 3
+                    Layout.preferredHeight: Math.max(1, Math.round(3 * root.scaleFactor))
                     Layout.fillWidth: true
                 }
                 Item {
@@ -86,7 +93,7 @@ Item {
                     text: "Public Addresses"
                     color: root.accentColor
                     font {
-                        pointSize: 24
+                        pointSize: Math.max(1, Math.round(24 * root.scaleFactor))
                         family: root.fontFamily
                     }
                 }
@@ -95,7 +102,7 @@ Item {
                     text: ipAddress.publicIpV4Address
                     color: root.accentColor
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: root.fontFamily
                     }
                 }
@@ -103,7 +110,7 @@ Item {
                     text: ipAddress.publicIpV6Address
                     color: root.accentColor
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: root.fontFamily
                     }
                 }
@@ -111,19 +118,19 @@ Item {
         }
         Rectangle {
             color: root.accentColor
-            Layout.preferredHeight: 600
-            width: 3
+            Layout.preferredHeight: Math.round(600 * root.scaleFactor)
+            width: Math.max(1, Math.round(3 * root.scaleFactor))
         }
         ColumnLayout {
             id: wrapperRight
-            spacing: 20
-            Layout.preferredWidth: 500
+            spacing: Math.round(20 * root.scaleFactor)
+            Layout.preferredWidth: Math.round(500 * root.scaleFactor)
             Text {
                 id: txtGPU
                 text: "GPU"
                 color: root.accentColor
                 font.family: root.fontFamily
-                font.pointSize: 36
+                font.pointSize: Math.max(1, Math.round(36 * root.scaleFactor))
                 horizontalAlignment: Text.AlignHCenter
             }
 
@@ -133,7 +140,7 @@ Item {
                     color: root.accentColor
                     horizontalAlignment: Text.AlignHCenter
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: "Fira Code"
                     }
                 }
@@ -142,7 +149,7 @@ Item {
                     color: root.accentColor
                     horizontalAlignment: Text.AlignHCenter
                     font {
-                        pointSize: 16
+                        pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
                         family: root.fontFamily
                     }
                 }
@@ -153,13 +160,13 @@ Item {
                 text: "UPTIME"
                 color: root.accentColor
                 font.family: root.fontFamily
-                font.pointSize: 36
+                font.pointSize: Math.max(1, Math.round(36 * root.scaleFactor))
                 horizontalAlignment: Text.AlignHCenter
             }
 
             RowLayout {
                 id: valuesLayout
-                spacing: 20
+                spacing: Math.round(20 * root.scaleFactor)
                 Text {
                     text: "DAYS " + sysInfo.uptime.days
                     color: root.accentColor
@@ -192,18 +199,19 @@ Item {
                 text: "CPU"
                 color: root.accentColor
                 font.family: root.fontFamily
-                font.pointSize: 36
+                font.pointSize: Math.max(1, Math.round(36 * root.scaleFactor))
                 horizontalAlignment: Text.AlignHCenter
             }
             RowLayout {
-                spacing: 10
-                Layout.preferredWidth: 300
+                spacing: Math.round(10 * root.scaleFactor)
+                Layout.preferredWidth: Math.round(300 * root.scaleFactor)
                 Text {
                     id: txtCPUValue
                     text: Math.floor(sysInfo.cpu.usage)
                     color: root.accentColor
                     font.family: root.fontFamily
-                    width: 70
+                    font.pointSize: root.fontPointSize
+                    width: Math.round(70 * root.scaleFactor)
                 }
                 ProgressBar {
                     from: 0
@@ -218,28 +226,29 @@ Item {
                 text: "STORAGE"
                 color: root.accentColor
                 font.family: root.fontFamily
-                font.pointSize: 36
+                font.pointSize: Math.max(1, Math.round(36 * root.scaleFactor))
                 horizontalAlignment: Text.AlignHCenter
             }
 
             ListView {
                 id: storageListView
                 Layout.fillWidth: true
-                Layout.preferredHeight: 100
+                Layout.preferredHeight: Math.round(100 * root.scaleFactor)
                 model: sysInfo.storage
                 delegate: Item {
-                    width: 500
-                    height: 40
+                    width: Math.round(500 * root.scaleFactor)
+                    height: Math.round(40 * root.scaleFactor)
                     RowLayout {
-                        spacing: 10
-                        width: 500
+                        spacing: Math.round(10 * root.scaleFactor)
+                        width: Math.round(500 * root.scaleFactor)
 
                         Text {
                             id: txtStorageName
                             text: name
                             color: root.accentColor
                             font.family: root.fontFamily
-                            width: 70
+                            font.pointSize: root.fontPointSize
+                            width: Math.round(70 * root.scaleFactor)
                         }
                         ProgressBar {
                             from: 0

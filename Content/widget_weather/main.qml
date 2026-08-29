@@ -8,8 +8,15 @@ import ScreenPlayCore as Core
 
 Item {
     id: root
-    implicitWidth: 900
-    implicitHeight: 650
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 900
+    readonly property real designHeight: 650
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
 
     ScreenPlayWeather {
         id: weather
@@ -87,8 +94,8 @@ Item {
                 id: rp
                 ColumnLayout {
                     id: cl
-                    spacing: 20
-                    Layout.preferredWidth: 120
+                    spacing: Math.round(20 * root.scaleFactor)
+                    Layout.preferredWidth: Math.round(120 * root.scaleFactor)
                     TextItem {
                         text: "Day"
                         value: day
@@ -103,7 +110,7 @@ Item {
                     }
 
                     Core.ColorImage {
-                        height: 64
+                        height: Math.round(64 * root.scaleFactor)
                         width: height
                         sourceSize: Qt.size(height, height)
                         color: Material.primaryColor
@@ -131,11 +138,11 @@ Item {
     component TextItem: Column {
         property alias value: value.text
         property alias text: description.text
-        Layout.preferredWidth: 120
+        Layout.preferredWidth: Math.round(120 * root.scaleFactor)
         Label {
             id: value
-            width: 120
-            font.pointSize: 16
+            width: Math.round(120 * root.scaleFactor)
+            font.pointSize: Math.max(1, Math.round(16 * root.scaleFactor))
             color: Material.primaryTextColor
             horizontalAlignment: Text.AlignHCenter
         }
@@ -143,7 +150,8 @@ Item {
             id: description
             horizontalAlignment: Text.AlignHCenter
             color: Material.secondaryTextColor
-            width: 120
+            font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
+            width: Math.round(120 * root.scaleFactor)
         }
     }
 }

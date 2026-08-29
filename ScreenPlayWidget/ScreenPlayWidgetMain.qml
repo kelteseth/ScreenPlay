@@ -6,6 +6,21 @@ import ScreenPlayCore as SPCore
 
 Item {
     id: root
+
+    // Height of the drag bar shown while ScreenPlay is in edit mode. It is
+    // overlaid on the widget instead of adding to the window, so toggling edit
+    // mode never resizes or moves the widget.
+    readonly property int chromeHeight: 26
+    readonly property real radius: Widget.cornerRadius
+
+    // Smallest a widget can be dragged down to, so it can never be resized
+    // into something that cannot be grabbed again.
+    readonly property int minSize: 60
+
+    // Once the user has resized by hand we stop following the widget's own
+    // implicit size, otherwise the next implicit change would undo the resize.
+    property bool userResized: false
+
     // We must set a default size not not
     // trigger render errors.
     width: 200
@@ -13,13 +28,20 @@ Item {
     state: "out"
     opacity: 0
 
+    function closeWidget() {
+        // Send close message before starting the exit animation
+        Widget.sendCloseMessage()
+        Widget.setBackdropEnabled(false)
+        animFadeOut.start()
+    }
+
     Connections {
         target: Widget
+
         function onQmlExit() {
             // Send close message before starting the exit animation
             Widget.sendCloseMessage()
-            if (Qt.platform.os === "windows")
-                Widget.setWindowBlur(0)
+            Widget.setBackdropEnabled(false)
             loader.source = ""
             animFadeOut.start()
         }
@@ -41,6 +63,7 @@ Item {
 
     OpacityAnimator {
         id: animFadeOut
+
         from: 1
         to: 0
         target: root
@@ -49,31 +72,26 @@ Item {
         onFinished: Widget.destroyThis()
     }
 
-    Image {
-        id: bgNoise
-        source: "qrc:/qt/qml/ScreenPlayWidget/assets/image/noisy-texture-3.png"
-        anchors.fill: parent
-        fillMode: Image.Tile
-        opacity: 0
-    }
+    Rectangle {
+        id: plate
 
-    Connections {
-        ignoreUnknownSignals: true
-        target: loader.item
-        // Some width do not know their implicit size,
-        // see the xkcd example.
-        function onImplicitWidthChanged() {
-            print()
-            root.width = loader.item.implicitWidth
-        }
-        function onImplicitHeightChanged() {
-            root.height = loader.item.implicitHeight
+        anchors.fill: parent
+        radius: root.radius
+        color: Qt.rgba(0, 0, 0, 0.2)
+
+        Image {
+            id: bgNoise
+
+            source: "qrc:/qt/qml/ScreenPlayWidget/assets/image/noisy-texture-3.png"
+            anchors.fill: parent
+            fillMode: Image.Tile
+            opacity: 0.05
         }
     }
 
     Loader {
         id: loader
-        opacity: 0
+
         anchors.fill: parent
         asynchronous: true
         Component.onCompleted: {
@@ -105,6 +123,25 @@ Item {
         }
     }
 
+    Connections {
+        ignoreUnknownSignals: true
+        target: loader.item
+
+        // Some width do not know their implicit size,
+        // see the xkcd example.
+        function onImplicitWidthChanged() {
+            if (root.userResized)
+                return
+            root.width = loader.item.implicitWidth
+        }
+
+        function onImplicitHeightChanged() {
+            if (root.userResized)
+                return
+            root.height = loader.item.implicitHeight
+        }
+    }
+
     Component {
         id: webViewComponent
 
@@ -119,109 +156,184 @@ Item {
             }
         }
     }
-    Item {
-        id: nav
-        height: 20
-        anchors {
-            top: parent.top
-            right: parent.right
-            left: parent.left
-        }
-        Rectangle {
-            id: bg
-            anchors.fill: parent
-            color: "black"
-            opacity: 0
-        }
-        MouseArea {
-            id: mouseArea
-            height: 20
-            property var clickPos
 
-            anchors.fill: parent
-            hoverEnabled: true
-            propagateComposedEvents: true
-            onEntered: imgClose.state = "areaHover"
-            onExited: {
-                if (mouseAreaClose.containsMouse)
-                    return
-                imgClose.state = ""
+    // Only exists while ScreenPlay is in edit mode. Outside of it the widget is
+    // pure content: nothing is drawn over it and nothing swallows its clicks.
+    Loader {
+        id: chrome
+
+        active: Widget.editMode
+        anchors.fill: parent
+        sourceComponent: chromeComponent
+    }
+
+    Component {
+        id: chromeComponent
+
+        Item {
+            id: chromeRoot
+
+            Rectangle {
+                id: editOutline
+
+                anchors.fill: parent
+                radius: root.radius
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.35)
             }
 
-            onPressed: function (mouse) {
-                clickPos = {
-                    "x": mouse.x,
-                    "y": mouse.y
+            Item {
+                id: nav
+
+                height: root.chromeHeight
+
+                anchors {
+                    top: parent.top
+                    right: parent.right
+                    left: parent.left
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.rgba(0, 0, 0, 0.65)
+                    topLeftRadius: root.radius
+                    topRightRadius: root.radius
+                }
+
+                MouseArea {
+                    id: dragArea
+
+                    property point clickPos
+
+                    anchors.fill: parent
+                    cursorShape: dragArea.pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    onPressed: function (mouse) {
+                        dragArea.clickPos = Qt.point(mouse.x, mouse.y)
+                    }
+                    onPositionChanged: {
+                        if (dragArea.pressed)
+                            Widget.setPos(Widget.cursorPos().x - dragArea.clickPos.x, Widget.cursorPos().y - dragArea.clickPos.y)
+                    }
+                }
+
+                Text {
+                    anchors {
+                        left: parent.left
+                        leftMargin: 8
+                        right: closeButton.left
+                        rightMargin: 4
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text: qsTr("Drag to move")
+                    color: "white"
+                    opacity: 0.8
+                    elide: Text.ElideRight
+                    font.pixelSize: 11
+                }
+
+                Item {
+                    id: closeButton
+
+                    width: 20
+                    height: 20
+
+                    anchors {
+                        right: parent.right
+                        rightMargin: 3
+                        verticalCenter: parent.verticalCenter
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 4
+                        color: "white"
+                        opacity: closeArea.containsMouse ? 0.2 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 120
+                            }
+                        }
+                    }
+
+                    SPCore.ColorImage {
+                        anchors.centerIn: parent
+                        width: 14
+                        height: 14
+                        source: "qrc:/qt/qml/ScreenPlayWidget/assets/icons/baseline-close-24px.svg"
+                        sourceSize: Qt.size(width, height)
+                        color: "white"
+                        opacity: closeArea.containsMouse ? 1 : 0.7
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 120
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: closeArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.closeWidget()
+                    }
                 }
             }
-            onPositionChanged: {
-                if (mouseArea.pressed)
-                    Widget.setPos(Widget.cursorPos().x - clickPos.x, Widget.cursorPos().y - clickPos.y)
-            }
-        }
 
-        MouseArea {
-            id: mouseAreaClose
-            width: 16
-            height: width
-            cursorShape: Qt.PointingHandCursor
-            hoverEnabled: true
-            onEntered: imgClose.state = "iconHover"
-            onExited: imgClose.state = ""
-            onClicked: {
-                // Send close message before starting the exit animation
-                Widget.sendCloseMessage()
-                if (Qt.platform.os === "windows")
-                    Widget.setWindowBlur(0)
-                animFadeOut.start()
-            }
+            MouseArea {
+                id: resizeArea
 
-            anchors {
-                margins: 1
-                top: parent.top
-                right: parent.right
-            }
+                // Cursor positions are global, so the widget can be resized
+                // past the edge of its own window without losing the grab.
+                property point startCursor
+                property real startWidth
+                property real startHeight
 
-            SPCore.ColorImage {
-                id: imgClose
-                source: "qrc:/qt/qml/ScreenPlayWidget/assets/icons/baseline-close-24px.svg"
-                anchors.centerIn: parent
-                width: parent.width
-                height: parent.height
-                sourceSize: Qt.size(width, height)
-                opacity: 0
-                color: "white"
+                width: 18
+                height: 18
+                cursorShape: Qt.SizeFDiagCursor
 
-                states: [
-                    State {
-                        name: "areaHover"
-                        PropertyChanges {
-                            target: imgClose
-                            opacity: .5
-                        }
+                anchors {
+                    right: parent.right
+                    bottom: parent.bottom
+                }
 
-                        PropertyChanges {
-                            target: bg
-                            opacity: .3
-                        }
-                    },
-                    State {
-                        name: "iconHover"
-                        PropertyChanges {
-                            target: imgClose
-                            opacity: 1
-                        }
+                onPressed: {
+                    resizeArea.startCursor = Widget.cursorPos()
+                    resizeArea.startWidth = root.width
+                    resizeArea.startHeight = root.height
+                }
+                onPositionChanged: {
+                    if (!resizeArea.pressed)
+                        return
+                    var cursor = Widget.cursorPos()
+                    root.userResized = true
+                    root.width = Math.max(root.minSize, resizeArea.startWidth + (cursor.x - resizeArea.startCursor.x))
+                    root.height = Math.max(root.minSize, resizeArea.startHeight + (cursor.y - resizeArea.startCursor.y))
+                }
+
+                // Three diagonal strokes, the usual corner grip.
+                Repeater {
+                    model: 3
+
+                    Rectangle {
+                        required property int index
+
+                        width: 2
+                        height: 5 + index * 4
+                        radius: 1
+                        color: "white"
+                        opacity: 0.8
+                        rotation: 45
+                        x: resizeArea.width - 5 - index * 4
+                        y: resizeArea.height - height / 2 - 3
+                        transformOrigin: Item.Center
                     }
-                ]
-                transitions: [
-                    Transition {
-                        PropertyAnimation {
-                            duration: 250
-                            target: imgClose
-                            property: "opacity"
-                        }
-                    }
-                ]
+                }
             }
         }
     }
@@ -229,16 +341,9 @@ Item {
     states: [
         State {
             name: "in"
+
             PropertyChanges {
                 target: root
-                opacity: 1
-            }
-            PropertyChanges {
-                target: bgNoise
-                opacity: 0.05
-            }
-            PropertyChanges {
-                target: loader
                 opacity: 1
             }
         }
@@ -249,7 +354,7 @@ Item {
             to: "in"
 
             PropertyAnimation {
-                targets: [root, bgNoise, loader, bg]
+                target: root
                 duration: 250
                 property: "opacity"
             }
