@@ -4,9 +4,12 @@
 
 #include <winsock2.h>
 
+// ws2ipdef.h must precede iphlpapi.h/netioapi.h: netioapi.h only declares
+// MIB_IF_ROW2 and GetIfEntry2 when _WS2IPDEF_ is already defined.
+#include <ws2ipdef.h>
+
 #include <iphlpapi.h>
 #include <netioapi.h>
-#include <ws2ipdef.h>
 
 namespace ScreenPlaySysInfo {
 
