@@ -30,10 +30,11 @@ standalone_ubuntu2604:
     - uv run python Tools/build.py --preset=linux-deploy-release
     # Reuse the deploy build above (no recompile) to package a self-contained AppImage.
     - uv run python Tools/build_appimage.py --skip-build
+  # Only the AppImage is shipped on Linux; the deploy .zip is built (the AppImage
+  # is packaged from it) but not uploaded, which also keeps the artifact under
+  # GitLab's upload size limit (the combined zip + AppImage hit HTTP 413).
   artifacts:
     paths:
-      - Build/ScreenPlay-*-x64-linux-Release.zip
-      - Build/ScreenPlay-*-x64-linux-Release.zip.sha256.txt
       - Build/ScreenPlay-*-x86_64.AppImage
       - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
     expire_in: 1 week

@@ -79,12 +79,13 @@
     # python3-devel provides Python.h: Fedora 44 ships CPython 3.14, which has no
     # prebuilt brotli wheel, so `uv sync` compiles it from source (via aqtinstall
     # -> py7zr -> brotli) and needs the Python headers to do it.
-    # perl-IPC-Cmd: the minimal fedora:44 image's Perl lacks the IPC::Cmd module,
-    # which vcpkg's openssl build (Configure script) requires; without it the
-    # build aborts with "Perl cannot find IPC::Cmd".
+    # perl-core: the minimal fedora:44 image ships a stripped Perl that is missing
+    # core modules (IPC::Cmd, File::Compare, ...) that vcpkg's openssl Configure
+    # script uses; without them it aborts ("Perl cannot find IPC::Cmd", then a
+    # Configure exit code 2). perl-core pulls in the full core module set.
     - dnf install -y gcc gcc-c++ make cmake ninja-build lld git curl wget zip unzip
       tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip python3-devel
-      perl-IPC-Cmd
+      perl-core
       wayland-devel wayland-protocols-devel vulkan-loader-devel mesa-libGL-devel
       mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' 'xcb-util*' libX11-devel
       libXrender-devel libXi-devel libXext-devel libXfixes-devel libXcursor-devel
