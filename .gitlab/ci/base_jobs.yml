@@ -83,7 +83,14 @@
     # core modules (IPC::Cmd, File::Compare, ...) that vcpkg's openssl Configure
     # script uses; without them it aborts ("Perl cannot find IPC::Cmd", then a
     # Configure exit code 2). perl-core pulls in the full core module set.
-    - dnf install -y gcc gcc-c++ make cmake ninja-build lld git curl wget zip unzip
+    # libstdc++-static provides libstdc++.a: godot-cpp links the GDExtension
+    # (libScreenPlayGodotWallpaper.so) with -static-libstdc++ (its
+    # GODOTCPP_USE_STATIC_CPP default is ON), which g++ emits as
+    # "-Bstatic -lstdc++ -Bdynamic", so lld resolves -lstdc++ against the static
+    # archive only. gcc-c++ does not pull it in, so without it lld aborts with
+    # "unable to find library -lstdc++". (Ubuntu ships libstdc++.a via
+    # libstdc++-*-dev, pulled by build-essential, so only Fedora needs this.)
+    - dnf install -y gcc gcc-c++ libstdc++-static make cmake ninja-build lld git curl wget zip unzip
       tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip python3-devel
       perl-core
       wayland-devel wayland-protocols-devel vulkan-loader-devel mesa-libGL-devel
