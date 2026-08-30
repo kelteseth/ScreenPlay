@@ -1,9 +1,7 @@
 {
-    "title": "Audio Shader Visualizer",
     "description": "GPU fragment-shader visualizer that pulses and flows with your music",
     "file": "main.qml",
     "preview": "preview.png",
-    "type": "qmlWidget",
     "tags": [
         "audio",
         "music",
@@ -12,5 +10,7 @@
         "gpu",
         "sound",
         "qml"
-    ]
+    ],
+    "title": "Audio Shader Visualizer",
+    "type": "qmlWidget"
 }

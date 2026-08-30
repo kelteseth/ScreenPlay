@@ -1,9 +1,7 @@
 {
-    "title": "Digital Clock",
     "description": "Digital clock widget displaying current time and date",
     "file": "main.qml",
     "preview": "preview.png",
-    "type": "qmlWidget",
     "tags": [
         "clock",
         "digital",
@@ -11,5 +9,7 @@
         "date",
         "simple",
         "qml"
-    ]
+    ],
+    "title": "Digital Clock",
+    "type": "qmlWidget"
 }

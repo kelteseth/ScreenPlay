@@ -1,9 +1,7 @@
 {
-    "title": "Audio Spectrum Bars",
     "description": "Classic spectrum analyzer that reacts to your system audio in real time",
     "file": "main.qml",
     "preview": "preview.png",
-    "type": "qmlWidget",
     "tags": [
         "audio",
         "music",
@@ -11,5 +9,7 @@
         "visualizer",
         "sound",
         "qml"
-    ]
+    ],
+    "title": "Audio Spectrum Bars",
+    "type": "qmlWidget"
 }
