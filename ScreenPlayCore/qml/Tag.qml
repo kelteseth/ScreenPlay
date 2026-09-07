@@ -63,9 +63,9 @@ Item {
         }
 
         anchors {
-            top: parent.top
+            verticalCenter: parent.verticalCenter
             right: parent.right
-            margins: 5
+            rightMargin: 8
         }
 
         Image {
