@@ -20,7 +20,7 @@ Item {
 
     function loadColor(v) {
         // green -> amber -> red as load climbs.
-        return Qt.hsva((1.0 - v) * 0.33, 0.85, 1.0, 1.0);
+        return Qt.hsva((1.0 - v) * 0.33, 0.85, 1.0, 1.0)
     }
 
     SysInfo {

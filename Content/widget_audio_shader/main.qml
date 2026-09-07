@@ -40,8 +40,8 @@ Item {
                 width: spectrumStrip.width / audio.bandCount
                 height: spectrumStrip.height
                 color: {
-                    const v = Math.max(0, Math.min(1, audio.bands[index] ?? 0));
-                    return Qt.rgba(v, v, v, 1);
+                    const v = Math.max(0, Math.min(1, audio.bands[index] ?? 0))
+                    return Qt.rgba(v, v, v, 1)
                 }
             }
         }

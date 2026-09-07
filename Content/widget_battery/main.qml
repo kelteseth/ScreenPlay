@@ -23,22 +23,22 @@ Item {
 
     function ringColor(p) {
         if (bat.charging)
-            return "#2ee6a6";
+            return "#2ee6a6"
         if (p <= 15)
-            return "#ff4d4d";
+            return "#ff4d4d"
         if (p <= 35)
-            return "#ffb347";
-        return "#4fc3f7";
+            return "#ffb347"
+        return "#4fc3f7"
     }
 
     function timeText() {
         if (bat.charging || bat.acConnected)
-            return "Charging";
+            return "Charging"
         if (bat.secondsLeft <= 0)
-            return "";
-        var h = Math.floor(bat.secondsLeft / 3600);
-        var m = Math.floor((bat.secondsLeft % 3600) / 60);
-        return h + "h " + m + "m left";
+            return ""
+        var h = Math.floor(bat.secondsLeft / 3600)
+        var m = Math.floor((bat.secondsLeft % 3600) / 60)
+        return h + "h " + m + "m left"
     }
 
     Rectangle {

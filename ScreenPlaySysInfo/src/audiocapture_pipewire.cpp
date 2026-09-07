@@ -26,7 +26,7 @@ namespace ScreenPlaySysInfo {
 struct AudioCapture::Impl {
     pw_thread_loop* loop = nullptr;
     pw_stream* stream = nullptr;
-    spa_hook streamListener { };
+    spa_hook streamListener {};
     bool pwInitialized = false;
     bool running = false;
 
@@ -82,7 +82,7 @@ void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_p
     if (param == nullptr || id != SPA_PARAM_Format)
         return;
 
-    spa_audio_info info { };
+    spa_audio_info info {};
     if (spa_format_parse(param, &info.media_type, &info.media_subtype) < 0)
         return;
     if (info.media_type != SPA_MEDIA_TYPE_audio || info.media_subtype != SPA_MEDIA_SUBTYPE_raw)
@@ -193,7 +193,7 @@ bool AudioCapture::start()
     // negotiates the native mix format and reports it back in param_changed.
     uint8_t podBuffer[1024];
     spa_pod_builder builder = SPA_POD_BUILDER_INIT(podBuffer, sizeof(podBuffer));
-    spa_audio_info_raw rawInfo { };
+    spa_audio_info_raw rawInfo {};
     rawInfo.format = SPA_AUDIO_FORMAT_F32;
     const spa_pod* params[1];
     params[0] = spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &rawInfo);

@@ -22,21 +22,21 @@ Item {
     property color upColor: "#ff8a5c"
 
     function humanRate(bytesPerSec) {
-        var v = bytesPerSec;
-        var units = ["B/s", "KB/s", "MB/s", "GB/s"];
-        var i = 0;
+        var v = bytesPerSec
+        var units = ["B/s", "KB/s", "MB/s", "GB/s"]
+        var i = 0
         while (v >= 1024 && i < units.length - 1) {
-            v /= 1024;
-            i++;
+            v /= 1024
+            i++
         }
-        return v.toFixed(v < 10 && i > 0 ? 1 : 0) + " " + units[i];
+        return v.toFixed(v < 10 && i > 0 ? 1 : 0) + " " + units[i]
     }
 
     NetworkInterface {
         id: net
         onStatsChanged: {
-            downGraph.push(net.downloadSpeed);
-            upGraph.push(net.uploadSpeed);
+            downGraph.push(net.downloadSpeed)
+            upGraph.push(net.uploadSpeed)
         }
     }
 
@@ -98,24 +98,24 @@ Item {
         id: downGraph
         property var samples: []
         function push(v) {
-            var arr = samples;
-            arr.push(v);
+            var arr = samples
+            arr.push(v)
             if (arr.length > 60)
                 arr.shift();
             // Reassign a new array so the samplesChanged property signal fires.
-            samples = arr.slice();
+            samples = arr.slice()
         }
     }
     QtObject {
         id: upGraph
         property var samples: []
         function push(v) {
-            var arr = samples;
-            arr.push(v);
+            var arr = samples
+            arr.push(v)
             if (arr.length > 60)
                 arr.shift();
             // Reassign a new array so the samplesChanged property signal fires.
-            samples = arr.slice();
+            samples = arr.slice()
         }
     }
 
@@ -147,42 +147,42 @@ Item {
                 Connections {
                     target: stat.graph
                     function onSamplesChanged() {
-                        spark.requestPaint();
+                        spark.requestPaint()
                     }
                 }
                 onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.reset();
-                    var s = stat.graph.samples;
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    var s = stat.graph.samples
                     if (s.length < 2)
-                        return;
-                    var max = 1;
+                        return
+                    var max = 1
                     for (var i = 0; i < s.length; i++)
-                        max = Math.max(max, s[i]);
-                    ctx.beginPath();
+                        max = Math.max(max, s[i])
+                    ctx.beginPath()
                     for (var j = 0; j < s.length; j++) {
-                        var x = j / (s.length - 1) * width;
-                        var y = height - (s[j] / max) * height;
+                        var x = j / (s.length - 1) * width
+                        var y = height - (s[j] / max) * height
                         if (j === 0)
-                            ctx.moveTo(x, y);
+                            ctx.moveTo(x, y)
                         else
-                            ctx.lineTo(x, y);
+                            ctx.lineTo(x, y)
                     }
-                    ctx.strokeStyle = stat.accent;
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                    ctx.lineTo(width, height);
-                    ctx.lineTo(0, height);
+                    ctx.strokeStyle = stat.accent
+                    ctx.lineWidth = 2
+                    ctx.stroke()
+                    ctx.lineTo(width, height)
+                    ctx.lineTo(0, height)
                     ctx.closePath();
                     // Aurora fill: fade the accent down to transparent instead
                     // of a flat translucent block.
-                    var c = stat.accent;
-                    var rgb = Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255);
-                    var grad = ctx.createLinearGradient(0, 0, 0, height);
-                    grad.addColorStop(0, "rgba(" + rgb + ",0.4)");
-                    grad.addColorStop(1, "rgba(" + rgb + ",0.0)");
-                    ctx.fillStyle = grad;
-                    ctx.fill();
+                    var c = stat.accent
+                    var rgb = Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255)
+                    var grad = ctx.createLinearGradient(0, 0, 0, height)
+                    grad.addColorStop(0, "rgba(" + rgb + ",0.4)")
+                    grad.addColorStop(1, "rgba(" + rgb + ",0.0)")
+                    ctx.fillStyle = grad
+                    ctx.fill()
                 }
             }
         }
