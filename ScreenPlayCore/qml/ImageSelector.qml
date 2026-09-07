@@ -29,16 +29,25 @@ Item {
     property string imageSource
     property alias placeHolderText: txtPlaceholder.text
 
-    height: 70
-    width: parent.width
+    // Bumping this reloads the image from disk even when imageSource is byte-for-byte
+    // identical (e.g. after preview.png was recaptured in place). Call reload().
+    property int reloadToken: 0
+    readonly property string displaySource: imageSource === "" ? "" : (imageSource + "#" + reloadToken)
+    function reload() {
+        reloadToken++
+    }
+
+    // Use implicit sizes so a QtQuick.Layout sizes the component correctly. A plain
+    // height/width is overridden inside a Layout, leaving the height ambiguous and
+    // the internal rows uncentered.
+    implicitHeight: 70
+    implicitWidth: 200
     state: "nothingSelected"
     onImageSourceChanged: {
         if (imageSource === "") {
-            img.source = ""
             txtName.text = ""
             root.state = "nothingSelected"
         } else {
-            img.source = imageSource
             root.state = "imageSelected"
         }
     }
@@ -59,21 +68,23 @@ Item {
             id: imgWrapper
 
             width: 70
+            height: parent.height - 20
             radius: 3
             clip: true
             color: Material.color(Material.Grey, Material.Shade700)
 
             anchors {
-                top: parent.top
                 left: parent.left
-                bottom: parent.bottom
-                margins: 10
+                leftMargin: 10
+                verticalCenter: parent.verticalCenter
             }
 
             Image {
                 id: img
 
                 anchors.fill: parent
+                cache: false
+                source: root.displaySource
             }
 
             MouseArea {
@@ -95,7 +106,8 @@ Item {
             height: 507
 
             Image {
-                source: imageSource
+                cache: false
+                source: root.displaySource
                 anchors.fill: parent
             }
 
@@ -112,7 +124,7 @@ Item {
             clip: true
             font.pointSize: 12
             font.capitalization: Font.Capitalize
-            text: qsTr("Custom preview")
+            text: ""
             font.family: App.settings.font
             wrapMode: Text.WordWrap
             color: Material.secondaryTextColor
@@ -172,13 +184,12 @@ Item {
             Material.foreground: "white"
             font.family: App.settings.font
             onClicked: fileDialog.open()
+            height: parent.height - 10
 
             anchors {
-                top: parent.top
                 right: parent.right
                 rightMargin: 10
-                bottom: parent.bottom
-                margins: 5
+                verticalCenter: parent.verticalCenter
             }
         }
 

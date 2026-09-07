@@ -106,6 +106,7 @@ set(QML
     qml/Create/Wizards/QMLWidget.qml
     qml/Create/Wizards/WebsiteWallpaper.qml
     qml/Create/Wizards/WizardPage.qml
+    qml/Installed/ContentEditPopup.qml
     qml/Installed/InstalledDrawer.qml
     qml/Installed/InstalledItem.qml
     qml/Installed/InstalledNavigation.qml
@@ -238,6 +239,7 @@ find_package(
                Widgets
                WebSockets
                Svg
+               Multimedia
                Xml
                LinguistTools
                Test)
@@ -289,6 +291,7 @@ target_link_libraries(
            Qt6::Concurrent
            Qt6::WebSockets
            Qt6::Svg
+           Qt6::Multimedia
            Qt6::QuickControls2
            Qt6::Xml)
 

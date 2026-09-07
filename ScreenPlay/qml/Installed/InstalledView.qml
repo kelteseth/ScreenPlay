@@ -291,6 +291,15 @@ Item {
         }
 
         MenuItem {
+            text: qsTr("Edit…")
+            objectName: "editContent"
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
+            // Edit title/description/tags; live preview capture for QML content.
+            visible: App.util.isWidget(contextMenu.type) || contextMenu.type === SPCore.ContentTypes.InstalledType.QMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.VideoWallpaper
+            onClicked: contentEditPopup.openFor(contextMenu.absoluteStoragePath, contextMenu.type)
+        }
+
+        MenuItem {
             text: qsTr("Export to zip")
             objectName: "exportItem"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_import_export_.svg"
@@ -323,6 +332,11 @@ Item {
             }
         }
     }
+    ContentEditPopup {
+        id: contentEditPopup
+        modalSource: root.modalSource
+    }
+
     SPCore.Dialog {
         id: deleteDialog
         title: qsTr("Are you sure you want to delete this item?")

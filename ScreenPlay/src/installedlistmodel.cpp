@@ -385,6 +385,8 @@ void InstalledListModel::reset()
         qCInfo(installedListModel) << "loadInstalledContent is already running. Skip.";
         return;
     }
+    ++m_previewRevision;
+    emit previewRevisionChanged(m_previewRevision);
     beginResetModel();
     m_screenPlayFiles.clear();
     m_screenPlayFiles.squeeze();

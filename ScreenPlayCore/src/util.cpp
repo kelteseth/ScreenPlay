@@ -543,6 +543,65 @@ QString Util::toLocal(const QUrl& url) const
 }
 
 /*!
+    \brief Reads the project.json in the given content folder into a QVariantMap
+           (title, description, file, tags, ...). Empty map if it cannot be read.
+*/
+QVariantMap Util::readProjectJson(const QUrl& projectFolder) const
+{
+    const auto jsonObjOpt = openJsonFileToObject(projectFolder.toLocalFile() + "/project.json");
+    if (!jsonObjOpt.has_value())
+        return {};
+    return jsonObjOpt.value().toVariantMap();
+}
+
+/*!
+    \brief Merges the given fields into the project.json in the given content
+           folder, preserving all other fields. Returns true on success.
+*/
+bool Util::writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields)
+{
+    const QString path = projectFolder.toLocalFile() + "/project.json";
+    const auto jsonObjOpt = openJsonFileToObject(path);
+    if (!jsonObjOpt.has_value())
+        return false;
+
+    QJsonObject object = jsonObjOpt.value();
+    const QJsonObject patch = QJsonObject::fromVariantMap(fields);
+    for (auto it = patch.constBegin(); it != patch.constEnd(); ++it)
+        object[it.key()] = it.value();
+
+    return writeJsonObjectToFile(path, object, true);
+}
+
+/*!
+    \brief Copies an image file into the given content folder as preview.png,
+           replacing any existing one. Returns true on success.
+*/
+bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
+{
+    const QString source = sourceImage.toLocalFile();
+    if (source.isEmpty() || !QFile::exists(source))
+        return false;
+
+    const QString destination = projectFolder.toLocalFile() + "/preview.png";
+
+    // Re-saving an already-captured preview.png onto itself: nothing to copy.
+    if (QFileInfo(source) == QFileInfo(destination))
+        return true;
+
+    // Overwrite in place rather than remove()+copy() so a QFileSystemWatcher on
+    // preview.png keeps firing - deleting the file would drop the watched path.
+    QFile src(source);
+    if (!src.open(QIODevice::ReadOnly))
+        return false;
+    QFile dst(destination);
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return false;
+    const QByteArray data = src.readAll();
+    return dst.write(data) == data.size();
+}
+
+/*!
     \brief Returns a list of available wallpaper types like videoWallpaper.
 */
 QStringList Util::getAvailableWallpaper() const

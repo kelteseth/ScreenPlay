@@ -33,8 +33,10 @@ Item {
         return true
     }
 
-    // Pre-compute image sources to avoid repeated string concatenation
-    readonly property string primaryImageSource: root.preview === "" ? "qrc:/qt/qml/ScreenPlay/assets/images/missingPreview.png" : Qt.resolvedUrl(root.absoluteStoragePath + "/" + root.preview)
+    // Pre-compute image sources to avoid repeated string concatenation. The
+    // previewRevision fragment forces a reload after a preview.png is recaptured
+    // (the file path is unchanged, so the cache would otherwise stay stale).
+    readonly property string primaryImageSource: root.preview === "" ? "qrc:/qt/qml/ScreenPlay/assets/images/missingPreview.png" : (Qt.resolvedUrl(root.absoluteStoragePath + "/" + root.preview) + "#" + App.installedListModel.previewRevision)
 
     // Prefer WebP over GIF for animated previews
     readonly property string animatedImageSource: {
