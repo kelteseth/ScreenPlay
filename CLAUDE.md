@@ -78,6 +78,11 @@ uv run Tools/build.py --preset windows-deploy-release
   Run the checks in `Tools/` before committing — see `Tools/CLAUDE.md`.
 - QML: this repo uses Qt 6 conventions (no import version numbers, `SPCore`
   module, `Layout.*` sizing). The Qt skills below enforce these.
+- **Comments: only for non-obvious *why*** — a real gotcha, workaround, or
+  subtle constraint the next reader can't infer from the code. Do **not** add
+  comments that restate what the code does, narrate obvious intent, or explain
+  standard API usage. When in doubt, leave it out. Prefer clear names over a
+  comment.
 - Changelogs follow a strict user-facing / net-effect convention — see
   `Docs/Changelogs/CLAUDE.md` and the `changelog` skill.
 

@@ -101,6 +101,17 @@ qt_add_qml_module(
     RESOURCES
     ${RESOURCES})
 
+# Add qtquickcontrols2.conf at the root resource path so QQuickStyle can find it. It only reads :/qtquickcontrols2.conf at the resource
+# root, not the module's /qt/qml prefix. Without this the widget process falls back to Qt's default Material accent (pink/red) instead of
+# Accent=Orange.
+qt_add_resources(
+    ScreenPlayWidgetLib
+    "qtquickcontrols2"
+    PREFIX
+    "/"
+    FILES
+    qtquickcontrols2.conf)
+
 qt_add_executable(SPWidget main.cpp)
 target_compile_features(SPWidget PRIVATE cxx_std_23)
 target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin)

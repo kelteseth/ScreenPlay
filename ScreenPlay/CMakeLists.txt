@@ -281,6 +281,8 @@ target_link_libraries(
            LibArchive::LibArchive
            ScreenPlayCoreLib
            ScreenPlayCoreLibplugin
+           ScreenPlaySysInfoLib
+           ScreenPlaySysInfoLibplugin
            QArchive
            Threads::Threads
            QCoro6::Qml
@@ -337,6 +339,17 @@ if(${SCREENPLAY_TESTS})
                 ScreenPlayLibplugin
                 Qt6::Test
                 Qt6::Quick)
+
+    # Embed qtquickcontrols2.conf at the resource ROOT so the GUI test renders with the same Material theme/font as ScreenPlayApp (see the
+    # note on the ScreenPlayApp qt_add_resources above). Without it QQuickStyle never finds the conf and the test falls back to Qt's
+    # defaults.
+    qt_add_resources(
+        tst_ScreenPlayGui
+        "quickcontrolsconf_guitest"
+        PREFIX
+        "/"
+        FILES
+        qtquickcontrols2.conf)
 
     # Generate CMakeVariables.h before building the GUI test
     generate_cmake_variable_header(tst_ScreenPlayGui)
