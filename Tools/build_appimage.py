@@ -213,6 +213,15 @@ def main() -> int:
     version = version_string()
     env = os.environ.copy()
     env["PATH"] = f"{tools_dir}{os.pathsep}{env.get('PATH', '')}"
+    # Let linuxdeploy resolve Qt's own inter-dependencies (e.g. the manually
+    # staged libQt6WaylandClient.so.6 needs libQt6Gui.so.6). CMake's Qt deploy
+    # lays those libs out under the install libdir, which is usr/lib64 on Fedora
+    # but usr/lib on Ubuntu; without both on the search path linuxdeploy aborts
+    # on Fedora with "Could not find dependency: libQt6Gui.so.6".
+    qt_lib_dirs = [d for d in (usr / "lib", usr / "lib64") if d.is_dir()]
+    env["LD_LIBRARY_PATH"] = os.pathsep.join(
+        [str(d) for d in qt_lib_dirs] + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else [])
+    )
     # Avoid FUSE requirements (important in CI/containers).
     env["APPIMAGE_EXTRACT_AND_RUN"] = "1"
     env["OUTPUT"] = f"ScreenPlay-{version}-x86_64.AppImage"
