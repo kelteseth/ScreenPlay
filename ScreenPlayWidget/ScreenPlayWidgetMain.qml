@@ -225,18 +225,20 @@ Item {
                         rightMargin: 4
                         verticalCenter: parent.verticalCenter
                     }
-                    text: qsTr("Drag to move · Save position in main app")
+                    text: qsTr("Drag to move · Finish in main app")
                     color: "white"
                     opacity: 0.8
                     elide: Text.ElideRight
                     font.pixelSize: 11
                 }
 
-                Item {
+                Rectangle {
                     id: closeButton
 
-                    width: 20
-                    height: 20
+                    width: 22
+                    height: 22
+                    radius: 4
+                    color: closeArea.containsMouse ? Material.color(Material.Red) : Qt.rgba(1, 1, 1, 0.14)
 
                     anchors {
                         right: parent.right
@@ -244,16 +246,9 @@ Item {
                         verticalCenter: parent.verticalCenter
                     }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 4
-                        color: "white"
-                        opacity: closeArea.containsMouse ? 0.2 : 0
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: 120
-                            }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 120
                         }
                     }
 
@@ -264,13 +259,6 @@ Item {
                         source: "qrc:/qt/qml/ScreenPlayWidget/assets/icons/baseline-close-24px.svg"
                         sourceSize: Qt.size(width, height)
                         color: "white"
-                        opacity: closeArea.containsMouse ? 1 : 0.7
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: 120
-                            }
-                        }
                     }
 
                     MouseArea {
@@ -280,6 +268,9 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.closeWidget()
+
+                        ToolTip.text: qsTr("Close this widget")
+                        ToolTip.visible: closeArea.containsMouse
                     }
                 }
             }
@@ -316,23 +307,15 @@ Item {
                     root.height = Math.max(root.minSize, resizeArea.startHeight + (cursor.y - resizeArea.startCursor.y))
                 }
 
-                // Three diagonal strokes, the usual corner grip.
-                Repeater {
-                    model: 3
-
-                    Rectangle {
-                        required property int index
-
-                        width: 2
-                        height: 5 + index * 4
-                        radius: 1
-                        color: "white"
-                        opacity: 0.8
-                        rotation: 45
-                        x: resizeArea.width - 5 - index * 4
-                        y: resizeArea.height - height / 2 - 3
-                        transformOrigin: Item.Center
-                    }
+                // Mirrored so the resize glyph points into the bottom-right corner.
+                Image {
+                    anchors.centerIn: parent
+                    width: 15
+                    height: 15
+                    mirror: true
+                    opacity: 0.8
+                    source: "qrc:/qt/qml/ScreenPlayWidget/assets/icons/resize-window-24px.svg"
+                    sourceSize: Qt.size(width, height)
                 }
             }
         }

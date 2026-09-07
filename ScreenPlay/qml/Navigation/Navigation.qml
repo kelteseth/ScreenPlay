@@ -354,7 +354,7 @@ Rectangle {
                     checked: App.screenPlayManager.widgetsEditMode
                     clip: true
                     display: AbstractButton.TextBesideIcon
-                    text: App.screenPlayManager.widgetsEditMode ? qsTr("Save position") : ""
+                    text: App.screenPlayManager.widgetsEditMode ? qsTr("Finish") : ""
                     icon.source: App.screenPlayManager.widgetsEditMode ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_done.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_move.svg"
                     icon.width: root.iconWidth
                     icon.height: root.iconHeight

@@ -30,6 +30,11 @@ public:
 
     bool setEditMode(const bool editMode);
 
+    // True once the widget process asked to close itself (the edit-mode close
+    // button), as opposed to the manager closing it (close-all / shutdown).
+    // Only a user close should be persisted to profiles.json.
+    bool closedByUser() const { return m_closedByUser; }
+
 signals:
     void positionChanged(QPoint position);
     void requestSave();
@@ -48,5 +53,6 @@ private:
     WidgetData m_widgetData;
     std::shared_ptr<Settings> m_settings;
     bool m_editMode { false };
+    bool m_closedByUser { false };
 };
 }

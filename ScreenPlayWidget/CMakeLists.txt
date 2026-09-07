@@ -25,6 +25,7 @@ set(RESOURCES
     assets/icons/baseline-close-24px.svg
     assets/icons/baseline-opacity-24px.svg
     assets/icons/baseline-settings-20px.svg
+    assets/icons/resize-window-24px.svg
     assets/image/noisy-texture-3.png
     qtquickcontrols2.conf)
 

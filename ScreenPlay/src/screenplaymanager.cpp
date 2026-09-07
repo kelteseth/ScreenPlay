@@ -288,12 +288,18 @@ bool ScreenPlayManager::startWidget(
             auto* sender = qobject_cast<ScreenPlayWidget*>(QObject::sender());
             if (sender) {
                 qCInfo(screenPlayManager) << "Widget" << sender->appID() << "closed gracefully, removing from manager";
+                // Persist only a close the user asked for (the widget's own close
+                // button). Manager-driven closes - close-all, shutdown - must not
+                // rewrite profiles.json here, or quitting would wipe the widgets.
+                const bool byUser = sender->closedByUser();
                 // Defer: this handler runs while the widget's stateChanged (and
                 // often its SDKConnection's readyRead) is mid-emission. Removing
                 // synchronously destroys the widget and its connection while
                 // their signals are still on the stack - use-after-free.
-                QTimer::singleShot(0, this, [this, appID = sender->appID()]() {
+                QTimer::singleShot(0, this, [this, appID = sender->appID(), byUser]() {
                     removeWidget(appID);
+                    if (byUser)
+                        requestSaveProfiles();
                 });
             }
         }

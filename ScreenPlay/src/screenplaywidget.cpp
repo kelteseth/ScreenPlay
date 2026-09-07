@@ -136,6 +136,9 @@ void ScreenPlayWidget::setupSDKConnection()
 
         if (obj.value("messageType") == "widgetClose") {
             qInfo() << "Widget" << m_appID << "is closing intentionally";
+            // The user closed this single widget, so the removal must be
+            // persisted (see the ClosedGracefully handler in ScreenPlayManager).
+            m_closedByUser = true;
             // Stop the ping timer and stability timer to prevent restart attempts
             m_pingAliveTimer.stop();
             m_stabilityTimer.stop();
