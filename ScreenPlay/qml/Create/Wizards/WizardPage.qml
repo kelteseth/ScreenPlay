@@ -23,9 +23,23 @@ FocusScope {
     signal saveFinished
     signal cancelClicked
 
-    ScrollView {
+    Flickable {
+        id: scrollView
         contentWidth: width
         contentHeight: loader.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        // Show the scrollbar persistently while the content overflows, instead of
+        // the Material default that only fades in during an active scroll - the
+        // wizard content is taller than the fixed dialog, so it is easy to miss.
+        // A Flickable + ScrollBar is used (not ScrollView) because ScrollView does
+        // not reliably honour a custom scrollbar's AlwaysOn policy here.
+        ScrollBar.vertical: ScrollBar {
+            id: verticalScrollBar
+            snapMode: ScrollBar.SnapOnRelease
+            policy: scrollView.contentHeight > scrollView.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+        }
 
         anchors {
             margins: 20
@@ -38,14 +52,15 @@ FocusScope {
         Loader {
             id: loader
 
-            width: parent.width
+            // Leave a gutter for the scrollbar so it never overlaps the content.
+            width: parent.width - (verticalScrollBar.visible ? verticalScrollBar.width + 8 : 0)
             Component.onCompleted: height = item.childrenRect.height
             clip: true
             sourceComponent: root.sourceComponent
 
             anchors {
                 top: parent.top
-                horizontalCenter: parent.horizontalCenter
+                left: parent.left
             }
         }
     }

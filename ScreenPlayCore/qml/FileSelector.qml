@@ -30,7 +30,9 @@ Item {
     property alias placeHolderText: txtPlaceholder.text
     property alias fileDialog: fileDialog
 
-    height: 65
+    // Implicit size so a QtQuick.Layout sizes it correctly (a plain height is
+    // overridden inside a Layout, leaving fill-height siblings mis-sized).
+    implicitHeight: 65
     implicitWidth: 300
     state: "nothingSelected"
     onFileChanged: {

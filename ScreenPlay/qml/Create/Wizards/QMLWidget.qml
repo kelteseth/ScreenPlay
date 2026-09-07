@@ -34,7 +34,8 @@ WizardPage {
             Layout.fillWidth: true
 
             ColumnLayout {
-                Layout.preferredHeight: root.width * 0.5
+                // Cap the preview so the wizard fits the dialog without scrolling.
+                Layout.preferredHeight: Math.min(root.width * 0.5, root.height * 0.6)
                 Layout.preferredWidth: root.width * 0.5
                 spacing: 20
 
