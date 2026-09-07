@@ -248,7 +248,7 @@ Period: 2026-01-01 – present
 
 ---
 
-## System stat widgets — Audio spectrum, GPU shader visualizer, CPU cores, network & battery
+## [!118](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/118) Audio & system-stat widgets, widget edit mode, and content editing
 #### New
 
 **Audio**
@@ -273,27 +273,38 @@ Period: 2026-01-01 – present
 - The Linux build is wired up end to end: `infoware` (needed by `GPU`/`SysInfo` on every platform) is installed by `Tools/setup.py`, and the PipeWire capture backend — which compiles into the Qt-free `ScreenPlaySysInfoNativeLib` — no longer reaches for the Qt-only `Q_UNUSED` macro, so the module builds under GCC.
 - `widget_cpu_cores`, `widget_network_speed` and `widget_battery` example widgets.
 
-#### Fixed
-- **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
-
-#### Changed
-- **Installed tab wallpaper filter split by type.** The single "Scenes" category is gone; QML, HTML (and website) and Godot wallpapers each get their own `SearchType`, tab and icon (Qt, HTML5, Godot), with Videos on its own tab. A divider separates wallpaper types from widget types, and each tab shows a hover tooltip and opens its documentation page on double-click.
-
----
-
-## Widget window decoration, edit mode and resizable widgets
-
-#### New
+**Widgets & edit mode**
 - **Edit mode for widgets.** "Move widgets" in the tray menu puts every running widget into an edit mode; only then does a widget show a drag bar with a close button and a resize grip in its corner. Outside edit mode a widget is pure content — nothing is drawn over it and nothing swallows its clicks. Previously an invisible 20 px strip across the top of every widget was always live, so the top of an interactive widget could never be clicked, and there was no hint the strip existed. Widgets started while edit mode is on come up with their chrome already visible. The chrome is overlaid rather than added to the window, so toggling edit mode never moves or resizes a widget.
 - **Widgets can be resized.** Dragging the corner grip in edit mode resizes the widget; the minimum size is clamped so a widget can never be shrunk into something that cannot be grabbed again. The size is not persisted and resets when ScreenPlay restarts.
 - **Bundled widgets scale with their window.** Every example widget now derives a `scaleFactor` from its current size against the size it was designed for, and multiplies its fonts, margins, spacings, radii and drawn geometry by it — so making a widget bigger makes its content bigger instead of adding empty space. `widget_analog_clock` scales its clock face as a whole, since it is built from fixed-size images at absolute positions.
+- **Edit mode is now a first-class control, not just a tray entry.** A dedicated toggle in the quick-action toolbar row (and the tray) expands to a "Save position" label while active. Adding a widget drops straight into edit mode so it can be placed right away, and leaving edit mode writes the widget positions to `profiles.json` immediately instead of on a debounce, so a hard shutdown can no longer lose the last move. The running widget's drag bar points back to the main app to finish. ([`2289e9ab`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2289e9ab))
+
+**Content editing**
+- **Edit installed content in place.** A new "Edit…" entry in the installed content menu opens a popup to change an item's title, description and tags, and to capture a fresh preview image straight from running QML content — with a frame-scrub slider for video wallpapers. The installed grid refreshes its thumbnail as soon as a preview changes (a `previewRevision` token busts the image cache), and previews are overwritten in place so the file watcher keeps firing. ([`05c4dc7b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/05c4dc7b))
 
 #### Fixed
+
+**System info**
+- **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
+
+**Widgets**
 - **Widgets on macOS sat at the normal window level.** Only `FramelessWindowHint` was set, so a widget dropped behind whatever you focused, appeared in Mission Control and Cmd-Tab, and did not follow you across Spaces. Widgets now use a floating window level with the same collection behaviour the wallpaper already used, and stay visible when another app takes focus.
 - **Widgets had no window setup at all on Linux** — the platform branch only covered Windows and macOS, so a widget was a normal decorated window with a title bar underneath its own chrome. It is now a frameless utility window that stays out of the taskbar and window switcher.
 - `widget_year_countdown` never declared an `implicitHeight`, so it was laid out at the 100 px fallback height instead of its intended size.
 - `widget_analog_clock` anchored the clock's centre cap to an id that does not exist, logging a `ReferenceError` on every load and leaving the cap unpositioned.
 
+**Create wizards**
+- Wizard pages tall enough to scroll now show their scrollbar whenever they are scrollable, with a reserved gutter so it no longer overlaps the content; the oversized left preview is capped so most wizards fit without scrolling at all, and the GIF import drop area matches the image preview height. `FileSelector` and `ImageSelector` gained an implicit size so they lay out correctly inside a `Layout`. ([`9fa16fd8`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9fa16fd8), [`05c4dc7b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/05c4dc7b))
+- Tags, the add-tag button and the tag close button are now vertically centred in the tag selector row. ([`15ab52f1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/15ab52f1))
+
 #### Changed
+
+**Installed**
+- **Installed tab wallpaper filter split by type.** The single "Scenes" category is gone; QML, HTML (and website) and Godot wallpapers each get their own `SearchType`, tab and icon (Qt, HTML5, Godot), with Videos on its own tab. A divider separates wallpaper types from widget types, and each tab shows a hover tooltip and opens its documentation page on double-click.
+
+**Widgets**
 - **The widget backdrop no longer uses the undocumented Windows accent-policy blur where a supported API exists.** On Windows 11 22H2 and newer the widget uses the DWM system backdrop with rounded corners; the old `SetWindowCompositionAttribute` blur — which smears while a window is dragged — remains only as the Windows 10 fallback. `Qt::BypassWindowManagerHint` was dropped, as it disables DWM composition effects and per-monitor DPI handling. macOS gains an equivalent backdrop through an `NSVisualEffectView` in a child window, rounded to match.
 - **Widget window setup is now one implementation per OS**, selected at build time (`widgetintegration_{win,mac,linux}.cpp`), mirroring the split `ScreenPlayWallpaper` already uses. `widgetwindow.cpp` no longer branches on the platform at all — the `QSysInfo::productType()` string comparisons and the inline `#ifdef Q_OS_WIN` blur code are gone.
+
+**App settings**
+- **App settings moved from the Windows registry to an INI file.** The `QSettings` store is now a `settings.ini` next to `profiles.json`, one location on every platform. Clean break — old registry values are not migrated. `Util::settingsFilePath()` is the single source for the path. ([`7f1618c5`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/7f1618c5))
