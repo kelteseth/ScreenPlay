@@ -6,10 +6,12 @@
 #include <QDesktopServices>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QRandomGenerator>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 
 Q_LOGGING_CATEGORY(coreUtil, "screenplay.core.util")
@@ -271,6 +273,17 @@ QString Util::bundledExampleContentPath()
         return QGuiApplication::applicationDirPath() + QStringLiteral("/Content");
     }
     return QStringLiteral(SCREENPLAY_SOURCE_DIR) + QStringLiteral("/Content");
+}
+
+/*!
+  \brief Absolute path of the app's INI settings file, stored next to
+  profiles.json in AppLocalDataLocation. This is the single source of truth for
+  the app settings store, shared by every default place that used to read the
+  registry.
+*/
+QString Util::settingsFilePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/settings.ini");
 }
 
 /*!

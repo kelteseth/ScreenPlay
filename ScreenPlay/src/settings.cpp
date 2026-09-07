@@ -48,12 +48,11 @@ namespace ScreenPlay {
         \li User configuration via AppData\Local\ScreenPlay\ScreenPlay
         \list
             \li profiles.json - saved wallpaper and widgets config
-            \li Computer\\HKEY_CURRENT_USER\\Software\\ScreenPlay\\ScreenPlay - ScreenPlayContentPath for steam plugin
+            \li settings.ini - the QSettings store (ScreenPlayContentPath,
+                theme, graphics API, ...). Stored right next to profiles.json.
         \endlist
         \li Communication via the SDK Connector
     \endlist
-    Currently we save the regular settings (not the setup of the wallpaper and widgets) in two different locations.
-    This can change in the future!
 */
 
 /*!
@@ -71,6 +70,7 @@ namespace ScreenPlay {
 Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
     QObject* parent)
     : QObject(parent)
+    , m_qSettings { Util::settingsFilePath(), QSettings::IniFormat }
     , m_globalVariables { globalVariables }
 {
     const QString qtVersion = QString("Qt Version: %1.%2.%3\n").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH);

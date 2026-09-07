@@ -120,7 +120,7 @@ int main(int argc, char* argv[])
     // the wallpaper processes. Settings reads/writes the same "GraphicsApi"
     // key later; here it must happen before the engine creates the window.
     {
-        const QSettings qSettings;
+        const QSettings qSettings { Util::settingsFilePath(), QSettings::IniFormat };
         const auto api = QStringToEnum<ScreenPlayEnums::GraphicsApi>(
             qSettings.value("GraphicsApi", "Auto").toString(), ScreenPlayEnums::GraphicsApi::Auto);
         applyGraphicsApi(api);

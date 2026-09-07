@@ -208,6 +208,7 @@ public:
     static QString ffmpegExecutable();
     static QString ffprobeExecutable();
     static QString bundledExampleContentPath();
+    static QString settingsFilePath();
     QStringList getAvailableWallpaper() const;
     QStringList getAvailableWidgets() const;
     QStringList getAvailableTypes() const;
@@ -222,6 +223,15 @@ public:
     // QML callable functions
     Q_INVOKABLE QString toLocal(const QString& urlString) const;
     Q_INVOKABLE QString toLocal(const QUrl& url) const;
+    // Reads the project.json in the given content folder into a map (title,
+    // description, file, tags, ...). Empty map if it cannot be read.
+    Q_INVOKABLE QVariantMap readProjectJson(const QUrl& projectFolder) const;
+    // Merges the given fields into the project.json in the given content folder,
+    // preserving all other fields. Returns true on success.
+    Q_INVOKABLE bool writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields);
+    // Copies an image file into the given content folder as preview.png,
+    // replacing any existing one. Returns true on success.
+    Q_INVOKABLE bool setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder);
 
     Q_INVOKABLE bool isWallpaper(const ScreenPlay::ContentTypes::InstalledType type) const;
     Q_INVOKABLE bool isWidget(const ScreenPlay::ContentTypes::InstalledType type) const;
