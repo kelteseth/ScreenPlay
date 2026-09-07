@@ -8,11 +8,11 @@
 #   ./Tools/docker/build_images.sh fedora44     # build just one
 #   PUSH=1 ./Tools/docker/build_images.sh        # build and push to the registry
 #
-# Pushing needs a `docker/podman login registry.gitlab.com` first. Normally you
-# do NOT need to push by hand: CI rebuilds and pushes the images automatically
-# whenever the Dockerfile or setup_linux.sh changes (see .gitlab/ci/image_jobs.yml).
-# A local push is only for a quick out-of-band refresh; this script is mostly for
-# building the image locally to reproduce/debug the CI environment.
+# These images are a local convenience for reproducing/debugging the CI build
+# environment; CI itself installs the same packages in before_script (via
+# setup_linux.sh --system-deps) and does not pull these images. Pushing is
+# optional (e.g. to share an image with a teammate) and needs a
+# `docker/podman login registry.gitlab.com` first.
 #
 # Run the resulting environment locally, e.g. to debug an AppImage/linuxdeploy
 # step, with the repo mounted:

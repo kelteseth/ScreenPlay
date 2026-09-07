@@ -1,13 +1,10 @@
 include:
 - ".gitlab/ci/base_jobs.yml"
-- ".gitlab/ci/image_jobs.yml"
 - ".gitlab/ci/build_jobs.yml"
 - ".gitlab/ci/build_release_jobs.yml"
 - ".gitlab/ci/check_jobs.yml"
 
 stages:
-# Manual rebuild of the CI base images (Tools/docker) pushed to the registry
-- images
 # None Steam build for every commit
 - build
 # Steam build for every commit
