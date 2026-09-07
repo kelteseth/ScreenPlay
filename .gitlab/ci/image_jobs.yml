@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+#
+# Jobs that (re)build the CI base images and push them to the project's
+# Container Registry with the ":latest" tag. They run automatically whenever the
+# relevant files change (the Dockerfile, the package list in setup_linux.sh, or
+# this file), so nobody has to build/push images by hand. When nothing
+# image-related changed the jobs are skipped and the build stage reuses the
+# existing image. You can also start one manually from the pipeline view to force
+# a rebuild.
+#
+# They run in the "images" stage, which is before "build", so within a single
+# pipeline the image is rebuilt and pushed before the build/AppImage jobs pull
+# it. Images are built with buildah: it is daemonless (no privileged dockerd or
+# docker-in-docker needed) and authenticates to the registry with the CI job
+# token (CI_REGISTRY_* are provided by GitLab and can push to the current
+# project's registry). STORAGE_DRIVER=vfs keeps buildah working without a FUSE
+# overlay mount; if this runner allows it, "overlay" is faster. If buildah cannot
+# create a user namespace on the runner, add "--isolation=chroot" to the build.
+#
+# Tagging is the mutable ":latest". For this project's mostly-serial pipelines
+# that is fine; the only caveat is that two pipelines on different branches that
+# both change the image at the same time would race on ":latest".
+.build_ci_image:
+  stage: images
+  interruptible: true
+  dependencies: []
+  image: quay.io/buildah/stable:latest
+  variables:
+    STORAGE_DRIVER: vfs
+    # Write Docker-format (v2s2) manifests, which the GitLab registry expects.
+    BUILDAH_FORMAT: docker
+  before_script:
+    - buildah login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  tags:
+    - docker
+    - docker_internal_vm
+
+build_image_fedora44:
+  extends: .build_ci_image
+  rules:
+    # Rebuild automatically when the image definition changes.
+    - changes:
+        - Tools/docker/Dockerfile.fedora44
+        - Tools/setup_linux.sh
+        - .gitlab/ci/image_jobs.yml
+      when: on_success
+      allow_failure: false
+    # Otherwise offer a manual force-rebuild that never blocks the pipeline.
+    - when: manual
+      allow_failure: true
+  script:
+    - buildah build -f Tools/docker/Dockerfile.fedora44 -t "$CI_REGISTRY_IMAGE/ci-fedora44:latest" .
+    - buildah push "$CI_REGISTRY_IMAGE/ci-fedora44:latest"
+
+build_image_ubuntu2604:
+  extends: .build_ci_image
+  rules:
+    - changes:
+        - Tools/docker/Dockerfile.ubuntu2604
+        - Tools/setup_linux.sh
+        - .gitlab/ci/image_jobs.yml
+      when: on_success
+      allow_failure: false
+    - when: manual
+      allow_failure: true
+  script:
+    - buildah build -f Tools/docker/Dockerfile.ubuntu2604 -t "$CI_REGISTRY_IMAGE/ci-ubuntu2604:latest" .
+    - buildah push "$CI_REGISTRY_IMAGE/ci-ubuntu2604:latest"

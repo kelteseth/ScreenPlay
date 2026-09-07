@@ -17,32 +17,12 @@
 .base_ubuntu2604_build:
   interruptible: true
   dependencies: []
+  # The system packages are baked into the prebuilt image below (the image runs
+  # `setup_linux.sh --system-deps`, which is the single source of truth for the
+  # package list); rebuild + push it with the manual build_image_ubuntu2604 job.
+  # Only the repo-version-specific setup (uv, Qt/ffmpeg via setup.py, submodules,
+  # and the source-built layer-shell-qt/ECM via setup_linux.sh) runs here per job.
   before_script:
-    # Otherwise libglib2 needs interaction
-    - export DEBIAN_FRONTEND=noninteractive
-    - apt update -y
-    # Ubuntu 26.04 ships gcc 15, cmake 4.x and libwayland 1.24 out of the box, so
-    # no gcc PPA, no kitware repo and no libwayland source build are needed here.
-    # libwayland >= 1.23 is required: Qt 6.11's QtWaylandClient headers reference
-    # the wl_fixes interface, which only exists in core Wayland from 1.23 onwards.
-    # libvulkan-dev provides <vulkan/vulkan.h>; without it Qt's QVulkanInstance
-    # is an incomplete type and ScreenPlayCore's graphics API probe fails to build.
-    # patchelf, file and desktop-file-utils are needed by Tools/build_appimage.py
-    # and linuxdeploy when packaging the AppImage.
-    # libnss3 + libnspr4 provide the NSS/NSPR runtime (libnss3.so, libnspr4.so,
-    # libsmime3.so, libplc4.so, ...) that SPWidget pulls in through QtWebEngine.
-    # Without them linuxdeploy aborts with "Could not find dependency: libnspr4.so".
-    # libasound2-dev provides the ALSA runtime (libasound.so.2), also pulled in
-    # by SPWidget through QtWebEngine's audio backend; without it linuxdeploy
-    # aborts with "Could not find dependency: libasound.so.2".
-    # libpulse-dev provides the PulseAudio runtime (libpulse.so.0), which our
-    # bundled ffmpeg's libavformat.so.61 links against; without it linuxdeploy
-    # aborts with "Could not find dependency: libpulse.so.0".
-    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 libnspr4 libasound2-dev libpulse-dev -y
-    - gcc --version
-    - g++ --version
-    - cmake --version
-    # Install uv
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
@@ -52,7 +32,7 @@
     - chmod +x Tools/setup_linux.sh
     - ./Tools/setup_linux.sh
   image:
-    name: ubuntu:26.04
+    name: ${CI_REGISTRY_IMAGE}/ci-ubuntu2604:latest
   tags:
     - docker
     - docker_internal_vm
@@ -64,44 +44,12 @@
 .base_fedora44_build:
   interruptible: true
   dependencies: []
+  # The system packages are baked into the prebuilt image below (the image runs
+  # `setup_linux.sh --system-deps`, which is the single source of truth for the
+  # package list); rebuild + push it with the manual build_image_fedora44 job.
+  # Only the repo-version-specific setup (uv, Qt/ffmpeg via setup.py, submodules,
+  # and the source-built layer-shell-qt/ECM via setup_linux.sh) runs here per job.
   before_script:
-    # Fedora equivalents of the Ubuntu package set above. Qt itself comes from
-    # aqt (see setup.py), so only the X11/Wayland/GL/vulkan dev libraries Qt and
-    # layer-shell-qt link against are needed here. nss + nspr let linuxdeploy
-    # bundle SPWidget's QtWebEngine NSS/NSPR dependencies (libnspr4.so, ...).
-    # alsa-lib provides the ALSA runtime (libasound.so.2), also pulled in by
-    # SPWidget through QtWebEngine's audio backend; without it linuxdeploy aborts
-    # with "Could not find dependency: libasound.so.2".
-    # pulseaudio-libs provides the PulseAudio runtime (libpulse.so.0), which our
-    # bundled ffmpeg's libavformat.so.61 links against; without it linuxdeploy
-    # aborts with "Could not find dependency: libpulse.so.0".
-    # patchelf/file/desktop-file-utils are used by build_appimage.py + linuxdeploy.
-    # python3-devel provides Python.h: Fedora 44 ships CPython 3.14, which has no
-    # prebuilt brotli wheel, so `uv sync` compiles it from source (via aqtinstall
-    # -> py7zr -> brotli) and needs the Python headers to do it.
-    # perl-core: the minimal fedora:44 image ships a stripped Perl that is missing
-    # core modules (IPC::Cmd, File::Compare, ...) that vcpkg's openssl Configure
-    # script uses; without them it aborts ("Perl cannot find IPC::Cmd", then a
-    # Configure exit code 2). perl-core pulls in the full core module set.
-    # libstdc++-static provides libstdc++.a: godot-cpp links the GDExtension
-    # (libScreenPlayGodotWallpaper.so) with -static-libstdc++ (its
-    # GODOTCPP_USE_STATIC_CPP default is ON), which g++ emits as
-    # "-Bstatic -lstdc++ -Bdynamic", so lld resolves -lstdc++ against the static
-    # archive only. gcc-c++ does not pull it in, so without it lld aborts with
-    # "unable to find library -lstdc++". (Ubuntu ships libstdc++.a via
-    # libstdc++-*-dev, pulled by build-essential, so only Fedora needs this.)
-    - dnf install -y gcc gcc-c++ libstdc++-static make cmake ninja-build lld git curl wget zip unzip
-      tar file patchelf desktop-file-utils pkgconf-pkg-config python3 python3-pip python3-devel
-      perl-core
-      wayland-devel wayland-protocols-devel vulkan-loader-devel mesa-libGL-devel
-      mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' 'xcb-util*' libX11-devel
-      libXrender-devel libXi-devel libXext-devel libXfixes-devel libXcursor-devel
-      libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel
-      fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs
-    - gcc --version
-    - g++ --version
-    - cmake --version
-    # Install uv
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
@@ -111,7 +59,7 @@
     - chmod +x Tools/setup_linux.sh
     - ./Tools/setup_linux.sh
   image:
-    name: fedora:44
+    name: ${CI_REGISTRY_IMAGE}/ci-fedora44:latest
   tags:
     - docker
     - docker_internal_vm

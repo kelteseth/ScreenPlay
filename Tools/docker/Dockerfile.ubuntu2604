@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+#
+# CI base image for the Ubuntu 26.04 build/AppImage jobs. It bakes in the distro
+# packages by running the project's own setup script in its package-install
+# mode, so the package list has a single source of truth (Tools/setup_linux.sh)
+# shared with bare-metal developers. Every pipeline (and a local `docker run`)
+# then starts from a ready environment.
+#
+# Rebuild + push with Tools/docker/build_images.sh, or via the manual
+# `build_image_ubuntu2604` CI job.
+#
+# Ubuntu 26.04 ships gcc 15, cmake 4.x and libwayland 1.24 out of the box, so no
+# gcc PPA, no kitware repo and no libwayland source build are needed. Qt itself
+# comes from aqt (see setup.py) and stays in the per-job before_script, since its
+# version tracks the repo; only the system packages live here.
+FROM ubuntu:26.04
+
+COPY Tools/setup_linux.sh /tmp/setup_linux.sh
+RUN bash /tmp/setup_linux.sh --system-deps && rm -f /tmp/setup_linux.sh
