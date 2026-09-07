@@ -225,7 +225,7 @@ Item {
                         rightMargin: 4
                         verticalCenter: parent.verticalCenter
                     }
-                    text: qsTr("Drag to move")
+                    text: qsTr("Drag to move · Save position in main app")
                     color: "white"
                     opacity: 0.8
                     elide: Text.ElideRight

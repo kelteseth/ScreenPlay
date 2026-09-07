@@ -955,6 +955,12 @@ void ScreenPlayManager::setWidgetsEditMode(bool widgetsEditMode)
     }
 
     emit widgetsEditModeChanged(m_widgetsEditMode);
+
+    // Leaving edit mode is the "Save position" action, so flush the debounced
+    // position save now instead of waiting out m_saveLimiter - otherwise a
+    // force-kill right after the last drag could lose the final position.
+    if (!m_widgetsEditMode)
+        saveProfiles();
 }
 
 void ScreenPlayManager::setIsPaused(bool isPaused)

@@ -346,6 +346,51 @@ Rectangle {
                     ToolTip.visible: hovered
                 }
                 ToolButton {
+                    id: miWidgetsEditMode
+                    objectName: "miWidgetsEditMode"
+                    height: 45
+                    Layout.alignment: Qt.AlignVCenter
+                    checkable: true
+                    checked: App.screenPlayManager.widgetsEditMode
+                    clip: true
+                    display: AbstractButton.TextBesideIcon
+                    text: App.screenPlayManager.widgetsEditMode ? qsTr("Save position") : ""
+                    icon.source: App.screenPlayManager.widgetsEditMode ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_done.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_move.svg"
+                    icon.width: root.iconWidth
+                    icon.height: root.iconHeight
+                    enabled: App.screenPlayManager.activeWidgetsCounter > 0
+
+                    onClicked: App.screenPlayManager.widgetsEditMode = !App.screenPlayManager.widgetsEditMode
+
+                    hoverEnabled: true
+                    ToolTip.text: qsTr("Move Widgets")
+                    ToolTip.visible: hovered && !App.screenPlayManager.widgetsEditMode
+
+                    // Slide the label in/out by animating the width the layout reads.
+                    Behavior on implicitWidth {
+                        NumberAnimation {
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    // Plain stored value, NOT a binding to activeWidgetsCounter: a binding
+                    // would always equal the current count, so "count increased" never fires.
+                    property int lastWidgetsCount: 0
+
+                    Connections {
+                        target: App.screenPlayManager
+                        function onActiveWidgetsCounterChanged() {
+                            const current = App.screenPlayManager.activeWidgetsCounter
+                            // Adding a Widget drops the user straight into edit mode so they can
+                            // place it; the labeled button then shows how to finish.
+                            if (current > miWidgetsEditMode.lastWidgetsCount)
+                                App.screenPlayManager.widgetsEditMode = true
+                            miWidgetsEditMode.lastWidgetsCount = current
+                        }
+                    }
+                }
+                ToolButton {
                     id: miCloseAll
                     objectName: "miCloseAll"
                     height: 45
