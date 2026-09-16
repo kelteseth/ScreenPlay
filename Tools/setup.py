@@ -140,6 +140,12 @@ def qt_binary_patterns() -> tuple[str, ...]:
     return ("*.so*", "*.dylib")
 
 
+def qt_has_binaries(qt_path: Path) -> bool:
+    """Whether the install holds any file the manifest would have recorded."""
+    return any(next(qt_path.rglob(pattern), None) is not None
+               for pattern in qt_binary_patterns())
+
+
 def qt_content_manifest(qt_path: Path) -> dict:
     """{relpath: {size, blake2b}} for every binary under the install — the runtime
     libraries and executables (bin/, lib/, plugins/, qml/). Keyed by POSIX relative
@@ -171,6 +177,23 @@ def run_aqt(what: str, command: str):
 
 
 def download(aqt_path: Path, qt_platform: str, skip_debug_symbols: bool = False):
+    """Fetch Qt with aqt, and leave nothing behind if that fails.
+
+    aqt does not clean up after itself. The run that died on the macOS framework
+    symlinks left a QtWebEngineCore.framework whose CMake config was present and
+    whose binary was not, and the next job configured against that wreck and failed
+    with "the imported target Qt6::WebEngineCore references a file that does not
+    exist". A tree from a failed install is not usable, so it does not survive."""
+    try:
+        install_qt(aqt_path, qt_platform, skip_debug_symbols)
+    except Exception:
+        console.print("[yellow]aqt failed — removing the incomplete install so the "
+                      "next run starts from a clean tree.[/]")
+        remove_installed_qt(aqt_path.joinpath(defines.QT_VERSION))
+        raise
+
+
+def install_qt(aqt_path: Path, qt_platform: str, skip_debug_symbols: bool = False):
     os = {"Windows": "windows", "Darwin": "mac", "Linux": "linux"}[system()]
 
     qt_packages = " ".join(qt_module_set(skip_debug_symbols))
@@ -235,6 +258,14 @@ def qt_marker_status(qt_path: Path, verify_hashes: bool = False,
         return ("stale", shortfall)
 
     stored = marker.get("files", {})
+    if not stored and qt_has_binaries(qt_path):
+        # Markers written before qt_binary_patterns() covered .so/.dylib recorded no
+        # files at all on Linux and macOS, so the loop below had nothing to compare
+        # and blessed whatever was on disk — including the half-extracted Qt that a
+        # crashed aqt run leaves behind. A marker that cannot verify anything is not
+        # a passing one. Costs one clean refetch per machine, once.
+        return ("corrupt", "install marker predates the binary manifest")
+
     for rel, meta in stored.items():
         binary = qt_path / rel
         if not binary.is_file():
@@ -261,7 +292,7 @@ def remove_installed_qt(qt_base_path: Path):
     refill, so removing it costs nothing but the download."""
     for path in (qt_base_path / defines.QT_PLATFORM, qt_base_path / "Src"):
         if path.exists():
-            console.print(f"  [dim]Removing {path} so aqt can extract cleanly…[/]")
+            console.print(f"  [dim]Removing {path}…[/]")
             shutil.rmtree(path, ignore_errors=True)
 
 
