@@ -8,7 +8,7 @@ Python tooling for ScreenPlay. Managed with **`uv`** (deps in the root
 
 | Script | Purpose |
 |---|---|
-| `setup.py` | One-time environment setup: fetch Qt via `aqtinstall`, ffmpeg, vcpkg deps, Godot. Flags like `--skip-aqt` skip steps. Rich TUI output. Cross-platform. |
+| `setup.py` | One-time environment setup: fetch Qt via `aqtinstall`, ffmpeg, vcpkg deps, Godot. `--skip-aqt` skips the Qt step, `--no-debug-symbols` fetches Qt without its debug symbols or sources (what CI uses — saves several GB), `--verify-qt` re-hashes the install. Rich TUI output. Cross-platform. |
 | `setup_linux.sh` | Linux-only prerequisite step: installs system packages (`sudo apt`, skipped under `CI`) and clones third-party dependencies. Run before `setup.py` on Linux. |
 | `build.py --preset <name>` | Configure + build + (for deploy presets) package. Reads the CMake preset and derives the version from the latest git tag. |
 | `build_godot.py`, `setup_godot.py` | Godot native wrapper build / setup. |

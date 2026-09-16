@@ -4,7 +4,9 @@
   before_script:
     - powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
     - uv sync
-    - uv run python Tools/setup.py
+    # --no-debug-symbols: CI never reads Qt's debug symbols or sources (Sentry gets
+    # our own symbols out of Build/), and they are several GB we have no room for.
+    - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
   tags:
@@ -30,14 +32,23 @@
     # libpipewire-0.3-dev provides the loopback capture backend for the audio
     # visualizer widgets (ScreenPlayAudio); without it it builds a silent stub.
     - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev libpipewire-0.3-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev -y
+    # The docker runner has no spare disk: the package lists and the .deb cache
+    # are a few hundred MB we never read again once the install is done.
+    - apt clean
+    - rm -rf /var/lib/apt/lists/*
     - gcc --version
     - g++ --version
     - cmake --version
+    - df -h .
     # Install uv
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    - uv run python Tools/setup.py
+    # --no-debug-symbols drops Qt's debug symbols (~1.2 GB compressed, several GB
+    # unpacked) and the Qt sources. Nothing in CI reads either; downloading them is
+    # what filled the runner disk and wedged the job mid-install.
+    - uv run python Tools/setup.py --no-debug-symbols
+    - df -h .
     - git submodule sync --recursive
     - git submodule update --init --recursive
     - chmod +x Tools/setup_linux.sh
@@ -63,7 +74,7 @@
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    - uv run python Tools/setup.py
+    - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
   tags:

@@ -55,29 +55,43 @@ class commands_list():
 QT_INSTALL_MARKER = ".screenplay_qt_install.json"
 
 
-def qt_module_set() -> list[str]:
+def qt_module_set(skip_debug_symbols: bool = False) -> list[str]:
     """The full aqt module list this repo installs: the shared base plus the
-    per-OS extras. Sorted so it can be compared against the install marker."""
+    per-OS extras. Sorted so it can be compared against the install marker.
+
+    skip_debug_symbols drops debug_info. Nothing we build or ship reads Qt's own
+    debug symbols — Sentry only ever gets ScreenPlay's .pdb/.debug files out of
+    Build/ — but on Linux they are ~1.2 GB compressed and several GB unpacked,
+    five times the size of the release archives. That is what fills the CI
+    runner disks, so CI passes --no-debug-symbols."""
     modules = [
         "qt3d", "qtquick3d", "qtconnectivity", "qt5compat", "qtimageformats",
         "qtmultimedia", "qtshadertools", "qtwebchannel", "qtwebengine",
         "qtwebsockets", "qtwebview", "qtpositioning",
     ]
+    debug_info = [] if skip_debug_symbols else ["debug_info"]
     if system() == "Windows":
-        modules += ["debug_info", "qtactiveqt"]
+        modules += ["qtactiveqt"] + debug_info
     elif system() == "Linux":
-        modules += ["qtwaylandcompositor", "debug_info"]
+        modules += ["qtwaylandcompositor"] + debug_info
     return sorted(modules)
 
 
-def qt_request_signature() -> dict:
-    """What we asked aqt for. A change here (version bump, a new module) means the
-    install is the wrong *shape* and must be refetched."""
+def qt_source_modules(skip_debug_symbols: bool = False) -> list[str]:
+    """Qt sources for step-through debugging. They are only ever read alongside
+    the debug symbols, so --no-debug-symbols skips the download too."""
+    return [] if skip_debug_symbols else sorted(defines.QT6_SOURCE_MODULES)
+
+
+def qt_request_signature(skip_debug_symbols: bool = False) -> dict:
+    """What we asked aqt for. A change here (version bump, a new module, dropping
+    or restoring the debug symbols) means the install is the wrong *shape* and must
+    be refetched."""
     return {
         "version": defines.QT_VERSION,
         "platform": defines.QT_PLATFORM,
-        "modules": qt_module_set(),
-        "sources": sorted(defines.QT6_SOURCE_MODULES),
+        "modules": qt_module_set(skip_debug_symbols),
+        "sources": qt_source_modules(skip_debug_symbols),
     }
 
 
@@ -92,14 +106,27 @@ def blake2b_file(path: Path, chunk: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
+def qt_binary_patterns() -> tuple[str, ...]:
+    """Globs matching the runtime binaries of an install on this OS. The dll/exe
+    patterns match nothing on Linux/macOS, which used to leave the marker file list
+    empty and the integrity check vacuous there — exactly where a half-finished
+    install (a full disk, an aborted run) needs catching. macOS framework binaries
+    carry no extension and stay out of the manifest; the plugin and qml .dylibs
+    that are covered are signal enough to spot a truncated install."""
+    if system() == "Windows":
+        return ("*.dll", "*.exe")
+    # "*.so*" also covers the versioned soname chain (libQt6Core.so.6.11.1).
+    return ("*.so*", "*.dylib")
+
+
 def qt_content_manifest(qt_path: Path) -> dict:
-    """{relpath: {size, blake2b}} for every DLL/exe under the install — the runtime
-    binaries (bin/, plugins/, qml/). Keyed by POSIX relative path so the marker is
-    stable across machines."""
+    """{relpath: {size, blake2b}} for every binary under the install — the runtime
+    libraries and executables (bin/, lib/, plugins/, qml/). Keyed by POSIX relative
+    path so the marker is stable across machines."""
     manifest = {}
-    for pattern in ("*.dll", "*.exe"):
+    for pattern in qt_binary_patterns():
         for binary in qt_path.rglob(pattern):
-            if not binary.is_file():
+            if not binary.is_file() or binary.is_symlink():
                 continue
             manifest[binary.relative_to(qt_path).as_posix()] = {
                 "size": binary.stat().st_size,
@@ -108,24 +135,43 @@ def qt_content_manifest(qt_path: Path) -> dict:
     return manifest
 
 
-def download(aqt_path: Path, qt_platform: str):
+def run_aqt(what: str, command: str):
+    """Run one aqt command and stop the whole setup if it fails.
+
+    execute() returns the exit code on failure and None on success. Ignoring that
+    return value is how a failed install-qt used to go unnoticed: aqt reported
+    "Insufficient disk space to complete installation.", setup.py carried straight
+    on to install-src, and that second run wedged on the now-full disk until the
+    CI job hit its timeout hours later. Fail on the first error instead."""
+    if execute(command):
+        raise RuntimeError(
+            f"aqt {what} failed. If the log above mentions disk space, the machine "
+            "ran out of room — see setup.py --no-debug-symbols.")
+
+
+def download(aqt_path: Path, qt_platform: str, skip_debug_symbols: bool = False):
     os = {"Windows": "windows", "Darwin": "mac", "Linux": "linux"}[system()]
 
-    qt_packages = " ".join(qt_module_set())
+    qt_packages = " ".join(qt_module_set(skip_debug_symbols))
     console.print(f"Downloading: {qt_packages} to {aqt_path}")
-    execute(f"{defines.PYTHON_EXECUTABLE} -m aqt install-qt -O  {aqt_path} {os} desktop {defines.QT_VERSION} {qt_platform} -m {qt_packages}")
+    run_aqt("install-qt", f"{defines.PYTHON_EXECUTABLE} -m aqt install-qt -O  {aqt_path} {os} desktop {defines.QT_VERSION} {qt_platform} -m {qt_packages}")
 
-    source_modules = " ".join(defines.QT6_SOURCE_MODULES)
-    console.print(f"Downloading Qt {defines.QT_VERSION} sources for debugging: {source_modules}")
-    execute(f"{defines.PYTHON_EXECUTABLE} -m aqt install-src -O {aqt_path} {os} desktop {defines.QT_VERSION} --archives {source_modules}")
+    source_modules = " ".join(qt_source_modules(skip_debug_symbols))
+    if source_modules:
+        console.print(f"Downloading Qt {defines.QT_VERSION} sources for debugging: {source_modules}")
+        run_aqt("install-src", f"{defines.PYTHON_EXECUTABLE} -m aqt install-src -O {aqt_path} {os} desktop {defines.QT_VERSION} --archives {source_modules}")
+    else:
+        console.print("[dim]Skipping Qt debug symbols and sources.[/]")
 
     tools = ["tools_ifw"]
     for tool in tools:
-        execute(
+        run_aqt(
+            f"install-tool {tool}",
             f"{defines.PYTHON_EXECUTABLE} -m aqt install-tool -O {aqt_path} {os} desktop {tool}")
 
     # Record what we just installed so subsequent runs can skip redownloading.
-    write_qt_marker(aqt_path.joinpath(defines.QT_VERSION, defines.QT_PLATFORM))
+    write_qt_marker(aqt_path.joinpath(defines.QT_VERSION, defines.QT_PLATFORM),
+                    skip_debug_symbols)
 
 
 def is_qt_installation_complete(qt_path: Path) -> bool:
@@ -135,9 +181,10 @@ def is_qt_installation_complete(qt_path: Path) -> bool:
     return qmake.is_file()
 
 
-def write_qt_marker(qt_path: Path):
+def write_qt_marker(qt_path: Path, skip_debug_symbols: bool = False):
     console.print("  [dim]Hashing installed Qt binaries for the install marker…[/]")
-    marker = {"request": qt_request_signature(), "files": qt_content_manifest(qt_path)}
+    marker = {"request": qt_request_signature(skip_debug_symbols),
+              "files": qt_content_manifest(qt_path)}
     try:
         (qt_path / QT_INSTALL_MARKER).write_text(
             json.dumps(marker, indent=2), encoding="utf-8")
@@ -152,7 +199,8 @@ def read_qt_marker(qt_path: Path):
         return None
 
 
-def qt_marker_status(qt_path: Path, verify_hashes: bool = False) -> tuple[str, str]:
+def qt_marker_status(qt_path: Path, verify_hashes: bool = False,
+                     skip_debug_symbols: bool = False) -> tuple[str, str]:
     """Compare the on-disk install against its marker.
     Returns one of: ('missing', ''), ('stale', reason), ('corrupt', reason),
     ('ok', ''). The routine check is presence+size (instant); pass
@@ -160,7 +208,7 @@ def qt_marker_status(qt_path: Path, verify_hashes: bool = False) -> tuple[str, s
     marker = read_qt_marker(qt_path)
     if marker is None:
         return ("missing", "")
-    if marker.get("request") != qt_request_signature():
+    if marker.get("request") != qt_request_signature(skip_debug_symbols):
         return ("stale", "version or module set changed")
 
     stored = marker.get("files", {})
@@ -178,7 +226,7 @@ def qt_marker_status(qt_path: Path, verify_hashes: bool = False) -> tuple[str, s
     return ("ok", "")
 
 
-def setup_qt(verify_hashes: bool = False):
+def setup_qt(verify_hashes: bool = False, skip_debug_symbols: bool = False):
     aqt_path = defines.QT_PATH
     console.print(f"Setup Qt via aqt at {aqt_path}")
 
@@ -197,14 +245,15 @@ def setup_qt(verify_hashes: bool = False):
 
     if not qt_path.exists():
         console.print(f"[yellow]Qt path not found, downloading…[/]")
-        download(aqt_path, qt_platform)
+        download(aqt_path, qt_platform, skip_debug_symbols)
         return
     if not is_qt_installation_complete(qt_path):
         console.print(f"[yellow]Qt installation appears incomplete (qmake missing), re-downloading…[/]")
-        download(aqt_path, qt_platform)
+        download(aqt_path, qt_platform, skip_debug_symbols)
         return
 
-    status, reason = qt_marker_status(qt_path, verify_hashes=verify_hashes)
+    status, reason = qt_marker_status(qt_path, verify_hashes=verify_hashes,
+                                      skip_debug_symbols=skip_debug_symbols)
     if status == "ok":
         how = "binary hashes verified" if verify_hashes else "size check"
         console.print(f"[green]✔[/] Qt {defines.QT_VERSION} is up to date ({how}).")
@@ -212,10 +261,10 @@ def setup_qt(verify_hashes: bool = False):
         # A complete install from before markers existed: adopt it by recording its
         # current file hashes instead of redownloading a pinned version we have.
         console.print(f"[green]✔[/] Qt {defines.QT_VERSION} found; writing install marker.")
-        write_qt_marker(qt_path)
+        write_qt_marker(qt_path, skip_debug_symbols)
     else:  # "stale" or "corrupt"
         console.print(f"[yellow]Qt install needs refresh ({reason}), re-downloading…[/]")
-        download(aqt_path, qt_platform)
+        download(aqt_path, qt_platform, skip_debug_symbols)
 
 
 def run_step(step_num: int, total_steps: int, label: str, fn):
@@ -231,6 +280,11 @@ def main():
         description='Build and Package ScreenPlay')
     parser.add_argument('--skip-aqt', action="store_true", dest="skip_aqt",
                         help="Downloads needed Qt binaries Windows")
+    parser.add_argument('--no-debug-symbols', action="store_true",
+                        dest="no_debug_symbols",
+                        help="Install Qt without its debug symbols or sources. "
+                             "Saves several GB of disk; use on CI and low-disk "
+                             "machines")
     parser.add_argument('--verify-qt', action="store_true", dest="verify_qt",
                         help="Re-hash (BLAKE2b) every installed Qt binary against the "
                              "install marker instead of the fast size+presence check")
@@ -310,7 +364,8 @@ def main():
         steps.append((
             f"vcpkg: install packages [{triplet}]",
             lambda t=triplet, p=vcpkg_packages: execute(
-                f"{vcpkg_command} install {p} --triplet {t} --recurse",
+                f"{vcpkg_command} install {p} --triplet {t} --recurse "
+                "--clean-buildtrees-after-build --clean-packages-after-build",
                 vcpkg_path, False
             )
         ))
@@ -321,7 +376,8 @@ def main():
 
     if not args.skip_aqt:
         steps.append(("Download Qt via aqt",
-                      lambda: setup_qt(verify_hashes=args.verify_qt)))
+                      lambda: setup_qt(verify_hashes=args.verify_qt,
+                                       skip_debug_symbols=args.no_debug_symbols)))
 
     # --- Run all steps -------------------------------------------------------
     total_steps = len(steps)
