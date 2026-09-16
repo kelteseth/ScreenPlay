@@ -10,6 +10,7 @@ import util
 import macos_make_universal
 import json
 import hashlib
+import shutil
 import setup_godot
 from sys import stdout
 
@@ -83,10 +84,30 @@ def qt_source_modules(skip_debug_symbols: bool = False) -> list[str]:
     return [] if skip_debug_symbols else sorted(defines.QT6_SOURCE_MODULES)
 
 
+def qt_request_shortfall(installed: dict, wanted: dict) -> str:
+    """What the installed Qt is missing relative to what we are asking for, or ""
+    when it already covers the request.
+
+    Deliberately a subset test rather than equality. An install that carries the
+    debug symbols and sources still satisfies a --no-debug-symbols run, and
+    throwing it away to fetch a smaller copy of the same Qt wastes a multi-GB
+    download on the persistent macOS and Windows runners. Only a different Qt, a
+    different platform, or a genuinely absent module is worth a refetch."""
+    installed = installed or {}
+    for key, label in (("version", "Qt version"), ("platform", "platform")):
+        if installed.get(key) != wanted[key]:
+            return f"{label} changed ({installed.get(key)} → {wanted[key]})"
+    for key, label in (("modules", "modules"), ("sources", "sources")):
+        missing = sorted(set(wanted[key]) - set(installed.get(key) or []))
+        if missing:
+            return f"missing {label}: {', '.join(missing)}"
+    return ""
+
+
 def qt_request_signature(skip_debug_symbols: bool = False) -> dict:
-    """What we asked aqt for. A change here (version bump, a new module, dropping
-    or restoring the debug symbols) means the install is the wrong *shape* and must
-    be refetched."""
+    """What we asked aqt for, recorded in the install marker. Compared against a
+    later request by qt_request_shortfall(), which decides whether what is on disk
+    still covers it."""
     return {
         "version": defines.QT_VERSION,
         "platform": defines.QT_PLATFORM,
@@ -208,8 +229,10 @@ def qt_marker_status(qt_path: Path, verify_hashes: bool = False,
     marker = read_qt_marker(qt_path)
     if marker is None:
         return ("missing", "")
-    if marker.get("request") != qt_request_signature(skip_debug_symbols):
-        return ("stale", "version or module set changed")
+    shortfall = qt_request_shortfall(marker.get("request"),
+                                     qt_request_signature(skip_debug_symbols))
+    if shortfall:
+        return ("stale", shortfall)
 
     stored = marker.get("files", {})
     for rel, meta in stored.items():
@@ -224,6 +247,22 @@ def qt_marker_status(qt_path: Path, verify_hashes: bool = False,
             if blake2b_file(qt_path / rel) != meta.get("blake2b"):
                 return ("corrupt", f"hash mismatch for {rel}")
     return ("ok", "")
+
+
+def remove_installed_qt(qt_base_path: Path):
+    """Delete the installed Qt so the refetch extracts into a clean tree.
+
+    aqt is not idempotent. Re-running install-qt over an existing install makes
+    py7zr call symlink_to() on symlinks that are already on disk, and it dies with
+    FileExistsError on the first macOS framework it meets:
+        [Errno 17] File exists: 'Versions/Current/QtWebEngineCore'
+    We only get here having already decided to refetch, and everything under
+    <repo>/../aqt/<version>/ is a download cache setup.py owns and is about to
+    refill, so removing it costs nothing but the download."""
+    for path in (qt_base_path / defines.QT_PLATFORM, qt_base_path / "Src"):
+        if path.exists():
+            console.print(f"  [dim]Removing {path} so aqt can extract cleanly…[/]")
+            shutil.rmtree(path, ignore_errors=True)
 
 
 def setup_qt(verify_hashes: bool = False, skip_debug_symbols: bool = False):
@@ -249,6 +288,7 @@ def setup_qt(verify_hashes: bool = False, skip_debug_symbols: bool = False):
         return
     if not is_qt_installation_complete(qt_path):
         console.print(f"[yellow]Qt installation appears incomplete (qmake missing), re-downloading…[/]")
+        remove_installed_qt(qt_base_path)
         download(aqt_path, qt_platform, skip_debug_symbols)
         return
 
@@ -264,6 +304,7 @@ def setup_qt(verify_hashes: bool = False, skip_debug_symbols: bool = False):
         write_qt_marker(qt_path, skip_debug_symbols)
     else:  # "stale" or "corrupt"
         console.print(f"[yellow]Qt install needs refresh ({reason}), re-downloading…[/]")
+        remove_installed_qt(qt_base_path)
         download(aqt_path, qt_platform, skip_debug_symbols)
 
 
