@@ -22,11 +22,11 @@ and widget processes and talks to them over an SDK/IPC channel.
 | `ScreenPlayWidget/` | The widget render process |
 | `ScreenPlayWorkshop/` | Steam Workshop browse/upload/profile (`SteamSDK`, `steam_appid.txt`) |
 | `ScreenPlayWeather/`, `ScreenPlaySysInfo/`, `ScreenPlayShader/` | Bundled widget / effect modules |
-| `Tools/` | Python build & dev tooling — see `Tools/CLAUDE.md` |
+| `Tools/` | Python build & dev tooling — see `Tools/AGENTS.md` |
 | `ThirdParty/` | Vendored / submoduled deps (Steam, Godot, ffmpeg, QArchive, qqcoro, chuck_tester) |
 
 `ScreenPlayCore/`, `ScreenPlaySDK/`, `ScreenPlayWallpaper/`, and
-`ScreenPlayWorkshop/` each have their own `CLAUDE.md` with the module's
+`ScreenPlayWorkshop/` each have their own `AGENTS.md` with the module's
 architecture and traps — read it before working in that module.
 
 ## Build
@@ -75,16 +75,19 @@ uv run Tools/build.py --preset windows-deploy-release
   `SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only`
   (comment-style per language). Checked by `Tools/check_license_header.py`.
 - Formatting: `clang-format` (C++), `qmlformat` (QML), `cmake-format` (CMake).
-  Run the checks in `Tools/` before committing — see `Tools/CLAUDE.md`.
+  Run the checks in `Tools/` before committing — see `Tools/AGENTS.md`.
 - QML: this repo uses Qt 6 conventions (no import version numbers, `SPCore`
   module, `Layout.*` sizing). The Qt skills below enforce these.
+- C++: the `cpp-style` skill holds the full conventions. It describes the code
+  as it actually is — Qt containers, `QObject* parent`, `auto` by judgement —
+  and has no blanket "always X" rules. Load it before writing or reviewing C++.
 - **Comments: only for non-obvious *why*** — a real gotcha, workaround, or
   subtle constraint the next reader can't infer from the code. Do **not** add
   comments that restate what the code does, narrate obvious intent, or explain
   standard API usage. When in doubt, leave it out. Prefer clear names over a
   comment.
 - Changelogs follow a strict user-facing / net-effect convention — see
-  `Docs/Changelogs/CLAUDE.md` and the `changelog` skill.
+  `Docs/Changelogs/AGENTS.md` and the `changelog` skill.
 
 ## Commits
 
@@ -93,14 +96,14 @@ uv run Tools/build.py --preset windows-deploy-release
   (`glab mr list --source-branch "$(git branch --show-current)"`), then verify
   that MR's section in `Docs/Changelogs/<year>/Changelog.md` covers the change
   being committed — add a new entry or amend the existing one as needed (follow
-  `Docs/Changelogs/CLAUDE.md`). Don't commit code changes with a stale changelog.
+  `Docs/Changelogs/AGENTS.md`). Don't commit code changes with a stale changelog.
   Also check the MR description still reads soundly for the change (overall
   summary + biggest points; view it with `glab mr view <id>`), and update it if
   the change makes it stale.
 - **Run the format checks before committing.** CI's `check` stage fails on
   unformatted code — it runs `check_format_cmake.py`, `check_format_cpp.py`, and
   `check_format_qml.py` with `--check` (Clang 21). Run them locally first (see
-  `Tools/CLAUDE.md`) so the pipeline stays green.
+  `Tools/AGENTS.md`) so the pipeline stays green.
 - **Never commit without explicit confirmation.** Draft the message, show it,
   and wait for a go-ahead before running `git commit` (same for amending or
   rewriting history).
@@ -115,6 +118,8 @@ uv run Tools/build.py --preset windows-deploy-release
   (lint & deep review), `qt-cpp-docs` / `qt-qml-docs`, `qt-qml-test`,
   `qt-cmake-project`. Prefer these when producing or reviewing Qt C++/QML.
   Also bundles the Qt Documentation MCP for live API lookups.
-- **Project skills** — `changelog` (Docs/Changelogs), `chuck-testing` /
-  `chuck-repair` / `chuck-visual` / `chuck-mcp-explorer` (integration tests),
+- **Project skills** — `cpp-style` (C++ conventions — load before writing or
+  reviewing any .h/.cpp), `gitlab-review-mr` (pre-merge review of the current
+  branch), `changelog` (Docs/Changelogs), `chuck-testing` / `chuck-repair` /
+  `chuck-visual` / `chuck-mcp-explorer` (integration tests),
   `tester-integration`.

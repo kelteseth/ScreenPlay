@@ -281,3 +281,6 @@ Build/*
 /ScreenPlay/assets/wizardfiles/godot/.godot/*
 *.qmlproject.user
 /uv
+
+# Claude Code: per-user settings stay local; .claude/settings.json and skills are shared
+.claude/settings.local.json
