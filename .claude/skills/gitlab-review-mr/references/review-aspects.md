@@ -23,6 +23,8 @@ member read before it is initialised.
 House-style checks worth making (all from `cpp-style`):
 
 - New `QObject` `.cpp` missing its trailing `#include "moc_*.cpp"`.
+- New `Q_OBJECT` class missing `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")`
+  (Suggestion; an existing class the MR only edits is not a finding).
 - An unexpected early return with no `qCWarning`/`qCCritical` before it.
 - Qt creeping into `ipcframebuffer.h` / `ScreenPlayCoreIpcLib` — that source also
   compiles into the Godot GDExtension, which cannot link Qt. The target is also

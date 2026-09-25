@@ -55,15 +55,21 @@ below is an "always X" rule, and a review must not be run as one.
   exception and keep PascalCase (`PropertyHelpers.h`, `HelpersCommon.h`).
 - Classes `PascalCase`, functions and variables `camelCase`, members `m_`,
   file-scope statics `s_`. No `get` prefix: `name()`, not `getName()`.
-- Enums are `enum class` with `Q_ENUM`. See `contenttypes.h` for the pattern,
-  including the `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")` line every
-  QML-visible enum host needs.
+- Enums are `enum class` with `Q_ENUM`. See `contenttypes.h` for the pattern.
 
 ## QObject, QML and properties
 
 ScreenPlay **uses Qt's object model as intended** — this is where it differs most
 from stricter C++ house styles:
 
+- **Every `Q_OBJECT` class carries
+  `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")`** right after `Q_OBJECT`
+  / `QML_ELEMENT`, whether or not it has an enum today. QML then has to write
+  `ContentTypes.InstalledType.VideoWallpaper` instead of getting the values
+  dumped into the class scope, where two enums with the same value name
+  collide silently. Adding it up front means an enum added later is already
+  scoped. Older classes without it get it when they are next touched, not in a
+  sweep.
 - `explicit Foo(QObject* parent = nullptr)` is the normal constructor.
   **Qt parent ownership is used here and is fine.**
 - Declare properties in full, with `FINAL`:
@@ -232,6 +238,7 @@ Not a ceremony — just the things that actually break:
 
 - [ ] SPDX header on every new file
 - [ ] New `QObject` `.cpp` ends with its `moc_*.cpp` include
+- [ ] New `Q_OBJECT` class has `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")`
 - [ ] `uv run Tools/check_format_cpp.py` clean (CI gate)
 - [ ] Every unexpected early return logs `qCWarning` / `qCCritical` first
 - [ ] No worker-thread lambda touches `this`, a model, or a watcher

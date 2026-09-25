@@ -22,6 +22,7 @@ class ScreenPlayManager : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("")
+    Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
 
     Q_PROPERTY(int activeWallpaperCounter READ activeWallpaperCounter WRITE setActiveWallpaperCounter NOTIFY activeWallpaperCounterChanged FINAL)
     Q_PROPERTY(bool isMuted READ isMuted WRITE setIsMuted NOTIFY isMutedChanged FINAL)
@@ -58,6 +59,8 @@ Points that matter:
 
 - `QML_ELEMENT` registers the type with the module; `QML_UNCREATABLE("")` for
   anything QML may only *use*, never instantiate.
+- `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")` goes on **every**
+  `Q_OBJECT` class, enum or not (see below).
 - Trivial getters are defined inline in the header; anything with logic goes to
   the `.cpp`.
 - Members initialise with braces at the declaration (`{ 0 }`), so there is no
@@ -88,7 +91,8 @@ public:
 
 `Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")` is what makes QML write
 `ContentTypes.InstalledType.VideoWallpaper` instead of dumping the values into
-the enclosing scope. Every enum host that QML touches carries it.
+the enclosing scope. It goes on every `Q_OBJECT` class, not only on the ones
+that have an enum today, so an enum added later is scoped from the start.
 
 When an enum gains a value, grep for the places that map it — `contenttypes.h`
 documents its own fan-out (`Util::getInstalledTypeFromString`,
