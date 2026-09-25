@@ -32,7 +32,7 @@ architecture and traps — read it before working in that module.
 ## Build
 
 Prerequisites are installed by the setup scripts: Qt (via `aqtinstall` into
-`../aqt/6.11.1/msvc2022_64`), vcpkg dependencies, ffmpeg, and optionally Godot.
+`../aqt/6.11.2/msvc2022_64`), vcpkg dependencies, ffmpeg, and optionally Godot.
 Python tooling is managed with **`uv`** (`pyproject.toml` + `uv.lock`).
 
 ```bash

@@ -136,7 +136,7 @@ def qt_binary_patterns() -> tuple[str, ...]:
     that are covered are signal enough to spot a truncated install."""
     if system() == "Windows":
         return ("*.dll", "*.exe")
-    # "*.so*" also covers the versioned soname chain (libQt6Core.so.6.11.1).
+    # "*.so*" also covers the versioned soname chain (libQt6Core.so.6.11.2).
     return ("*.so*", "*.dylib")
 
 
