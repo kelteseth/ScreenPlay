@@ -6,6 +6,7 @@ Written for this repo:
   Load before writing, editing or reviewing any `.h`/`.cpp`.
 - **`gitlab-review-mr`** — pre-merge review of the current branch. Reports
   findings in the terminal and never posts to GitLab.
+- **`build-and-test`** — building via `Tools/build.py --log`, unit tests, runtime logs, chuck UI tests.
 - **`changelog`** — authoring `Docs/Changelogs/<year>/Changelog.md`.
 
 The `chuck-*` and `tester-integration` skills are **copies** from the

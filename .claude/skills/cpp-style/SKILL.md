@@ -219,7 +219,8 @@ ScreenPlay is a **multi-process** app, and most real bugs live at its seams.
 
 - Unit tests are `tst_*` Qt Test executables under `<Module>/tests/` or
   `<Module>/src/`, built when `SCREENPLAY_TESTS=ON` (on for all dev presets) and
-  run with `ctest` from the build dir.
+  run directly (they are not registered with ctest). How, and how to capture
+  their output: the `build-and-test` skill.
 - Anything touching the profile must pass `--isolated-appdata`, or the test run
   destroys the real `profiles.json`.
 - UI/integration coverage is the chuck_tester WebSocket framework — see the

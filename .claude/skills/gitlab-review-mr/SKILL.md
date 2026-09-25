@@ -12,8 +12,8 @@ description: 'Review the current ScreenPlay branch or merge request before mergi
 ScreenPlay is an AGPL/commercial dual-licensed project with **one developer**.
 That changes what a review is for, so start here:
 
-- **The output is for Elias, in the terminal. Nothing is ever posted to GitLab.**
-  No inline threads, no MR notes, no summary comment — not on his own MRs, not on
+- **The output is for the developer, in the terminal. Nothing is ever posted to GitLab.**
+  No inline threads, no MR notes, no summary comment — not on the maintainer's own MRs, not on
   a contributor's. `glab` is used **read-only**, to fetch context.
 - **Signal only.** There is no second reviewer to catch a bad finding, and no
   team to impress with thoroughness. A review that reports twelve things so that
@@ -23,7 +23,7 @@ That changes what a review is for, so start here:
   the script instead of writing a paragraph.
 - **No process theater.** Don't suggest adding tests, docs, or abstraction
   because a checklist says so. Suggest them when their absence will actually cost
-  him something concrete, and say what.
+  the project something concrete, and say what.
 - **Respect the house style.** `cpp-style` and `AGENTS.md` describe deliberate
   choices — Qt containers, `QObject* parent`, `auto` by judgement. A finding that
   contradicts them is wrong by definition, not a difference of opinion.
@@ -52,7 +52,7 @@ it silently. If `glab` is missing or there is no MR, continue from the diff alon
 
 **Who wrote it matters for tone, not for rigor.** A contributor MR gets the same
 scrutiny plus the license checks in Step 5; the findings still go to the terminal,
-where Elias decides what to say to them in his own words.
+where the developer decides what to say to them in their own words.
 
 ## Step 2 — Run the deterministic checks first
 

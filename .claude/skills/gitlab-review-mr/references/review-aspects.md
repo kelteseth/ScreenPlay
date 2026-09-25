@@ -177,6 +177,10 @@ Not "add tests" as reflex. Ask what a regression here would cost:
   `profiles.json`. **Critical.**
 - UI flows belong in the chuck_tester suites (`ScreenPlay/tests/ui/python`), not
   in a Qt Test executable.
+- **A new user-facing feature with no chuck test, or a user-visible bug fix
+  with no regression test, is Important.** This is the house rule in
+  `build-and-test`, which also lists the exemptions. Check that the MR updated
+  that skill's coverage map when it closed a gap.
 
 ---
 

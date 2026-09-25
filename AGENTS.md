@@ -41,6 +41,13 @@ cmake --preset windows-msvc-debug          # configure  (Build/MSVC_Debug/)
 cmake --build --preset windows-msvc-debug  # build
 ```
 
+From a terminal (or as an agent), use the script instead — it loads the MSVC
+environment itself, builds only what you name, and summarises errors:
+
+```bash
+uv run Tools/build.py --preset windows-msvc-release --target ScreenPlayApp --log
+```
+
 On **Linux**, first run `Tools/setup_linux.sh` — it installs the system packages
 (via `sudo apt`, skipped under `CI`) and clones the third-party dependencies,
 then use `uv run Tools/setup.py` for Qt/ffmpeg and the `linux-*` CMake presets.
@@ -61,7 +68,8 @@ uv run Tools/build.py --preset windows-deploy-release
 
 - **Unit tests** — `tst_*` targets (e.g. `tst_timeline`, `tst_external_process`,
   `tst_sdk`, `tst_GifOptimizer`) built when `SCREENPLAY_TESTS=ON` (on for dev
-  presets). Run via `ctest` in the build dir.
+  presets). They are not registered with ctest; run the executables directly
+  (see the `build-and-test` skill).
 - Pass `--isolated-appdata` to sandbox `profiles.json`/logs to Qt test-mode dirs
   so a test run never destroys the user's real profile.
 - **UI / integration tests** use the **chuck_tester** framework (WebSocket UI
@@ -118,7 +126,8 @@ uv run Tools/build.py --preset windows-deploy-release
   (lint & deep review), `qt-cpp-docs` / `qt-qml-docs`, `qt-qml-test`,
   `qt-cmake-project`. Prefer these when producing or reviewing Qt C++/QML.
   Also bundles the Qt Documentation MCP for live API lookups.
-- **Project skills** — `cpp-style` (C++ conventions — load before writing or
+- **Project skills** — `build-and-test` (how to build, read diagnostics, run
+  unit/UI tests and find runtime logs), `cpp-style` (C++ conventions — load before writing or
   reviewing any .h/.cpp), `gitlab-review-mr` (pre-merge review of the current
   branch), `changelog` (Docs/Changelogs), `chuck-testing` / `chuck-repair` /
   `chuck-visual` / `chuck-mcp-explorer` (integration tests),
