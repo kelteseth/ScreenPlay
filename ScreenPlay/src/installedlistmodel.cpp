@@ -250,22 +250,6 @@ QHash<int, QByteArray> InstalledListModel::roleNames() const
 }
 
 /*!
-    \brief Append an ProjectFile to the list.
-*/
-void InstalledListModel::append(const QString& projectJsonFilePath, ContentTypes::ExampleContent exampleContent)
-{
-    ProjectFile projectFile;
-    projectFile.projectJsonFilePath = QFileInfo(projectJsonFilePath);
-    if (!projectFile.init()) {
-        return;
-    }
-    projectFile.exampleContent = exampleContent;
-    beginInsertRows(QModelIndex(), m_screenPlayFiles.size(), m_screenPlayFiles.size());
-    m_screenPlayFiles.append(std::move(projectFile));
-    endInsertRows();
-}
-
-/*!
     \brief Loads all installed and default content.
            - Skips if the loadContentFuture is already running.
            - Skips projects.json without a "type" field.
@@ -277,10 +261,26 @@ void InstalledListModel::loadInstalledContent()
         return;
     }
     m_isLoading = true;
-    auto unused = QtConcurrent::run([this]() {
-        int counter = 0;
+
+    // Parse on a background thread, but only with values captured here: the
+    // model, its watcher and count must be mutated on the GUI thread, where
+    // the QML view reads them. The watcher's finished signal brings the
+    // result back.
+    const QString installedPath = m_globalVariables->localStoragePath().toLocalFile();
+    QString examplesPath;
+    // Shipped example content lives next to the executable and is loaded
+    // read-only (non-deletable). Skip when the user opted out, or when the
+    // storage path already points at the example dir (dev builds).
+    if (m_settings && m_settings->includeExampleContent()) {
+        examplesPath = m_globalVariables->examplesPath().toLocalFile();
+        if (examplesPath == installedPath || !QDir(examplesPath).exists())
+            examplesPath.clear();
+    }
+
+    m_loadContentFutureWatcher.setFuture(QtConcurrent::run([installedPath, examplesPath]() {
+        QVector<ProjectFile> projectFiles;
         QSet<QString> loadedFolders;
-        auto loadFiles = [&](const QString path, bool asExample) {
+        auto loadFiles = [&](const QString& path, bool asExample) {
             const QFileInfoList list = QDir(path).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs);
 
             for (const QFileInfo& item : list) {
@@ -295,47 +295,48 @@ void InstalledListModel::loadInstalledContent()
                 if (asExample && loadedFolders.contains(folderName))
                     continue;
 
-                const auto exampleContent = asExample
+                ProjectFile projectFile;
+                projectFile.projectJsonFilePath = QFileInfo(absoluteFilePath);
+                if (!projectFile.init())
+                    continue;
+                projectFile.exampleContent = asExample
                     ? ContentTypes::exampleContentFromFolderName(folderName)
                     : ContentTypes::ExampleContent::UserInstalled;
-                append(absoluteFilePath, exampleContent);
+                projectFiles.append(std::move(projectFile));
                 loadedFolders.insert(folderName);
-                counter += 1;
             }
         };
-        const QString installedPath = m_globalVariables->localStoragePath().toLocalFile();
         loadFiles(installedPath, false);
+        if (!examplesPath.isEmpty())
+            loadFiles(examplesPath, true);
+        return projectFiles;
+    }));
 
-        // Shipped example content lives next to the executable and is loaded
-        // read-only (non-deletable). Skip when the user opted out, or when the
-        // storage path already points at the example dir (dev builds).
-        if (m_settings && m_settings->includeExampleContent()) {
-            const QString examplesPath = m_globalVariables->examplesPath().toLocalFile();
-            if (!examplesPath.isEmpty() && examplesPath != installedPath && QDir(examplesPath).exists())
-                loadFiles(examplesPath, true);
+    QObject::connect(&m_loadContentFutureWatcher, &QFutureWatcher<QVector<ProjectFile>>::finished, this, [this]() {
+        const QVector<ProjectFile> projectFiles = m_loadContentFutureWatcher.result();
+        if (!projectFiles.isEmpty()) {
+            beginInsertRows(QModelIndex(), m_screenPlayFiles.size(), m_screenPlayFiles.size() + projectFiles.size() - 1);
+            m_screenPlayFiles.append(projectFiles);
+            endInsertRows();
         }
-
-        setCount(counter);
+        setCount(m_screenPlayFiles.size());
 
         // Register any newly downloaded content directories with the watcher.
-        // Must run on the main thread since QFileSystemWatcher is not thread-safe.
-        QMetaObject::invokeMethod(this, [this]() {
-            const QString rootPath = m_globalVariables->localStoragePath().toLocalFile();
-            const QStringList alreadyWatched = m_fileSystemWatcher.directories() + m_fileSystemWatcher.files();
-            for (const QFileInfo& subDir : QDir(rootPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
-                if (!alreadyWatched.contains(subDir.absoluteFilePath()))
-                    m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
-                QDirIterator newFilesIter(subDir.absoluteFilePath(), { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks);
-                while (newFilesIter.hasNext()) {
-                    const QString fp = newFilesIter.next();
-                    if (!alreadyWatched.contains(fp))
-                        m_fileSystemWatcher.addPath(fp);
-                }
-            } }, Qt::QueuedConnection);
+        const QString rootPath = m_globalVariables->localStoragePath().toLocalFile();
+        const QStringList alreadyWatched = m_fileSystemWatcher.directories() + m_fileSystemWatcher.files();
+        for (const QFileInfo& subDir : QDir(rootPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
+            if (!alreadyWatched.contains(subDir.absoluteFilePath()))
+                m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
+            QDirIterator newFilesIter(subDir.absoluteFilePath(), { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks);
+            while (newFilesIter.hasNext()) {
+                const QString fp = newFilesIter.next();
+                if (!alreadyWatched.contains(fp))
+                    m_fileSystemWatcher.addPath(fp);
+            }
+        }
 
-        emit installedLoadingFinished();
         m_isLoading = false;
-    });
+        emit installedLoadingFinished(); }, Qt::SingleShotConnection);
 }
 
 /*!

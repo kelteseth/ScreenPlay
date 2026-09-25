@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileSystemWatcher>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QString>
 #include <QVector>
@@ -70,9 +71,6 @@ public slots:
 
 private:
     void loadInstalledContent();
-    void append(
-        const QString& projectJsonFilePath,
-        ContentTypes::ExampleContent exampleContent = ContentTypes::ExampleContent::UserInstalled);
 
 signals:
     void installedLoadingFinished();
@@ -86,6 +84,7 @@ private:
     int m_previewRevision { 0 };
     QTimer m_reloadLimiter;
     std::atomic_bool m_isLoading { false };
+    QFutureWatcher<QVector<ProjectFile>> m_loadContentFutureWatcher;
 
     std::shared_ptr<GlobalVariables> m_globalVariables;
     std::shared_ptr<Settings> m_settings;
