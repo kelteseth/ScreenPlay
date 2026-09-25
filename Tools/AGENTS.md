@@ -10,7 +10,8 @@ Python tooling for ScreenPlay. Managed with **`uv`** (deps in the root
 |---|---|
 | `setup.py` | One-time environment setup: fetch Qt via `aqtinstall`, ffmpeg, vcpkg deps, Godot. `--skip-aqt` skips the Qt step, `--no-debug-symbols` fetches Qt without its debug symbols or sources (what CI uses — saves several GB), `--verify-qt` re-hashes the install. Rich TUI output. Cross-platform. |
 | `setup_linux.sh` | Linux-only prerequisite step: installs system packages (`sudo apt`, skipped under `CI`) and clones third-party dependencies. Run before `setup.py` on Linux. |
-| `build.py --preset <name>` | Configure + build + (for deploy presets) package. Reads the CMake preset and derives the version from the latest git tag. |
+| `build.py --preset <name>` | Deploy presets (`*-deploy-release`, what CI runs): **delete `Build/`**, then configure, build, install and zip; version from the latest git tag. Dev presets: incremental build, configure only if unconfigured, never clean. `--target <t>...` (dev only) builds just those targets; `--log [path]` tees output to `<build dir>/build.log` and prints a parsed summary. Loads the MSVC env and Qt `PATH` itself. |
+| `build_output_parser.py` | Parser behind `build.py --log`: turns a log into deduplicated, errors-first markdown (`build_diagnostics.md`). Standalone: `-f <log> [--all] [--json]`. |
 | `build_godot.py`, `setup_godot.py` | Godot native wrapper build / setup. |
 | `download_ffmpeg.py`, `download_util.py` | Streaming downloads with real progress bars and a proper User-Agent (raw `urllib` is blocked by bot protection). |
 | `build_and_publish_steam.py`, `ci_release.py` | CI/release automation — normally only run in CI. |

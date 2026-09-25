@@ -17,6 +17,7 @@ from typing import Tuple
 from pathlib import Path
 import macos_sign
 import build_godot
+import build_output_parser
 from util import sha256, cd_repo_root_path, repo_root_path, zipdir, run, get_vs_env_dict, get_latest_git_tag, parse_semver, semver_to_string, check_universal_binary
 from sys import stdout
 
@@ -94,6 +95,16 @@ def execute(
     # Sets all platform spesific paths, arguments etc.
     [build_config, build_result] = setup(build_config)
 
+    # Dev presets have no install prefix: incremental build only, no clean,
+    # install or zip. Deploy presets (what CI runs) take the full path below.
+    if not build_config.install_folder:
+        prepare_log_file(build_config)
+        return dev_build(build_config, build_result)
+    if build_config.targets:
+        raise RuntimeError("--target is only supported for dev presets; deploy presets build everything")
+    if not build_config.screenplay_version:
+        raise RuntimeError("Deploy builds need a SemVer git tag for the version")
+
     build_result.build = Path(build_config.build_folder)
     build_result.bin = Path(build_config.bin_dir)
 
@@ -101,6 +112,7 @@ def execute(
     # 3rd party tools like the crashreporter create local
     # temporary files in the build directory.
     clean_build_dir(build_config)
+    prepare_log_file(build_config)
 
     # Runs cmake configure and cmake build
     step_time = time.time()
@@ -212,7 +224,7 @@ def setup(build_config: BuildConfig) -> Tuple[BuildConfig, BuildResult]:
         build_config.executable_file_ending = ".exe"
         env_dict = get_vs_env_dict()
         env_dict["PATH"] = env_dict["PATH"] + \
-            ";" + str(Path(build_config.qt_bin_path).joinpath("bin").resolve()) + \
+            ";" + str(Path(build_config.qt_bin_path).resolve()) + \
             ";" + str(build_config.ifw_root_path.resolve())
         os.environ.update(env_dict)
 
@@ -228,6 +240,8 @@ def setup(build_config: BuildConfig) -> Tuple[BuildConfig, BuildResult]:
     
     # Set up result paths
     build_result.build = Path(build_config.build_folder)
+    if not build_config.install_folder:
+        return build_config, build_result
     build_result.install = Path(build_config.install_folder)
     build_result.bin = Path(build_config.bin_dir)
     
@@ -246,18 +260,85 @@ def build(build_config: BuildConfig, build_result: BuildResult) -> BuildResult:
     # Configure
     cmake_configure = f'cmake --preset={build_config.preset_name}'
     print(f"cmake configure: {cmake_configure} at {build_config.root_path}")
-    run(cmake_configure, cwd=build_config.root_path)
+    run_logged(cmake_configure, build_config)
 
     # Build
     cmake_build = f'cmake --build --preset={build_config.preset_name}'
     print(f"cmake build: {cmake_build} at {build_config.root_path}")
-    run(cmake_build, cwd=build_config.root_path)
-    
+    run_logged(cmake_build, build_config)
+
     # Install (this populates the install folder)
     cmake_install = f'cmake --install {build_config.build_folder}'
     print(f"cmake install: {cmake_install}")
-    run(cmake_install, cwd=build_config.root_path)
+    run_logged(cmake_install, build_config)
+    print_diagnostics(build_config)
 
+    return build_result
+
+
+def run_logged(cmd: str, build_config: BuildConfig):
+    """Run cmd; with --log, also append its output to the log file.
+
+    Ninja's "[n/N] Building ..." progress lines go to the log only, so the
+    console shows what matters: warnings, errors and phase markers.
+    """
+    if not build_config.log_file:
+        run(cmd, cwd=build_config.root_path)
+        return
+    with open(build_config.log_file, "a", encoding="utf-8", errors="replace") as log:
+        log.write(f"$ {cmd}\n")
+        proc = subprocess.Popen(cmd, shell=True, cwd=build_config.root_path, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        for line in proc.stdout:
+            log.write(line)
+            if not re.match(r"^\[\d+/\d+\] ", line):
+                stdout.write(line)
+        if proc.wait() != 0:
+            raise RuntimeError(f"Failed to execute {cmd}")
+
+
+def prepare_log_file(build_config: BuildConfig):
+    """Resolve --log (bare flag means <build dir>/build.log) and start it empty,
+    so the summary only covers this run."""
+    if build_config.log_file is None:
+        return
+    if build_config.log_file == "":
+        build_config.log_file = str(Path(build_config.build_folder).joinpath("build.log"))
+    log = Path(build_config.log_file)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.unlink(missing_ok=True)
+
+
+def print_diagnostics(build_config: BuildConfig) -> bool:
+    """Print the parsed summary of the log. Returns True when it has errors."""
+    if not build_config.log_file or not Path(build_config.log_file).is_file():
+        return False
+    markdown, has_errors = build_output_parser.summarize(Path(build_config.log_file))
+    print()
+    print(markdown)
+    return has_errors
+
+
+def dev_build(build_config: BuildConfig, build_result: BuildResult) -> BuildResult:
+    """Incremental build of a dev preset: configure only when the build dir has
+    no cache yet, build the requested targets, never clean, install or zip."""
+    start_time = time.time()
+    try:
+        if not Path(build_config.build_folder).joinpath("CMakeCache.txt").is_file():
+            cmake_configure = f'cmake --preset={build_config.preset_name}'
+            print(f"cmake configure: {cmake_configure}")
+            run_logged(cmake_configure, build_config)
+        cmake_build = f'cmake --build --preset={build_config.preset_name}'
+        if build_config.targets:
+            cmake_build += " --target " + " ".join(build_config.targets)
+        print(f"cmake build: {cmake_build}")
+        run_logged(cmake_build, build_config)
+    except RuntimeError as error:
+        print(f"❌ {error}")
+        print_diagnostics(build_config)
+        exit(1)
+    print_diagnostics(build_config)
+    print(f"⏱️ Build completed in: {time.time() - start_time:.1f}s")
     return build_result
 
 
@@ -324,31 +405,35 @@ def zip(build_config: BuildConfig, build_result: BuildResult) -> BuildResult:
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(
-        description='Build and Package ScreenPlay')
-    parser.add_argument('--preset', action="store", dest="preset",
+        description='Build ScreenPlay. Deploy presets (*-deploy-release) wipe Build/, then build, '
+                    'install and zip. Dev presets build incrementally and never clean.')
+    parser.add_argument('--preset', action="store", dest="preset", required=True,
                         help="Sets the used CMake preset")
     parser.add_argument('--sign_osx', action="store_true", dest="sign_osx", default=False,
                         help="Signs the executable on macOS. This requires a valid Apple Developer ID set up.")
+    parser.add_argument('--target', nargs="+", dest="targets", default=[], metavar="TARGET",
+                        help="Dev presets only: build just these targets (e.g. ScreenPlayApp tst_timeline)")
+    parser.add_argument('--log', nargs="?", const="", default=None, dest="log", metavar="PATH",
+                        help="Write cmake output to PATH (default: <build dir>/build.log) and print a parsed "
+                             "error/warning summary, also saved as build_diagnostics.md next to it")
     args = parser.parse_args()
 
+    # Only deploy builds need the version; execute() enforces it there.
+    screenplay_version = ""
     tag = get_latest_git_tag()
-    if tag:
-        print(f"Latest Git tag: {tag}")
-        semver = parse_semver(tag)
-        if semver:
-            print(f"Parsed SemVer: {semver}")
-            screenplay_version = semver_to_string(semver)
-        else:
-            print("Failed to parse SemVer.")
-            exit(-1)
+    semver = parse_semver(tag) if tag else None
+    if semver:
+        print(f"Latest Git tag: {tag}, SemVer: {semver}")
+        screenplay_version = semver_to_string(semver)
     else:
-        print("No git tags found.")
-        exit(-1)
+        print(f"No SemVer git tag found (latest: {tag})")
 
     build_config = BuildConfig()
     build_config.screenplay_version = screenplay_version
     build_config.preset_name = args.preset
     build_config.sign_osx = args.sign_osx
+    build_config.targets = args.targets
+    build_config.log_file = args.log
 
 
     execute(build_config)
