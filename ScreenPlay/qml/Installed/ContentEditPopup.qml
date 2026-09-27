@@ -102,7 +102,7 @@ Popup {
         const target = root.renderVideo ? videoOutput : widgetLoader.item
         if (!target)
             return
-        const outPath = root.localPath + "/preview.png"
+        const outPath = root.localPath + "/preview.png";
         const started = target.grabToImage(function (result) {
             if (result.saveToFile(outPath)) {
                 captureButton.flashSuccess()

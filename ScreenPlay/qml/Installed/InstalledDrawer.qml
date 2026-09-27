@@ -401,10 +401,10 @@ Drawer {
                         }
                     }
                     function updateButtonEnabledState() {
-                        const selectedAndValid = monitorSelection.isSelected && timeline.selectedTimelineIndex > -1;
+                        const selectedAndValid = monitorSelection.isSelected && timeline.selectedTimelineIndex > -1
 
                         // Create a proper model index using the index() method
-                        const modelIndex = App.monitorListModel.index(App.monitorListModel.selectedIndex, 0);
+                        const modelIndex = App.monitorListModel.index(App.monitorListModel.selectedIndex, 0)
 
                         // Now use this model index with the data() method
                         const state = App.monitorListModel.data(modelIndex, MonitorListModel.MonitorRole.AppState)

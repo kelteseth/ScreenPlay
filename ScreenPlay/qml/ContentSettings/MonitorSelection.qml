@@ -92,16 +92,16 @@ Rectangle {
     }
 
     function resize(): void {
-        console.debug(LoggingCategories.monitorSelection, "MonitorSelection resize started");
+        console.debug(LoggingCategories.monitorSelection, "MonitorSelection resize started")
 
         // 1. Get the total desktop size
         let totalDesktopSize = App.monitorListModel.totalDesktopSize()
-        console.debug(LoggingCategories.monitorSelection, "Total desktop size:", totalDesktopSize.width, "x", totalDesktopSize.height);
+        console.debug(LoggingCategories.monitorSelection, "Total desktop size:", totalDesktopSize.width, "x", totalDesktopSize.height)
 
         // 2. Get root item dimensions
         let rootWidth = root.width
         let rootHeight = root.height
-        console.debug(LoggingCategories.monitorSelection, "Root dimensions:", rootWidth, "x", rootHeight);
+        console.debug(LoggingCategories.monitorSelection, "Root dimensions:", rootWidth, "x", rootHeight)
 
         // 3. Calculate scaling factor
         let margin = 10
@@ -109,10 +109,10 @@ Rectangle {
         let availableHeight = rootHeight - 2 * margin
         let scaleX = availableWidth / totalDesktopSize.width
         let scaleY = availableHeight / totalDesktopSize.height
-        let scaleFactor = Math.min(scaleX, scaleY, 1);
+        let scaleFactor = Math.min(scaleX, scaleY, 1)
 
         // Ensure we don't scale up
-        console.debug(LoggingCategories.monitorSelection, "Scale factor:", scaleFactor);
+        console.debug(LoggingCategories.monitorSelection, "Scale factor:", scaleFactor)
 
         // 4. Resize and position repeater items
         let scaledWidth = totalDesktopSize.width * scaleFactor
@@ -142,7 +142,7 @@ Rectangle {
             console.debug(LoggingCategories.monitorSelection, "MonitorSelection: onMonitorReloadCompleted")
 
             let currentSelectedIndex = root.getSelectedMonitorIndex()
-            root.resize();
+            root.resize()
 
             // Restore selection or default to 0 if nothing selected
             if (currentSelectedIndex < 0) {

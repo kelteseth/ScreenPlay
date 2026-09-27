@@ -21,7 +21,7 @@ Item {
     onMediaContentChanged: {
         print("src")
         const src = parseItem(model.mediaContent, 'url="', '"')
-        print("src", src);
+        print("src", src)
         //img.source = src;
     }
 
@@ -52,7 +52,7 @@ Item {
         anchors.fill: parent
         onClicked: {
             print(model.category)
-            print(model.mediaContent);
+            print(model.mediaContent)
             //Qt.openUrlExternally(model.link);
         }
     }

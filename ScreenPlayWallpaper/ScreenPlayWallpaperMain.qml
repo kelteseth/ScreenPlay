@@ -66,7 +66,7 @@ Rectangle {
         imgCover.source = Qt.resolvedUrl("file:///" + Wallpaper.windowsDesktopProperties.wallpaperPath)
         switch (Wallpaper.windowsDesktopProperties.wallpaperStyle) {
         case 10:
-            imgCover.fillMode = Image.PreserveAspectCrop;
+            imgCover.fillMode = Image.PreserveAspectCrop
             // We only support fade in for one screen
             if (Wallpaper.activeScreensList.length !== 1)
                 return
@@ -199,7 +199,7 @@ Rectangle {
                 }
             }
             if (loader.status === Loader.Error) {
-                print("ScreenPlayWallpaper encountered an error and will be terminated.");
+                print("ScreenPlayWallpaper encountered an error and will be terminated.")
                 // Must be callLater so we do not kill on startup
                 // See  emit window.qmlStart();
                 Qt.callLater(function () {

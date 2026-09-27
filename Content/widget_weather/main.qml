@@ -29,7 +29,7 @@ Item {
     function mapWeatherCode(code) {
         const weather_time = ""
         // or "-day", "-night"
-        const weather_prefix = "wi" + weather_time + "-"
+        const weather_prefix = "wi" + weather_time + "-";
         // https://open-meteo.com/en/docs
         // WMO Weather interpretation codes (WW)
         // to https://erikflowers.github.io/weather-icons/

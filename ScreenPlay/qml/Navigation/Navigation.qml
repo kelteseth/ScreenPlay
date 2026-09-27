@@ -400,7 +400,7 @@ Rectangle {
                     icon.width: root.iconWidth
                     icon.height: root.iconHeight
                     onClicked: {
-                        App.screenPlayManager.removeAllRunningWidgets(false);
+                        App.screenPlayManager.removeAllRunningWidgets(false)
                         // true -> saves profiles.json
                         App.screenPlayManager.removeAllRunningWallpapers(true).then(result => {
                             if (!result.success) {

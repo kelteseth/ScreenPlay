@@ -423,7 +423,7 @@ Item {
                                 }
                             }
                             onActivated: {
-                                App.settings.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue);
+                                App.settings.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue)
                                 // Apply immediately to every running wallpaper process.
                                 App.screenPlayManager.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue)
                             }
@@ -1123,7 +1123,7 @@ Item {
                         description: qsTr("If your ScreenPlay missbehaves this is a good way to look for answers. This shows all logs and warning during runtime.")
                         buttonText: qsTr("Show Logs")
                         onButtonPressed: {
-                            const logsPath = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/ScreenPlay/Logs"
+                            const logsPath = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/ScreenPlay/Logs";
                             App.util.openFolderInExplorer(logsPath)
                         }
                     }

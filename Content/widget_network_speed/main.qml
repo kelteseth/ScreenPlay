@@ -101,7 +101,7 @@ Item {
             var arr = samples
             arr.push(v)
             if (arr.length > 60)
-                arr.shift();
+                arr.shift()
             // Reassign a new array so the samplesChanged property signal fires.
             samples = arr.slice()
         }
@@ -113,7 +113,7 @@ Item {
             var arr = samples
             arr.push(v)
             if (arr.length > 60)
-                arr.shift();
+                arr.shift()
             // Reassign a new array so the samplesChanged property signal fires.
             samples = arr.slice()
         }
@@ -173,7 +173,7 @@ Item {
                     ctx.stroke()
                     ctx.lineTo(width, height)
                     ctx.lineTo(0, height)
-                    ctx.closePath();
+                    ctx.closePath()
                     // Aurora fill: fade the accent down to transparent instead
                     // of a flat translucent block.
                     var c = stat.accent

@@ -125,7 +125,7 @@ Item {
                 if (contextMenu.updateGodotItem)
                     contextMenu.updateGodotItem.destroy()
 
-                const pos = delegate.mapToItem(root, position.x, position.y);
+                const pos = delegate.mapToItem(root, position.x, position.y)
                 // Disable duplicate opening. The can happen if we
                 // call popup when we are in the closing animtion.
                 if (contextMenu.visible || contextMenu.opened)

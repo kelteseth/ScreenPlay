@@ -16,7 +16,7 @@ Window {
         id: weather
         city: "Friedrichshafen"
         onReady: {
-            rp.model = weather.days;
+            rp.model = weather.days
             // Qt bug https://bugreports.qt.io/browse/QTBUG-105137
             test()
         }
@@ -27,7 +27,7 @@ Window {
     function mapWeatherCode(code) {
         const weather_time = ""
         // or "-day", "-night"
-        const weather_prefix = "wi" + weather_time + "-"
+        const weather_prefix = "wi" + weather_time + "-";
         // https://open-meteo.com/en/docs
         // WMO Weather interpretation codes (WW)
         // to https://erikflowers.github.io/weather-icons/

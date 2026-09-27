@@ -70,7 +70,7 @@ Drawer {
             root.subscribed = steamWorkshop.itemOps.isSubscribed(detail.publishedFileId)
             root.subscriptionStateKnown = true
             root.creatorSteamID = detail.steamIDOwner
-            tagListModel.clear();
+            tagListModel.clear()
             // Even if the tags array is empty it still contains
             // one empty string, resulting in an empty button
             if (detail.tags.length > 1) {
