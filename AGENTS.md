@@ -48,6 +48,10 @@ environment itself, builds only what you name, and summarises errors:
 uv run Tools/build.py --preset windows-msvc-release --target ScreenPlayApp --log
 ```
 
+If `ccache` is on `PATH` (`winget install ccache`, `apt install ccache`,
+`brew install ccache`), CMake uses it automatically. Turn it off with
+`-DSCREENPLAY_CCACHE=OFF`.
+
 On **Linux**, first run `Tools/setup_linux.sh` — it installs the system packages
 (via `sudo apt`, skipped under `CI`) and clones the third-party dependencies,
 then use `uv run Tools/setup.py` for Qt/ffmpeg and the `linux-*` CMake presets.

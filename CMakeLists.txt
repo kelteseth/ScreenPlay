@@ -20,6 +20,8 @@ get_project_version(SCREENPLAY_VERSION)
 include(GetBuildInfo)
 get_build_info()
 
+include(Ccache NO_POLICY_SCOPE)
+
 # This must be set before project()
 if(APPLE)
     set(CMAKE_OSX_ARCHITECTURES
