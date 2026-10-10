@@ -66,7 +66,7 @@ executables and print nothing to the console, so write the results to a file:
 
 ```bash
 cd Build/MSVC_Release/ScreenPlay
-PATH="$(cd ../../../../aqt/6.11.2/msvc2022_64/bin && pwd):$PATH" \
+PATH="$(cd ../../../../aqt/6.12.0/msvc2022_64/bin && pwd):$PATH" \
     ./tst_timeline.exe -o "$TMP/tst_timeline.txt,txt"; echo "rc=$?"
 tail -3 "$TMP/tst_timeline.txt"
 ```

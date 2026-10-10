@@ -316,5 +316,5 @@ Period: 2026-01-01 – present
 - **App settings moved from the Windows registry to an INI file.** The `QSettings` store is now a `settings.ini` next to `profiles.json`, one location on every platform. Clean break — old registry values are not migrated. `Util::settingsFilePath()` is the single source for the path. ([`7f1618c5`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/7f1618c5))
 
 **Dependencies**
-- **Qt 6.11.2** (was 6.11.1). Not 6.11.3, whose packages currently ship without Qt WebEngine and Qt Pdf, and not 6.12, which releases WebEngine as a separate product (6.140.x) and needs `setup.py` changes first.
+- **Qt 6.12.0** (was 6.11.1), with **Qt WebEngine 6.140.0**. Since 6.12, WebEngine is versioned separately. aqt master still installs a stale pre-release WebEngine for 6.12 that crashes the wallpaper process on start (missing `QAccessibleInterface` entry point), so `pyproject.toml` pins aqt to the head of [aqtinstall#1048](https://github.com/miurahr/aqtinstall/pull/1048) and `setup.py` requests `qtwebengine@6.140.0`. Return to aqt master once that PR is merged.
 - **vcpkg** rebased onto current microsoft/vcpkg master (2026-09-24). The `screenplay-vcpkg` fork still carries the patched godot-cpp 4.5 port, as upstream is on 4.4 without the `GODOTCPP_TARGET` fix ([godot-cpp#1882](https://github.com/godotengine/godot-cpp/issues/1882)).

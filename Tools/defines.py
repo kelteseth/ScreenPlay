@@ -21,7 +21,9 @@ elif sys.platform == "linux":
 REPO_PATH =  Path(__file__, "../../").resolve()
 THIRDPATH_PATH =  Path(REPO_PATH, "ThirdParty").resolve()
 QT_PATH = path = Path(REPO_PATH, "../aqt").resolve()
-QT_VERSION = "6.11.2"
+QT_VERSION = "6.12.0"
+# Since Qt 6.12, WebEngine is versioned separately and must be requested as qtwebengine@<version>.
+QT_WEBENGINE_VERSION = "6.140.0"
 QT_BIN_PATH = QT_PATH.joinpath(f"{QT_VERSION}/{QT_PLATFORM}/bin")
 # Qt source modules for debugging - excludes qtwebengine which pulls chromium
 QT6_SOURCE_MODULES = [

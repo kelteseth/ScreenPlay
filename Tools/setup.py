@@ -67,7 +67,8 @@ def qt_module_set(skip_debug_symbols: bool = False) -> list[str]:
     runner disks, so CI passes --no-debug-symbols."""
     modules = [
         "qt3d", "qtquick3d", "qtconnectivity", "qt5compat", "qtimageformats",
-        "qtmultimedia", "qtshadertools", "qtwebchannel", "qtwebengine",
+        "qtmultimedia", "qtshadertools", "qtwebchannel",
+        f"qtwebengine@{defines.QT_WEBENGINE_VERSION}",
         "qtwebsockets", "qtwebview", "qtpositioning",
     ]
     debug_info = [] if skip_debug_symbols else ["debug_info"]
@@ -136,7 +137,7 @@ def qt_binary_patterns() -> tuple[str, ...]:
     that are covered are signal enough to spot a truncated install."""
     if system() == "Windows":
         return ("*.dll", "*.exe")
-    # "*.so*" also covers the versioned soname chain (libQt6Core.so.6.11.2).
+    # "*.so*" also covers the versioned soname chain (libQt6Core.so.6.12.0).
     return ("*.so*", "*.dylib")
 
 
