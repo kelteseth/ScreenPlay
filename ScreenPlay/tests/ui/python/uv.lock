@@ -101,7 +101,7 @@ wheels = [
 
 [[package]]
 name = "chuck"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "../../../../ThirdParty/chuck_tester/chuck" }
 dependencies = [
     { name = "mcp" },
