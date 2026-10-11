@@ -53,7 +53,11 @@ VCPKG_BASE_PACKAGES =  [
         "libxml2"
     ]
 PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
-FFMPEG_VERSION_MAC = "8.0"
+# macOS uses the ffmpeg.martin-riedl.de static builds, which exist for arm64 and
+# amd64. Both are merged with lipo into one universal binary, matching the
+# arm64;x86_64 app build. The build ids pin the exact download per arch.
+FFMPEG_VERSION_MAC = "9.0.2"
+FFMPEG_BUILD_IDS_MAC = {"arm64": "1789931890", "amd64": "1789931006"}
 FFMPEG_VERSION_WIN = "8.1.1"
 # Linux uses the johnvansickle.com "release" static build (self-contained, no
 # extra shared libs) so it can be bundled into the AppImage. The build is a
