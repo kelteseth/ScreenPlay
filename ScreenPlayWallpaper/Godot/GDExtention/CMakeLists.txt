@@ -245,7 +245,8 @@ file(
 set(GODOT_EXPORT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/godot_export.stamp")
 add_custom_command(
     OUTPUT "${GODOT_EXPORT_STAMP}"
-    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_extension_build
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_extension_build --build_type
+            $<IF:$<CONFIG:Debug>,debug,release>
     COMMAND ${CMAKE_COMMAND} -E touch "${GODOT_EXPORT_STAMP}"
     DEPENDS ${GODOT_PROJECT_FILES}
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -305,7 +306,7 @@ add_dependencies(GodotExport ScreenPlayGodotWallpaper)
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
-    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists --build_type $<IF:$<CONFIG:Debug>,debug,release>
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (if bundle missing)"
     VERBATIM)
@@ -401,7 +402,8 @@ elseif(UNIX)
     # Install exported Godot wallpaper files for Linux
     set(GODOT_WALLPAPER_EXE "$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot")
     set(GODOT_WALLPAPER_PCK "$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayWallpaperGodot.pck")
-    set(GODOT_EXTENSION_SO "$<TARGET_FILE_DIR:ScreenPlayApp>/ScreenPlayGodotWallpaper.so")
+    # The Godot export copies the library next to the binary under its own name (lib prefix, plus the "d" postfix for debug exports).
+    set(GODOT_EXTENSION_SO "$<TARGET_FILE_DIR:ScreenPlayApp>/$<TARGET_FILE_NAME:${PROJECT_NAME}>")
 
     install(
         PROGRAMS "${GODOT_WALLPAPER_EXE}"

@@ -252,7 +252,7 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
 
 bool ScreenPlayGodotWallpaper::connect_to_named_pipe()
 {
-    m_localSocket.setEndpoint("ScreenPlay");
+    m_localSocket.setEndpoint("ScreenPlayIPC");
     m_pipeConnected = m_localSocket.connect();
     return m_pipeConnected;
 }

@@ -10,7 +10,7 @@
 TEST_CASE("Test LocalSocket (Windows named pipe) with Python echo server", "[LocalSocket][integration]")
 {
     LocalSocket client;
-    client.setEndpoint("ScreenPlay");
+    client.setEndpoint("ScreenPlayIPC");
     REQUIRE(client.connect());
     const int count = 100;
 

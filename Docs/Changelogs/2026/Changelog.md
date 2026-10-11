@@ -18,7 +18,7 @@ Period: 2026-01-01 – present
 - **Quit on macOS**: Quit ScreenPlay, Cmd+Q and Quit in the dock closed the app but left every wallpaper running. They now close all wallpapers and widgets first ([`b040b568`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/b040b568))
 - **Godot wallpapers start more reliably**: the wallpaper now waits for the Godot process to be ready instead of using a fixed timer ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
 - **macOS release build**: fixed code signing and install paths for the macOS release build, including the bundled Godot editor and wallpaper ([`663bfd9b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/663bfd9b), [`feaa6ce3`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/feaa6ce3))
-- **macOS ffmpeg permissions**: ffmpeg and ffprobe were sometimes not marked as executable after unpacking ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23))
+- **macOS ffmpeg**: ffmpeg and ffprobe now run natively on Apple Silicon and Intel Macs, so video import no longer needs Rosetta. They were also sometimes not marked as executable after unpacking ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23), [`eb1c8e57`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/eb1c8e57))
 
 #### Removed
 - **X11 wallpapers on Linux**: wallpapers now need Wayland. X11 desktops are no longer supported. On X11 the wallpaper does not start and prints a clear message why ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))

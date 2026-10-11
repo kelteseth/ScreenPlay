@@ -62,7 +62,8 @@ ScreenPlayManager::ScreenPlayManager(
     // "ScreenPlayIPC", not "ScreenPlay": on Linux Qt binds the socket at
     // <temp>/<name>, and <temp>/ScreenPlay is already the app's log directory,
     // so listen() failed every run and no wallpaper could connect. Keep this
-    // name in sync with main.cpp and ScreenPlaySDK.
+    // name in sync with main.cpp, ScreenPlaySDK and the Godot extension
+    // (ScreenPlayGodotWallpaper::connect_to_named_pipe).
     if (!m_server->listen("ScreenPlayIPC")) {
         // A previous run may have left a stale socket file (crash or kill -9).
         // removeServer() unlinks it so we can bind again.

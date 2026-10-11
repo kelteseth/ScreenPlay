@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import os
+import re
 import util
 import shutil
 import defines
@@ -54,6 +55,20 @@ def detect_preset_from_path(abs_build_path: Path) -> str:
     return ""
 
 
+def detect_build_type_from_path(abs_build_path: Path) -> str:
+    """Guess debug or release from the build path when CMake did not pass it.
+
+    Checks every path component, not just the last one, because on macOS the
+    path ends in .../ScreenPlay.app/Contents/MacOS. Only a whole "debug" word
+    counts (Clang_Debug, MSVC-Debug), so RelWithDebInfo stays release - its
+    GDExtension has no "d" postfix and is built against template_release.
+    """
+    for part in abs_build_path.parts:
+        if re.search(r"(^|[_\-.])debug($|[_\-.])", part, re.IGNORECASE):
+            return "debug"
+    return "release"
+
+
 def build_godot_extension(preset: str):
     """Build the ScreenPlayGodotWallpaper CMake target using presets."""
     root_path = util.repo_root_path()
@@ -77,6 +92,7 @@ def main():
     parser.add_argument('--skip_if_exists', dest="skip_if_exists", default=False, action="store_true", help='Skips the build if the exported executable already exists. Used for faster CMake configure')
     parser.add_argument('--skip_extension_build', dest="skip_extension_build", default=False, action="store_true", help='Skip rebuilding the GDExtension via CMake before exporting. Use when invoking from inside a CMake build to avoid recursion.')
     parser.add_argument('--preset', dest="preset", type=str, default="", help='CMake build preset to use for building the GDExtension before export. Auto-detected from --build_path if not specified.')
+    parser.add_argument('--build_type', dest="build_type", choices=["debug", "release"], default="", help='Export type. CMake passes this from the build config. Auto-detected from --build_path if not specified.')
 
     args = parser.parse_args()
 
@@ -96,13 +112,7 @@ def main():
             print(f"Skipping build, because {defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE} exists")
             sys.exit(0)
 
-    # Check full path for debug indicators, not just the last component,
-    # because on macOS the path ends in .../ScreenPlay.app/Contents/MacOS
-    abs_build_path_str = str(abs_build_path).lower()
-    if 'debug' in abs_build_path_str:
-        build_type = "debug"
-    else:
-        build_type = "release"
+    build_type = args.build_type if args.build_type else detect_build_type_from_path(abs_build_path)
 
     # Build the GDExtension native library before exporting the Godot project.
     # This ensures the dylib/dll/so is up-to-date when Godot bakes it into

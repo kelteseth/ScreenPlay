@@ -5,7 +5,7 @@ import win32file
 import pywintypes
 import time
 
-PIPE_NAME = 'ScreenPlay'
+PIPE_NAME = 'ScreenPlayIPC'
 
 def create_pipe():
     return win32pipe.CreateNamedPipe(

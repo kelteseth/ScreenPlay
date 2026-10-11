@@ -11,25 +11,25 @@ var loaded_scene_instance: Node = null
 var cmdline_args: PackedStringArray = []
 var connect_retry_timer: Timer
 
-#Guards against overlapping reloads(e.g.the file watcher firing while a
-#timeline - switch reload is still in flight).
+# Guards against overlapping reloads (e.g. the file watcher firing while a
+# timeline-switch reload is still in flight).
 var is_reloading: bool = false
 
-#Crossfade overlay : a snapshot of the last rendered frame is shown on top and
-#faded out to reveal the freshly loaded scene, mirroring the video crossfade.
+# Crossfade overlay: a snapshot of the last rendered frame is shown on top and
+# faded out to reveal the freshly loaded scene, mirroring the video crossfade.
 const TRANSITION_DURATION: float = 0.4
 var transition_layer: CanvasLayer = null
 var transition_rect: TextureRect = null
 
-#Startup crossfade : the real OS desktop background is shown on top while the
-#wallpaper scene loads, then faded out to reveal it - the same "no black flash"
-#effect the Qt wallpaper backends get from DesktopProperties.Read through the
-#shared Qt - free ScreenPlayCoreDesktopBackgroundLib(get_desktop_background()).
+# Startup crossfade: the real OS desktop background is shown on top while the
+# wallpaper scene loads, then faded out to reveal it - the same "no black flash"
+# effect the Qt wallpaper backends get from DesktopProperties. Read through the
+# shared Qt-free ScreenPlayCoreDesktopBackgroundLib (get_desktop_background()).
 const STARTUP_FADE_DURATION: float = 0.6
 var startup_cover_layer: CanvasLayer = null
 
-#Pings main ScreenPlay application that
-#this wallpaper is still active
+# Pings main ScreenPlay application that
+# this wallpaper is still active
 func ping_alive():
 	var success = screen_play_wallpaper.send_ping()
 	if not success:
@@ -39,21 +39,21 @@ func terminate():
 	screen_play_wallpaper.exit()
 	get_tree().quit()
 
-#Checks for messages from the main ScreenPlay instance
-#for example for propery changes or commands like quit
+# Checks for messages from the main ScreenPlay instance
+# for example for propery changes or commands like quit
 func check_messages():
-#read_from_pipe() returns one complete message per call(the C++ side
-#reassembles partial / coalesced pipe reads) - drain them all this tick.
-#NOTE : never write raw text back into the pipe here : unframed bytes
-#corrupt the shared frame stream on the ScreenPlay side.
+	# read_from_pipe() returns one complete message per call (the C++ side
+	# reassembles partial/coalesced pipe reads) - drain them all this tick.
+	# NOTE: never write raw text back into the pipe here: unframed bytes
+	# corrupt the shared frame stream on the ScreenPlay side.
 	while true:
 		var msg = screen_play_wallpaper.read_from_pipe()
 		if msg.is_empty():
 			return
 		_handle_message(msg)
 
-#Maps the enum key names sent by the main app(e.g."Fps60", "Bilinear") to
-#the numeric strings the native wrapper stores.
+# Maps the enum key names sent by the main app (e.g. "Fps60", "Bilinear") to
+# the numeric strings the native wrapper stores.
 const FPS_MAP := {
 	"Fps1": "1",
 	"Fps6": "6",
@@ -84,8 +84,8 @@ func _handle_message(msg: String):
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 
-#Commands are dispatched explicitly and never fall through to the
-#generic property handlers below.
+	# Commands are dispatched explicitly and never fall through to the
+	# generic property handlers below.
 	if data.has("command"):
 		match str(data["command"]):
 			"quit":
@@ -96,7 +96,7 @@ func _handle_message(msg: String):
 				print("Unknown command: ", data["command"])
 		return
 
-#Live single - property changes arrive without a command field.
+	# Live single-property changes arrive without a command field.
 	_apply_properties(data)
 
 ## Applies any Godot settings present in a message (fps, 3D scale, scale mode).
@@ -134,12 +134,12 @@ func _handle_replace(data: Dictionary) -> void:
 			screen_play_wallpaper.set_projectPackageFile(new_package)
 			content_changed = true
 
-#Apply settings first so reload_wallpaper() re - applies them to the new scene.
+	# Apply settings first so reload_wallpaper() re-applies them to the new scene.
 	_apply_properties(data)
 
 	if content_changed:
-#Sync the watcher up - front so it doesn't race this reload and fire a
-#redundant one when it notices the(expected) path change.
+		# Sync the watcher up-front so it doesn't race this reload and fire a
+		# redundant one when it notices the (expected) path change.
 		last_pck_modified_time = FileAccess.get_modified_time(screen_play_wallpaper.get_fullPckPath())
 		reload_wallpaper()
 
@@ -232,36 +232,36 @@ func reload_wallpaper():
 	var pck_path = screen_play_wallpaper.get_fullPckPath()
 	print("Reloading wallpaper from: ", pck_path)
 
-#Snapshot the current frame so it can be faded out over the new scene.
+	# Snapshot the current frame so it can be faded out over the new scene.
 	_capture_transition_overlay()
 
-#Unload current scene
+	# Unload current scene
 	unload_scene()
 
-#Small delay to ensure resources are freed
+	# Small delay to ensure resources are freed
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-#Load new scene
+	# Load new scene
 	if not load_scene(pck_path):
 		print("Failed to reload wallpaper scene")
 		_fade_out_transition()
-#Keep the watcher in sync so it does not immediately retry the reload.
+		# Keep the watcher in sync so it does not immediately retry the reload.
 		last_pck_modified_time = FileAccess.get_modified_time(pck_path)
 		is_reloading = false
 		return
 
-#Reapply current settings
+	# Reapply current settings
 	apply_all_settings()
 
-#Let the new scene render a couple of frames before revealing it, so the
-#crossfade lands on a real frame instead of a black one.
+	# Let the new scene render a couple of frames before revealing it, so the
+	# crossfade lands on a real frame instead of a black one.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_fade_out_transition()
 
-#Keep the watcher's timestamp in sync with the file we just loaded so it
-#does not detect a "change" and reload a second time.
+	# Keep the watcher's timestamp in sync with the file we just loaded so it
+	# does not detect a "change" and reload a second time.
 	last_pck_modified_time = FileAccess.get_modified_time(pck_path)
 	print("Wallpaper reloaded successfully")
 	is_reloading = false
@@ -326,8 +326,8 @@ func _show_startup_cover() -> void:
 	startup_cover_layer.layer = 127  # Above the wallpaper scene, below the reload overlay (128).
 	add_child(startup_cover_layer)
 
-#Solid / letterbox color behind the image(also the whole cover for a
-#solid - color desktop).
+	# Solid / letterbox color behind the image (also the whole cover for a
+	# solid-color desktop).
 	var color_rect := ColorRect.new()
 	color_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	color_rect.color = bg.get("color", Color(0, 0, 0, 1))
@@ -348,8 +348,8 @@ func _show_startup_cover() -> void:
 func _fade_out_startup_cover() -> void:
 	if startup_cover_layer == null:
 		return
-#Let the freshly loaded scene render a couple of frames first so the fade
-#lands on real content, not a half - initialized(black) frame.
+	# Let the freshly loaded scene render a couple of frames first so the fade
+	# lands on real content, not a half-initialized (black) frame.
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -371,7 +371,7 @@ func unload_scene():
 		print("Unloading current scene...")
 		loaded_scene_instance.queue_free()
 		loaded_scene_instance = null
-#Force garbage collection of resources
+		# Force garbage collection of resources
 		await get_tree().process_frame
 
 ## Applies all current settings (used after reload)
@@ -383,10 +383,10 @@ func apply_all_settings():
 
 ## Applies initial settings from parsed arguments (call after init)
 func apply_initial_settings(arg_dict: Dictionary):
-#Volume is parsed and stored in parse_args(); apply it to the audio bus.
+	# Volume is parsed and stored in parse_args(); apply it to the audio bus.
 	apply_volume(screen_play_wallpaper.get_volume())
 
-#Handle optional fps argument
+	# Handle optional fps argument
 	if arg_dict.has("fps"):
 		screen_play_wallpaper.set_fps(arg_dict["fps"])
 		apply_fps(screen_play_wallpaper.get_fps())
@@ -395,7 +395,7 @@ func apply_initial_settings(arg_dict: Dictionary):
 		Engine.set_max_fps(60)
 		print("No fps argument provided, using default 60 FPS")
 
-#Handle optional 3D scale argument
+	# Handle optional 3D scale argument
 	if arg_dict.has("3d-scale"):
 		screen_play_wallpaper.set_scale3d(arg_dict["3d-scale"].to_float())
 		apply_3d_scale(screen_play_wallpaper.get_scale3d())
@@ -404,7 +404,7 @@ func apply_initial_settings(arg_dict: Dictionary):
 		get_viewport().scaling_3d_scale = 1.0
 		print("No 3d-scale argument provided, using default 1.0")
 
-#Handle optional 3D scale mode argument
+	# Handle optional 3D scale mode argument
 	if arg_dict.has("3d-scale-mode"):
 		screen_play_wallpaper.set_scale3dMode(arg_dict["3d-scale-mode"])
 		apply_3d_scale_mode(screen_play_wallpaper.get_scale3dMode())
@@ -439,18 +439,18 @@ func _ready():
 		return
 
 	var path = screen_play_wallpaper.get_fullPckPath()
-
-#Store initial modification time
+	
+	# Store initial modification time
 	last_pck_modified_time = FileAccess.get_modified_time(path)
 
-#Cover the viewport with the real desktop background before the(possibly
-#slow) PCK load so the wallpaper never flashes black on startup.
+	# Cover the viewport with the real desktop background before the (possibly
+	# slow) PCK load so the wallpaper never flashes black on startup.
 	_show_startup_cover()
 
 	if not load_scene(path):
 		print("Failed to load the PCK file.")
-#No not call terminate here because we did not
-#yet setup via screenplay_manager.init()
+		# No not call terminate here because we did not
+		# yet setup via screenplay_manager.init()
 		get_tree().quit()
 		return
 	
@@ -459,11 +459,11 @@ func _ready():
 		printerr("Unable to setup screen")
 		get_tree().quit()
 		return
-
-#Apply settings after init() is called
+	
+	# Apply settings after init() is called
 	apply_initial_settings(arg_dict)
 
-#The scene is loaded and configured; reveal it by fading the desktop cover.
+	# The scene is loaded and configured; reveal it by fading the desktop cover.
 	_fade_out_startup_cover()
 
 	if not screen_play_wallpaper.get_pipeConnected():
@@ -473,8 +473,8 @@ func _ready():
 		connect_retry_timer.start()
 	else:
 		_try_send_welcome()
-
-#Start file watching
+	
+	# Start file watching
 	file_watch_timer.start()
 
 func _on_connect_retry():
@@ -520,12 +520,12 @@ func load_scene(path: String) -> bool:
 func parse_args() -> Dictionary:
 	cmdline_args = OS.get_cmdline_args()
 	print("Parse args:", cmdline_args)
-
-#Override with test args if only the default argument is provided
+	
+	# Override with test args if only the default argument is provided
 	if cmdline_args.size() == 2:
 		cmdline_args = PackedStringArray([
-			"--projectpath",
-#"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
+			"--projectpath", 
+			#"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
 			"/Users/eliassteurer/Library/Application Support/Steam/steamapps/workshop/content/672870/2025_11_09_120527/",
 			"--appID", "qmz9lq4wglox5DdYaXumVgRSDeZYAUjC", 
 			"--screens", "{0}", 
@@ -536,15 +536,15 @@ func parse_args() -> Dictionary:
 			"--3d-scale", "1.0",
 			"--3d-scale-mode", "0"
 		])
-
-#Convert to regular array for processing
+	
+	# Convert to regular array for processing
 	var args: Array = Array(cmdline_args)
-
-#Remove the first argument if it's the main.tscn file
+				
+	# Remove the first argument if it's the main.tscn file
 	if args.size() > 0 and args[0] == "res://main.tscn":
 		args = args.slice(1)
-
-#Create a dictionary to hold the key - value pairs
+	
+	# Create a dictionary to hold the key-value pairs
 	var arg_dict = {}
 	var i = 0
 	while i < args.size():
@@ -558,17 +558,15 @@ func parse_args() -> Dictionary:
 
 	print("Parsed arg_dict: ", arg_dict)
 
-#Check for all required arguments
+	# Check for all required arguments
 	var required_args = ["screens", "projectpath", "appID", "volume", "check", "projectPackageFile"]
 	for req_arg in required_args:
 		if not arg_dict.has(req_arg):
 			print("Missing argument:", req_arg)
-			return
-{
-}
+			return {}
 
-#Parse the 'screens' argument
-        var activeScreensList = []
+	# Parse the 'screens' argument
+	var activeScreensList = []
 	var screens_str = arg_dict["screens"]
 	if screens_str.begins_with("{") and screens_str.ends_with("}"):
 		screens_str = screens_str.substr(1, screens_str.length() - 2)  # Remove '{' and '}'
@@ -578,25 +576,25 @@ func parse_args() -> Dictionary:
 				activeScreensList.append(screen.to_int())
 			else:
 				print("Invalid screens argument:", screen)
-				return
-        {
-        }
-        else : print("Invalid format for screens argument") return { }
+				return {}
+	else:
+		print("Invalid format for screens argument")
+		return {}
 
-#Store all settings directly in screen_play_wallpaper
-        screen_play_wallpaper.set_projectPath(arg_dict["projectpath"])
-            screen_play_wallpaper.set_appID(arg_dict["appID"])
-                screen_play_wallpaper.set_volume(float(arg_dict["volume"]))
-                    screen_play_wallpaper.set_projectPackageFile(arg_dict["projectPackageFile"])
-                        screen_play_wallpaper.set_checkWallpaperVisible(arg_dict["check"] == "1")
-                            screen_play_wallpaper.set_activeScreensList(activeScreensList)
+	# Store all settings directly in screen_play_wallpaper
+	screen_play_wallpaper.set_projectPath(arg_dict["projectpath"])
+	screen_play_wallpaper.set_appID(arg_dict["appID"])
+	screen_play_wallpaper.set_volume(float(arg_dict["volume"]))
+	screen_play_wallpaper.set_projectPackageFile(arg_dict["projectPackageFile"])
+	screen_play_wallpaper.set_checkWallpaperVisible(arg_dict["check"] == "1")
+	screen_play_wallpaper.set_activeScreensList(activeScreensList)
 
-#Print or use the parsed values as needed
-                                print("Parsing done: ", screen_play_wallpaper.get_activeScreensList(),
-                                    " ", screen_play_wallpaper.get_projectPath(),
-                                    " ", screen_play_wallpaper.get_appID(),
-                                    " ", screen_play_wallpaper.get_volume(),
-                                    " ", screen_play_wallpaper.get_projectPackageFile(),
-                                    " ", screen_play_wallpaper.get_checkWallpaperVisible())
+	# Print or use the parsed values as needed
+	print("Parsing done: ", screen_play_wallpaper.get_activeScreensList(), 
+		  " ", screen_play_wallpaper.get_projectPath(), 
+		  " ", screen_play_wallpaper.get_appID(),
+		  " ", screen_play_wallpaper.get_volume(),
+		  " ", screen_play_wallpaper.get_projectPackageFile(),
+		  " ", screen_play_wallpaper.get_checkWallpaperVisible())
 
-                                    return arg_dict
+	return arg_dict

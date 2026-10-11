@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/un.h>
@@ -20,6 +21,12 @@
 
 namespace {
 constexpr size_t kReadBufferSize = 256;
+#if !defined(_WIN32)
+// How long write() waits for a full send buffer to drain. Messages are tiny, so
+// a full buffer means the manager stopped reading - give up instead of
+// stalling the Godot main thread.
+constexpr int kWriteTimeoutMs = 250;
+#endif
 }
 
 struct LocalSocket::Impl {
@@ -41,8 +48,15 @@ private:
     HANDLE m_handle { INVALID_HANDLE_VALUE };
     OVERLAPPED m_overlappedRead { };
     OVERLAPPED m_overlappedWrite { };
+    // An overlapped ReadFile keeps writing into its buffer after the call
+    // returns ERROR_IO_PENDING, so the buffer must outlive read() and only one
+    // read may be in flight at a time.
+    char m_readBuffer[kReadBufferSize] { };
+    bool m_readPending { false };
 
     [[nodiscard]] bool ensureOverlappedEvents();
+    [[nodiscard]] bool finishRead(DWORD bytesRead, std::string& outMessage);
+    void cancelPendingRead();
 #else
     int m_fd { -1 };
     std::string m_unixPath;
@@ -94,6 +108,10 @@ bool LocalSocket::Impl::connect()
     if (m_endpointWide.empty()) {
         std::cerr << "LocalSocket: empty pipe name" << std::endl;
         return false;
+    }
+
+    if (m_handle != INVALID_HANDLE_VALUE) {
+        return true;
     }
 
     std::wstring fullPipeName = L"\\\\.\\pipe\\" + m_endpointWide;
@@ -163,6 +181,30 @@ bool LocalSocket::Impl::isConnected() const
 #endif
 }
 
+#if defined(_WIN32)
+bool LocalSocket::Impl::finishRead(DWORD bytesRead, std::string& outMessage)
+{
+    m_readPending = false;
+    if (bytesRead == 0) {
+        return false;
+    }
+    outMessage.assign(m_readBuffer, bytesRead);
+    return true;
+}
+
+void LocalSocket::Impl::cancelPendingRead()
+{
+    if (!m_readPending) {
+        return;
+    }
+    // Wait for the cancel to land so the kernel is done with m_readBuffer.
+    DWORD bytesRead = 0;
+    CancelIoEx(m_handle, &m_overlappedRead);
+    GetOverlappedResult(m_handle, &m_overlappedRead, &bytesRead, TRUE);
+    m_readPending = false;
+}
+#endif
+
 bool LocalSocket::Impl::read(std::string& outMessage)
 {
 #if defined(_WIN32)
@@ -170,48 +212,54 @@ bool LocalSocket::Impl::read(std::string& outMessage)
         return false;
     }
 
-    char buffer[kReadBufferSize];
     DWORD bytesRead = 0;
 
-    if (m_overlappedRead.hEvent) {
-        ResetEvent(m_overlappedRead.hEvent);
-    }
-    m_overlappedRead.Offset = 0;
-    m_overlappedRead.OffsetHigh = 0;
+    // Start a read only when none is in flight; otherwise poll the pending one.
+    if (!m_readPending) {
+        if (m_overlappedRead.hEvent) {
+            ResetEvent(m_overlappedRead.hEvent);
+        }
+        m_overlappedRead.Offset = 0;
+        m_overlappedRead.OffsetHigh = 0;
 
-    if (!ReadFile(m_handle, buffer, sizeof(buffer) - 1, &bytesRead, &m_overlappedRead)) {
-        DWORD error = GetLastError();
-        if (error == ERROR_IO_PENDING) {
-            if (!GetOverlappedResult(m_handle, &m_overlappedRead, &bytesRead, FALSE)) {
-                if (GetLastError() == ERROR_IO_INCOMPLETE) {
-                    return false;
-                }
-                std::cerr << "LocalSocket: overlapped read failed. Error: " << GetLastError() << std::endl;
-                return false;
-            }
-        } else if (error == ERROR_MORE_DATA) {
-            // Treat as read success; the pipe message was larger than our buffer.
-            if (!GetOverlappedResult(m_handle, &m_overlappedRead, &bytesRead, TRUE)) {
-                std::cerr << "LocalSocket: overlapped read (more data) failed. Error: " << GetLastError() << std::endl;
-                return false;
-            }
-        } else if (error == ERROR_BROKEN_PIPE) {
+        if (ReadFile(m_handle, m_readBuffer, sizeof(m_readBuffer), &bytesRead, &m_overlappedRead)) {
+            return finishRead(bytesRead, outMessage);
+        }
+        const DWORD error = GetLastError();
+        if (error == ERROR_MORE_DATA) {
+            // Message-mode pipe: the rest arrives with the next read.
+            return finishRead(bytesRead, outMessage);
+        }
+        if (error == ERROR_BROKEN_PIPE) {
             std::cerr << "LocalSocket: pipe closed by server" << std::endl;
             close();
             return false;
-        } else {
+        }
+        if (error != ERROR_IO_PENDING) {
             std::cerr << "LocalSocket: ReadFile failed. Error: " << error << std::endl;
             return false;
         }
+        m_readPending = true;
     }
 
-    if (bytesRead == 0) {
+    if (GetOverlappedResult(m_handle, &m_overlappedRead, &bytesRead, FALSE)) {
+        return finishRead(bytesRead, outMessage);
+    }
+    const DWORD error = GetLastError();
+    if (error == ERROR_IO_INCOMPLETE) {
         return false;
     }
-
-    buffer[bytesRead] = '\0';
-    outMessage.assign(buffer, bytesRead);
-    return true;
+    if (error == ERROR_MORE_DATA) {
+        return finishRead(bytesRead, outMessage);
+    }
+    m_readPending = false;
+    if (error == ERROR_BROKEN_PIPE) {
+        std::cerr << "LocalSocket: pipe closed by server" << std::endl;
+        close();
+        return false;
+    }
+    std::cerr << "LocalSocket: overlapped read failed. Error: " << error << std::endl;
+    return false;
 #else
     if (m_fd == -1) {
         return false;
@@ -284,8 +332,21 @@ bool LocalSocket::Impl::write(const std::string& message)
         const ssize_t written = ::send(m_fd, message.data() + totalWritten,
             static_cast<int>(message.size() - totalWritten), MSG_DONTWAIT);
         if (written < 0) {
-            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            if (errno == EINTR) {
                 continue;
+            }
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                pollfd pfd { m_fd, POLLOUT, 0 };
+                const int ready = ::poll(&pfd, 1, kWriteTimeoutMs);
+                if (ready > 0 || (ready < 0 && errno == EINTR)) {
+                    continue;
+                }
+                std::cerr << "LocalSocket: send timed out, peer is not reading" << std::endl;
+                // A partly sent message leaves the peer's frame stream broken.
+                if (totalWritten > 0) {
+                    close();
+                }
+                return false;
             }
             std::cerr << "LocalSocket: send failed. Error: " << strerror(errno) << std::endl;
             return false;
@@ -301,6 +362,7 @@ void LocalSocket::Impl::close()
 {
 #if defined(_WIN32)
     if (m_handle != INVALID_HANDLE_VALUE) {
+        cancelPendingRead();
         CloseHandle(m_handle);
         m_handle = INVALID_HANDLE_VALUE;
     }
