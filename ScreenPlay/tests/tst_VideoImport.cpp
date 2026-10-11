@@ -157,6 +157,7 @@ private slots:
         QCOMPARE(importer->m_length, 15);
         QCOMPARE(importer->m_skipAudio, true);
         QCOMPARE(importer->m_isWebm, false);
+        QCOMPARE(importer->m_sourceCodec, ScreenPlay::Video::VideoCodec::H264);
 
         // Previews
         QVERIFY(runAllPreviewSteps(importer.get()));
@@ -191,6 +192,7 @@ private slots:
         QCOMPARE(importer->m_framerate, 30);
         QCOMPARE(importer->m_length, 14);
         QCOMPARE(importer->m_isWebm, true);
+        QCOMPARE(importer->m_sourceCodec, ScreenPlay::Video::VideoCodec::VP8);
 
         // Previews
         QVERIFY(runAllPreviewSteps(importer.get()));
@@ -265,7 +267,9 @@ private slots:
         QCOMPARE(importer->m_framerate, 60);
         QCOMPARE(importer->m_length, 10);
         QCOMPARE(importer->m_skipAudio, true);
-        QCOMPARE(importer->m_isWebm, false);
+        // Matroska (.mkv) takes the frame-counting path, same as WebM.
+        QCOMPARE(importer->m_isWebm, true);
+        QCOMPARE(importer->m_sourceCodec, ScreenPlay::Video::VideoCodec::AV1);
 
         // Previews
         QVERIFY(runAllPreviewSteps(importer.get()));
