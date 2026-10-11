@@ -16,20 +16,40 @@ standalone_osx:
     - .base_osx_build
   script:
     - uv run python Tools/build.py --preset=mac-deploy-release
-  artifacts:
-    paths:
-      - Build/ScreenPlay-*-64-osx-universal-Release.zip
-      - Build/ScreenPlay-*-64-osx-universal-Release.zip.sha256.txt
-    expire_in: 1 week
+  # Build check only, nothing is uploaded: the unsigned zip is of no use to
+  # users and is over GitLab's 1 GB artifact limit (HTTP 413). Tagged releases
+  # (steam_osx) still upload theirs. !reset also drops the Build/Deploy
+  # artifact inherited from .base_osx_build.
+  artifacts: !reset
 
-standalone_linux:
+standalone_ubuntu2604:
   stage: build
   extends:
-    - .base_linux_build
+    - .base_ubuntu2604_build
   script:
     - uv run python Tools/build.py --preset=linux-deploy-release
+    # Reuse the deploy build above (no recompile) to package a self-contained AppImage.
+    - uv run python Tools/build_appimage.py --skip-build
+  # Only the AppImage is shipped on Linux; the deploy .zip is built (the AppImage
+  # is packaged from it) but not uploaded, which also keeps the artifact under
+  # GitLab's upload size limit (the combined zip + AppImage hit HTTP 413).
   artifacts:
     paths:
-      - Build/ScreenPlay-*-x64-linux-Release.zip
-      - Build/ScreenPlay-*-x64-linux-Release.zip.sha256.txt
+      - Build/ScreenPlay-*-x86_64.AppImage
+      - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
+    expire_in: 1 week
+
+standalone_fedora44:
+  stage: build
+  extends:
+    - .base_fedora44_build
+  script:
+    # Single call: build_appimage.py does the cmake configure + build + install
+    # + package itself, so there is no separate build.py step. Fedora only ships
+    # the AppImage, so the deploy .zip is not built or uploaded here.
+    - uv run python Tools/build_appimage.py
+  artifacts:
+    paths:
+      - Build/ScreenPlay-*-x86_64.AppImage
+      - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
     expire_in: 1 week

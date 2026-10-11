@@ -10,9 +10,11 @@ config_version=5
 
 [application]
 
-config/name="ScreenPlay"
+config/name="ScreenPlayGodot"
 run/main_scene="res://main.tscn"
+run/disable_stdout=true
 config/features=PackedStringArray("4.7", "Mobile")
+run/flush_stdout_on_print=true
 run/low_processor_mode=true
 boot_splash/show_image=false
 config/icon="res://icon.svg"
@@ -37,3 +39,7 @@ window/energy_saving/keep_screen_on=false
 [filesystem]
 
 import/blender/enabled=false
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

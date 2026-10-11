@@ -4,6 +4,34 @@ Period: 2026-01-01 – present
 
 ---
 
+## [!116](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/116) Godot Wallpaper on macOS
+
+#### New
+- **Godot wallpapers on macOS and Linux**: Godot wallpapers used to work on Windows only. They now work on macOS and Linux too. The Godot editor and the exported wallpaper ship inside the app, so there is nothing extra to install ([`9eb90ec2`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9eb90ec2))
+- **macOS wallpaper fills the whole screen**: on macOS the wallpaper runs as a proper app with no dock icon and no menu bar, and it now covers the full screen, including the area behind the menu bar ([`51455f3c`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/51455f3c), [`4e1d2a78`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4e1d2a78))
+- **Godot wallpaper re-exports itself when you change it**: edit a Godot wallpaper file and the next build re-exports it for you. The build log says whether the wallpaper is up to date or will be rebuilt ([`4e1d2a78`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4e1d2a78))
+- **macOS tray icons match the menu bar**: on macOS the tray icon and its menu items follow light and dark mode. Other platforms keep the colored icon ([`8857b69d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/8857b69d))
+- **Linux AppImage**: ScreenPlay now comes as a single AppImage file for Linux. Download it, make it executable, run it. No install and no extra libraries needed. Works on any Linux distribution ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
+- **Wallpapers fade in from your desktop**: a wallpaper now crossfades from your real desktop background when it starts, instead of flashing black, and fades back out when it stops. Works on Windows, macOS and KDE, and for Godot wallpapers. On macOS it reads the current wallpaper from the system, including dynamic and aerial wallpapers ([`546a63ae`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/546a63ae))
+
+#### Fixed
+- **Quit on macOS**: Quit ScreenPlay, Cmd+Q and Quit in the dock closed the app but left every wallpaper running. They now close all wallpapers and widgets first ([`b040b568`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/b040b568))
+- **Godot wallpapers start more reliably**: the wallpaper now waits for the Godot process to be ready instead of using a fixed timer ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
+- **macOS release build**: fixed code signing and install paths for the macOS release build, including the bundled Godot editor and wallpaper ([`663bfd9b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/663bfd9b), [`feaa6ce3`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/feaa6ce3))
+- **macOS ffmpeg**: ffmpeg and ffprobe now run natively on Apple Silicon and Intel Macs, so video import no longer needs Rosetta. They were also sometimes not marked as executable after unpacking ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23), [`eb1c8e57`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/eb1c8e57))
+- **WebM and MKV video import**: imported WebM and MKV videos lost their sound. The audio is kept now, and large MKV/WebM files are checked much faster before import ([`8c78d322`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/8c78d322))
+
+#### Removed
+- **X11 wallpapers on Linux**: wallpapers now need Wayland. X11 desktops are no longer supported. On X11 the wallpaper does not start and prints a clear message why ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
+
+#### Build & dependencies
+- **Windows Godot crash**: fixed a crash when a Godot wallpaper started on Windows. A build setting did not match Godot and could corrupt memory. The Godot plugin is built to match Godot now ([`416d278e`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/416d278e), [`d869c90f`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d869c90f))
+- **Godot install check**: `setup_godot.py` now checks for the real Godot editor instead of just a folder name, so a broken cache no longer skips the download ([`d869c90f`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d869c90f))
+- **Linux ffmpeg**: the Linux build ships its own ffmpeg now, like Windows and macOS, so it no longer needs ffmpeg installed on the system. The release preset and desktop files for the AppImage are set up too ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
+- **Linux CI**: the Linux CI builds the AppImage, uploads it as a download, and attaches it to tagged releases ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
+
+---
+
 ## [!113](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/113) Steam Workshop UI Overhaul — Endless Scrolling, Upload Rewrite & Profile Improvements
 #### New
 

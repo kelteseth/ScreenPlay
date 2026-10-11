@@ -29,20 +29,25 @@ endif()
 qt_standard_project_setup(REQUIRES 6.8)
 
 if(WIN32)
-    set(SOURCES src/windowsdesktopproperties.cpp src/winwindow.cpp)
-    set(HEADER src/windowsdesktopproperties.h src/winwindow.h)
+    set(SOURCES src/winwindow.cpp)
+    set(HEADER src/winwindow.h)
 elseif(APPLE)
     set(SOURCES src/macwindow.cpp)
     set(HEADER src/macwindow.h)
 elseif(UNIX)
-    set(SOURCES src/linuxx11window.cpp src/linuxwaylandwindow.cpp)
-    set(HEADER src/linuxx11window.h src/linuxwaylandwindow.h)
+    set(SOURCES src/linuxwaylandwindow.cpp)
+    set(HEADER src/linuxwaylandwindow.h)
 endif()
 
-set(SOURCES ${SOURCES} src/basewindow.cpp src/framelimiter.cpp)
+set(SOURCES
+    ${SOURCES}
+    src/basewindow.cpp
+    src/desktopproperties.cpp
+    src/framelimiter.cpp)
 set(HEADER
     ${HEADER}
     src/basewindow.h
+    src/desktopproperties.h
     src/framelimiter.h
     src/wallpaperstate.h)
 
@@ -117,6 +122,7 @@ target_link_libraries(
     ScreenPlayWallpaperLib
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
+           ScreenPlayCoreDesktopBackgroundLib
            ScreenPlayWeatherLibplugin
            ScreenPlaySysInfoLibplugin
            Qt6::Quick
@@ -147,8 +153,6 @@ if(WIN32)
 
     configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
     configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-elseif(UNIX AND NOT APPLE)
-    target_link_libraries(ScreenPlayWallpaperLib PRIVATE X11)
 endif()
 
 if(UNIX AND NOT APPLE)

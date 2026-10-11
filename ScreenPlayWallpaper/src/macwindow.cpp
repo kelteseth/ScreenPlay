@@ -14,6 +14,16 @@ WallpaperExit::Code MacWindow::start()
     m_quickView->setGeometry(screen->geometry());
     qRegisterMetaType<MacWindow*>();
 
+    // The QML transition sizes the desktop-background cover from these; without
+    // them the cover image is decoded at its native size and mis-positioned.
+    setWidth(screen->geometry().width());
+    setHeight(screen->geometry().height());
+
+    // Enable the animated desktop-background crossfade for single-screen
+    // wallpapers (same rule as Windows). Multi-monitor spans keep the hard cut.
+    if (activeScreensList().size() == 1)
+        setCanFade(true);
+
     // OSX Development workaround:
     // This folder needs then to be copied into the .app/Contents/MacOS/
     // for the deploy version.
@@ -39,12 +49,16 @@ void MacWindow::setVisible(bool show)
 
 void MacWindow::destroyThis()
 {
-    QCoreApplication::quit();
+    // Ask the QML to play the close fade-out first; it calls terminate() below
+    // once the animation finishes, which is what actually quits the process (so
+    // the manager's close handshake only completes after the transition). Same
+    // contract as WinWindow::destroyThis().
+    emit qmlExit();
 }
 
 void MacWindow::terminate()
 {
-    destroyThis();
+    QCoreApplication::quit();
 }
 
 void MacWindow::clearComponentCache()

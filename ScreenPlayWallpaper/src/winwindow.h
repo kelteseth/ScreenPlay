@@ -17,7 +17,6 @@
 #include <qt_windows.h>
 
 #include "basewindow.h"
-#include "windowsdesktopproperties.h"
 #include "windowsintegration.h"
 
 namespace ScreenPlay {
@@ -25,11 +24,7 @@ namespace ScreenPlay {
 class WinWindow : public BaseWindow {
     Q_OBJECT
 
-    Q_PROPERTY(ScreenPlay::WindowsDesktopProperties* windowsDesktopProperties READ windowsDesktopProperties WRITE setWindowsDesktopProperties NOTIFY windowsDesktopPropertiesChanged)
-
 public:
-    WindowsDesktopProperties* windowsDesktopProperties() const { return m_windowsDesktopProperties.get(); }
-
     WallpaperExit::Code start() override;
 
 public slots:
@@ -37,18 +32,6 @@ public slots:
     void destroyThis() override;
     void terminate() override;
     void clearComponentCache() override;
-
-    void setWindowsDesktopProperties(WindowsDesktopProperties* windowsDesktopProperties)
-    {
-        if (m_windowsDesktopProperties.get() == windowsDesktopProperties)
-            return;
-
-        m_windowsDesktopProperties.reset(windowsDesktopProperties);
-        emit windowsDesktopPropertiesChanged(m_windowsDesktopProperties.get());
-    }
-
-signals:
-    void windowsDesktopPropertiesChanged(WindowsDesktopProperties* windowsDesktopProperties);
 
 private:
     void calcOffsets();
@@ -67,6 +50,5 @@ private:
     WindowsIntegration m_windowsIntegration;
     QTimer m_checkForFullScreenWindowTimer;
     QTimer m_reconfigureTimer;
-    std::unique_ptr<WindowsDesktopProperties> m_windowsDesktopProperties;
 };
 }

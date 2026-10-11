@@ -110,6 +110,13 @@
                 "linux-gcc-release",
                 "deploy-base"
             ],
+            "cacheVariables": {
+                "SCREENPLAY_STEAM": "ON",
+                "SCREENPLAY_DEPLOY": "ON",
+                "SCREENPLAY_INSTALLER": "OFF",
+                "SCREENPLAY_TESTS": "OFF",
+                "SCREENPLAY_GODOT": "ON"
+            },
             "displayName": "Deploy Release (linux)",
             "description": "Deploy Release build with QML dependencies"
         }

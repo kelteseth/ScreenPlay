@@ -56,7 +56,7 @@ public:
     QString m_exportPath;
     QString m_format;
     Video::VideoCodec m_targetCodec;
-    Video::VideoCodec m_sourceCodec;
+    Video::VideoCodec m_sourceCodec { Video::VideoCodec::Unknown };
 
     const int m_quality = 10;
     int m_numberOfFrames { 0 };
@@ -101,6 +101,7 @@ private:
         const Executable executable = Executable::FFMPEG);
 
     bool detectContainerFormat();
+    bool hasFFmpegEncoder(const QString& encoderName);
     bool analyzeWebmReadFrames(const QJsonObject& obj);
     bool analyzeVideo(const QJsonObject& obj);
     void setupFFMPEG();

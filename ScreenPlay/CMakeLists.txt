@@ -146,6 +146,7 @@ set(RESOURCES
     "legal/Font Awesome Free License.txt"
     "legal/Qt LGPLv3.txt"
     assets/icons/app.ico
+    assets/icons/app_macos.png
     assets/icons/brand_godot.svg
     assets/icons/steam_default_avatar.png
     assets/images/first_startup_mask.png
@@ -498,6 +499,19 @@ if(APPLE)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffprobe"
                 "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/")
 
+    # Bundle Steam runtime next to the binary. The dylib's install_name is @loader_path/libsteam_api.dylib, so it must live in
+    # Contents/MacOS/. CMAKE_RUNTIME_OUTPUT_DIRECTORY points at a sibling dir, not into the .app.
+    if(${SCREENPLAY_STEAM})
+        add_custom_command(
+            TARGET ScreenPlayApp
+            POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STEAM_BINARY_PATH}"
+                    "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/${STEAM_BINARY}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/ScreenPlayWorkshop/steam_appid.txt"
+                    "$<TARGET_BUNDLE_DIR:ScreenPlayApp>/Contents/MacOS/steam_appid.txt"
+            COMMENT "Bundling Steam runtime into ScreenPlay.app")
+    endif()
+
     # Copy app icon to bundle
     add_custom_command(
         TARGET ScreenPlayApp
@@ -597,6 +611,35 @@ elseif(APPLE)
             GROUP_EXECUTE
             WORLD_READ
             WORLD_EXECUTE)
+elseif(UNIX)
+    # Linux: ffmpeg/ffprobe are the self-contained static builds fetched by Tools/download_ffmpeg.py. They are only present for
+    # deploy/AppImage builds; a plain developer build falls back to the system PATH (see Util::ffmpegExecutable).
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffmpeg" "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/ffprobe"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        PERMISSIONS
+            OWNER_READ
+            OWNER_WRITE
+            OWNER_EXECUTE
+            GROUP_READ
+            GROUP_EXECUTE
+            WORLD_READ
+            WORLD_EXECUTE
+        OPTIONAL)
+endif()
+
+# Linux desktop integration files (used by the AppImage packaging and by a system-wide install). Installed into the freedesktop.org standard
+# locations so tools like linuxdeploy pick them up automatically.
+if(UNIX AND NOT APPLE)
+    set(SCREENPLAY_APP_ID "app.screen_play.ScreenPlay")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../Tools/Packaging/${SCREENPLAY_APP_ID}.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../Tools/Packaging/${SCREENPLAY_APP_ID}.metainfo.xml"
+            DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/metainfo")
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app_512x512.png"
+        DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/512x512/apps"
+        RENAME "${SCREENPLAY_APP_ID}.png")
 endif()
 
 register_qt_mac_app_name("ScreenPlay")

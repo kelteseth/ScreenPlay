@@ -1,7 +1,18 @@
 #!/bin/bash
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 # Exit on any error
 set -e
+
+# Usage:
+#   ./Tools/setup_linux.sh                 # build source deps (ECM, layer-shell-qt)
+#   ./Tools/setup_linux.sh --system-deps   # only install distro packages, then exit
+#   ./Tools/setup_linux.sh --all           # install distro packages + build source deps
+#
+# The CI base images (Tools/docker/Dockerfile.*) bake the distro packages by
+# running `--system-deps` at image build time, so the per-job CI before_script
+# only needs the default (source deps) here. A bare-metal Linux developer wants
+# `--all` for a first-time setup.
 
 # Function to get the project root directory
 get_project_root() {
@@ -28,6 +39,69 @@ if [[ -z "$CI" && "$(id -u)" != "0" ]]; then
 else
     SUDO=""
 fi
+
+# Install the distro system packages ScreenPlay needs to build and to package
+# the AppImage. This is the single source of truth for that list: the CI base
+# images call it at build time (Tools/docker/Dockerfile.*) and bare-metal devs
+# get it via `--all`. Rationale per package group:
+#
+# - Wayland/Vulkan/GL/X11 dev libs: what Qt 6.11 and layer-shell-qt link against.
+#   libwayland >= 1.23 is required for Qt 6.11's QtWaylandClient (wl_fixes);
+#   Ubuntu 26.04 / Fedora 44 both ship a new enough libwayland. libvulkan
+#   provides <vulkan/vulkan.h> for Qt's QVulkanInstance / the graphics API probe.
+# - PipeWire dev headers: the loopback capture backend for the audio visualizer
+#   widgets (ScreenPlaySysInfo); without them it builds a silent stub.
+# - patchelf, file, desktop-file-utils: used by Tools/build_appimage.py and
+#   linuxdeploy when packaging the AppImage.
+# - nss + nspr: NSS/NSPR runtime SPWidget pulls in through QtWebEngine; without
+#   them linuxdeploy aborts with "Could not find dependency: libnspr4.so".
+# - ALSA (libasound.so.2): QtWebEngine's audio backend; without it linuxdeploy
+#   aborts with "Could not find dependency: libasound.so.2".
+# - PulseAudio (libpulse.so.0): our bundled ffmpeg's libavformat.so.61 links it;
+#   without it linuxdeploy aborts with "Could not find dependency: libpulse.so.0".
+# - libxkbfile (libxkbfile.so.1): Qt's X11 keyboard handling in SPWidget; without
+#   it linuxdeploy aborts with "Could not find dependency: libxkbfile.so.1".
+#   Ubuntu gets it transitively via xorg-dev; Fedora needs libxkbfile-devel.
+# - Fedora only: python3-devel gives Python.h (CPython 3.14 has no prebuilt
+#   brotli wheel, so `uv sync` compiles it from source); perl-core restores the
+#   core Perl modules (IPC::Cmd, ...) vcpkg's openssl Configure needs;
+#   libstdc++-static provides libstdc++.a for godot-cpp's -static-libstdc++
+#   GDExtension link (Ubuntu ships it via build-essential's libstdc++-*-dev).
+install_system_packages() {
+    if command -v apt-get &> /dev/null; then
+        echo "Installing system packages via apt..."
+        export DEBIAN_FRONTEND=noninteractive
+        $SUDO apt-get update -y
+        $SUDO apt-get install -y \
+            python3-venv libwayland-dev wayland-protocols libvulkan-dev curl wget \
+            zip unzip tar git pkg-config 'libxcb-*' libfontconfig-dev \
+            apt-transport-https ca-certificates gnupg software-properties-common \
+            python3 python3-pip build-essential cmake libgl1-mesa-dev \
+            mesa-common-dev lld ninja-build 'libxkbcommon-*' libx11-dev \
+            xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 \
+            libnspr4 libasound2-dev libpulse-dev libpipewire-0.3-dev
+    elif command -v dnf &> /dev/null; then
+        echo "Installing system packages via dnf..."
+        $SUDO dnf install -y \
+            gcc gcc-c++ libstdc++-static make cmake ninja-build lld git curl wget \
+            zip unzip tar file patchelf desktop-file-utils pkgconf-pkg-config \
+            python3 python3-pip python3-devel perl-core \
+            wayland-devel wayland-protocols-devel vulkan-loader-devel \
+            mesa-libGL-devel mesa-libEGL-devel 'libxkbcommon*' 'libxcb*' \
+            'xcb-util*' libX11-devel libxkbfile-devel libXrender-devel \
+            libXi-devel libXext-devel libXfixes-devel libXcursor-devel \
+            libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel \
+            fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs \
+            pipewire-devel
+        $SUDO dnf clean all
+    else
+        echo "Error: unsupported distro (neither apt-get nor dnf found)."
+        echo "Install the equivalent Wayland/Vulkan/GL/X11 dev libraries, plus"
+        echo "patchelf/file/desktop-file-utils and nss/nspr/alsa/pulseaudio, manually."
+        exit 1
+    fi
+    echo "System packages installed."
+}
 
 # Function to handle cmake configuration with error checking
 configure_cmake() {
@@ -58,8 +132,10 @@ setup_repo() {
     fi
 }
 
-# Main installation process
-main() {
+# Build the source dependencies (extra-cmake-modules, layer-shell-qt). These are
+# built per checkout because they link against the repo-pinned Qt from aqt, so
+# they cannot be baked into the CI base image.
+build_source_deps() {
     # Get project root and validate directory structure
     local project_root=$(get_project_root)
     cd "$project_root"
@@ -107,5 +183,23 @@ main() {
     echo "Installation completed successfully!"
 }
 
-# Run the main function
-main
+# Dispatch based on the requested mode.
+case "${1:-}" in
+    --system-deps)
+        install_system_packages
+        ;;
+    --all)
+        install_system_packages
+        build_source_deps
+        ;;
+    "")
+        build_source_deps
+        ;;
+    *)
+        echo "Usage: $0 [--system-deps | --all]"
+        echo "  (no argument)   build source deps (ECM, layer-shell-qt)"
+        echo "  --system-deps   install distro packages only"
+        echo "  --all           install distro packages, then build source deps"
+        exit 1
+        ;;
+esac

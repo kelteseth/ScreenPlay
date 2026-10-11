@@ -1,6 +1,7 @@
 #include "ScreenPlay/screenplaytimelinemanager.h"
 #include "ScreenPlay/screenplaywallpaper.h"
 #include "ScreenPlay/wallpaperdata.h"
+#include "ScreenPlayCore/processmanager.h"
 #include "ScreenPlayCore/util.h"
 #include <QCoro/QCoroSignal>
 #include <QElapsedTimer>

@@ -20,8 +20,16 @@
         },
         {
             "type": "shell",
-            "label": "⚙️ Build GodotWallpaper",
-            "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/ScreenPlay",
+            "label": "⚙️ Build Godot Wallpaper plugin",
+            "windows": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/bin"
+            },
+            "osx": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/ScreenPlay.app/Contents/MacOS"
+            },
+            "linux": {
+                "command": "uv run Tools/build_godot.py --build_path ${command:cmake.buildDirectory}/bin"
+            },
         },
         {
             "type": "shell",

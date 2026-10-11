@@ -22,7 +22,6 @@
 #include <sentry.h>
 #elif defined(Q_OS_LINUX)
 #include "src/linuxwaylandwindow.h"
-#include "src/linuxx11window.h"
 #elif defined(Q_OS_MACOS)
 #include "src/macwindow.h"
 #endif
@@ -218,6 +217,9 @@ int main(int argc, char* argv[])
     }
 
     auto quickView = std::make_shared<QQuickView>();
+    // QQuickWindow clears to white by default; with fractional Retina scaling a
+    // 1px edge of that clear colour shows around the wallpaper. Clear to black.
+    quickView->setColor(Qt::black);
     FrameRateLimiter frameRateLimiter(quickView.get());
     frameRateLimiter.setMaxFps(fpsLimitValue);
 
@@ -226,24 +228,16 @@ int main(int argc, char* argv[])
     qmlRegisterSingletonInstance<WinWindow>("ScreenPlayWallpaper", 1, 0, "Wallpaper", window.get());
     window->setQuickView(quickView);
 #elif defined(Q_OS_LINUX)
+    // ScreenPlay only supports Wayland on Linux; the wallpaper attaches as a
+    // wlr-layer-shell background surface (see LinuxWaylandWindow).
     const auto platformName = QGuiApplication::platformName();
-    std::unique_ptr<BaseWindow> window;
-
-    if (platformName == "xcb") {
-        auto x11Window = std::make_unique<LinuxX11Window>();
-        qmlRegisterSingletonInstance<LinuxX11Window>("ScreenPlayWallpaper", 1, 0, "Wallpaper", x11Window.get());
-        x11Window->setQuickView(quickView);
-        window = std::move(x11Window);
-    } else if (platformName == "wayland") {
-        auto waylandWindow = std::make_unique<LinuxWaylandWindow>();
-        qmlRegisterSingletonInstance<LinuxWaylandWindow>("ScreenPlayWallpaper", 1, 0, "Wallpaper", waylandWindow.get());
-        waylandWindow->setQuickView(quickView);
-        window = std::move(waylandWindow);
-    }
-
-    if (!window) {
+    if (platformName != "wayland") {
+        qCritical() << "ScreenPlay wallpaper requires a Wayland session, but the Qt platform is:" << platformName;
         return -5;
     }
+    auto window = std::make_unique<LinuxWaylandWindow>();
+    qmlRegisterSingletonInstance<LinuxWaylandWindow>("ScreenPlayWallpaper", 1, 0, "Wallpaper", window.get());
+    window->setQuickView(quickView);
 #elif defined(Q_OS_MACOS)
     auto window = std::make_unique<MacWindow>();
     qmlRegisterSingletonInstance<MacWindow>("ScreenPlayWallpaper", 1, 0, "Wallpaper", window.get());

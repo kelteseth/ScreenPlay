@@ -410,8 +410,7 @@ def main():
         if not download_ffmpeg.execute():
             raise RuntimeError("Unable to download ffmpeg")
 
-    if system() != "Darwin":
-        steps.append(("Download Godot", _step_godot))
+    steps.append(("Download Godot", _step_godot))
 
     steps.append(("Download FFmpeg", _step_ffmpeg))
 

@@ -11,7 +11,8 @@ the desktop differently:
 
 - **Windows** — `WinWindow` (parents under `WorkerW` behind the desktop icons;
   `windowsdesktopproperties`, `windowsintegration`).
-- **Linux** — `LinuxX11Window` and `LinuxWaylandWindow`.
+- **Linux** — `LinuxWaylandWindow` (Wayland only, via `wlr-layer-shell`; X11 is
+  not supported).
 - **macOS** — `MacWindow` (+ `MacBridge`/`macintegration` Objective-C++ `.mm`).
 
 `.mm` files are Objective-C++ and only compile on macOS — guard additions by

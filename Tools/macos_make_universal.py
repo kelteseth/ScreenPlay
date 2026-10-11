@@ -1,12 +1,13 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
-from distutils.dir_util import mkpath
 import os
 import subprocess
 from pathlib import Path
+from typing import Optional
 import util
 from util import run, run_and_capture_output
 from sys import stdout
+import shlex
 
 stdout.reconfigure(encoding='utf-8')
 
@@ -60,16 +61,89 @@ def run_lipo():
 
         # Construct the corresponding arm64 and x64 file paths
         arm64_file = os.path.join(arm64_dir, rel_path)
-        x64_file = os.path.join(x64_dir, rel_path)
-        universal_file = file  # file is already in universal_dir
+        x64_file = resolve_x64_counterpart(rel_path, x64_dir)
         
-            #and is_mach_o_binary(arm64_file)
-        if os.path.exists(x64_file) :
-            run(f"lipo -create {arm64_file} {x64_file} -output {universal_file}")
-            print(f"Processing binary file: {universal_file}")
-            run(f"lipo -info {universal_file}")
-        else:
-            print(f"Skipping non-binary file: {universal_file}")
+        if not x64_file:
+            print(f"⚠️  Skipping {rel_path}: missing x86_64 counterpart")
+            continue
+
+        # Determine the universal filename (remove architecture suffixes)
+        universal_rel_path = remove_arch_suffix(rel_path)
+        universal_file = os.path.join(universal_dir, universal_rel_path)
+        
+        # If the filename changed, rename the file in universal_dir
+        if universal_rel_path != rel_path:
+            os.makedirs(os.path.dirname(universal_file), exist_ok=True)
+            if os.path.exists(file) and file != universal_file:
+                os.rename(file, universal_file)
+
+        lipo_cmd = "lipo -create {} {} -output {}".format(
+            shlex.quote(arm64_file), shlex.quote(x64_file), shlex.quote(universal_file))
+        run(lipo_cmd)
+        print(f"Processing binary file: {universal_file}")
+        run(f"lipo -info {shlex.quote(universal_file)}")
+
+
+def remove_arch_suffix(rel_path: str) -> str:
+    """
+    Remove architecture-specific suffixes from filenames to create universal binary names.
+    E.g., libgodot-cpp.macos.template_debug.arm64.a -> libgodot-cpp.macos.template_debug.a
+    """
+    result = rel_path
+    if ".arm64." in result:
+        result = result.replace(".arm64.", ".")
+    elif result.endswith("_arm64.a"):
+        result = result.replace("_arm64.a", ".a")
+    return result
+
+def resolve_x64_counterpart(rel_path: str, x64_root: str) -> Optional[str]:
+    candidates = [rel_path]
+
+    if ".arm64." in rel_path:
+        candidates.append(rel_path.replace(".arm64.", ".x86_64."))
+    if rel_path.endswith("_arm64.a"):
+        candidates.append(rel_path.replace("_arm64.a", "_x86_64.a"))
+
+    for candidate in candidates:
+        candidate_path = os.path.join(x64_root, candidate)
+        if os.path.exists(candidate_path):
+            return candidate_path
+
+    return None
+
+def fix_cmake_configs():
+    """
+    Fix CMake config files that reference architecture-specific library names.
+    Updates paths to use universal binary names (without .arm64 or _arm64 suffixes).
+    """
+    workspace_path = Path(util.workspace_path())
+    vcpkg_installed_path = workspace_path.joinpath("vcpkg/installed/64-osx-universal")
+    
+    # Find all CMake config files in share/ directory
+    share_dir = vcpkg_installed_path.joinpath("share")
+    if not share_dir.exists():
+        print("No share directory found, skipping CMake config fixes")
+        return
+    
+    cmake_files = list(share_dir.glob("**/*.cmake"))
+    print(f"\nFixing CMake config files in {share_dir}")
+    
+    for cmake_file in cmake_files:
+        try:
+            content = cmake_file.read_text()
+            original_content = content
+            
+            # Replace .arm64. with . in library paths
+            content = content.replace(".arm64.a", ".a")
+            content = content.replace("_arm64.a", ".a")
+            content = content.replace(".x86_64.a", ".a")
+            content = content.replace("_x86_64.a", ".a")
+            
+            if content != original_content:
+                cmake_file.write_text(content)
+                print(f"✅ Fixed: {cmake_file.relative_to(vcpkg_installed_path)}")
+        except Exception as e:
+            print(f"⚠️  Error processing {cmake_file}: {e}")
 
 def check_fat_binary():
     # Ensure the script starts from the correct directory
@@ -87,8 +161,10 @@ def check_fat_binary():
             print(f"❌ {out}")
         else:
             print(f"✅ {file}")
+
 def execute():
     run_lipo()
+    fix_cmake_configs()
     check_fat_binary()
 
 if __name__ == "__main__":

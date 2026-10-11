@@ -4,6 +4,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QJsonParseError>
+#include <QOperatingSystemVersion>
 #include <QSettings>
 #include <QSysInfo>
 #include <QTemporaryDir>
@@ -29,10 +30,24 @@ GodotHandler::GodotHandler(QObject* parent)
 bool GodotHandler::openGodotEditor(const QString& contentPath, const QString& godotEditorExecutablePath) const
 {
     const QList<QString> godotCmd = { "--editor", "--path", m_util.toLocal(contentPath) };
+
+    // Convert from URL string ("file:///path/...") to local file path
+    QString godotLocalPath = m_util.toLocal(godotEditorExecutablePath);
+    QString actualGodotPath = resolveGodotExecutablePath(godotLocalPath);
+
     QProcess process;
-    process.setProgram(godotEditorExecutablePath);
+    process.setProgram(actualGodotPath);
     process.setArguments(godotCmd);
     return process.startDetached();
+}
+
+QString GodotHandler::resolveGodotExecutablePath(const QString& godotLocalPath)
+{
+    if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::MacOS
+        && godotLocalPath.endsWith(QStringLiteral(".app"))) {
+        return godotLocalPath + QStringLiteral("/Contents/MacOS/Godot");
+    }
+    return godotLocalPath;
 }
 
 /*!
@@ -179,13 +194,29 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
             co_return Result { false, { }, tr("No usable Godot export preset found") };
         }
 
+        // Convert from URL string ("file:///path/...") to local file path
+        QString godotLocalPath = m_util.toLocal(godotEditorExecutablePath);
+        QString actualGodotPath = resolveGodotExecutablePath(godotLocalPath);
+        QFileInfo actualGodotInfo(actualGodotPath);
+
+        if (!actualGodotInfo.exists()) {
+            QString errorMessage = tr("Godot executable not found at: %1").arg(actualGodotPath);
+            qCritical() << errorMessage;
+            co_return Result { false, { }, errorMessage };
+        }
+        if (!actualGodotInfo.isExecutable()) {
+            QString errorMessage = tr("Godot executable is not executable: %1").arg(actualGodotPath);
+            qCritical() << errorMessage;
+            co_return Result { false, { }, errorMessage };
+        }
+
         // Choose the Godot export preset based on the detected OS or fallback
         const QList<QString> godotCmd
             = { "--export-pack", "--headless", exportPresetName, packageFileName };
 
         QProcess process;
         process.setWorkingDirectory(projectPath);
-        process.setProgram(godotEditorExecutablePath);
+        process.setProgram(actualGodotPath);
         process.setArguments(godotCmd);
         using namespace QCoro;
         auto coro_process = qCoro(process);

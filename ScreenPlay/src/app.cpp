@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEvent>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLoggingCategory>
@@ -102,6 +103,11 @@ App::App(QObject* parent)
 
     auto* guiAppInst = dynamic_cast<QGuiApplication*>(QGuiApplication::instance());
 
+    // macOS Cmd+Q, the dock icon Quit and a system logout all end up as a
+    // QEvent::Quit, which by default kills the app right away and leaves every
+    // wallpaper and widget process running. See eventFilter().
+    guiAppInst->installEventFilter(this);
+
     // Set visible if the -silent parameter was not set
     if (guiAppInst->arguments().contains("-silent")) {
         qCInfo(app) << "Starting in silent mode.";
@@ -169,10 +175,33 @@ QCoro::QmlTask App::exit()
 
 QCoro::Task<void> App::exitTask()
 {
+    // Shutting down is async, so a second quit request while it runs would
+    // start a second shutdown.
+    if (m_isExiting)
+        co_return;
+    m_isExiting = true;
+
     const Result result = co_await m_screenPlayManager->shutdown();
     if (!result.success())
         qCritical() << "Shutdown reported failure, exiting anyway:" << result.message();
     emit requestExit();
+}
+
+/*!
+    \brief Turns a platform quit request into our own shutdown. Ignoring the
+           event cancels the platform side quit, so the wallpaper and widget
+           processes get closed first and we exit via requestExit() afterwards.
+*/
+bool App::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == QGuiApplication::instance() && event->type() == QEvent::Quit) {
+        qCInfo(app) << "Quit requested, closing all wallpaper and widgets first";
+        event->ignore();
+        // Fire and forget: the coroutine keeps itself alive until it finishes.
+        exitTask();
+        return true;
+    }
+    return QObject::eventFilter(watched, event);
 }
 
 void App::showDockIcon(const bool show)

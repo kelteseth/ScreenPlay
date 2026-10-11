@@ -1,22 +1,29 @@
 formatting:
   interruptible: true
   dependencies: []
+  needs: []
   stage: check
   image:
     name: ubuntu:24.04
+  variables:
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
   tags:
-  - docker
-  - docker_internal_vm
+  - saas-linux-small-amd64
   script:
   - apt update -y
-  - apt install git wget curl lsb-release software-properties-common gnupg -y
-  # Clang 22 so we match our dev setup
-  - wget https://apt.llvm.org/llvm.sh
-  - chmod +x llvm.sh
-  - ./llvm.sh 22 all
-  # llvm.sh only installs versioned binaries (clang-format-22); the format
-  # scripts call the unversioned name, so expose it.
-  - ln -sf "$(which clang-format-22)" /usr/local/bin/clang-format
+  # libglib2.0-0t64 is a runtime dep of qmlformat (from aqt-downloaded Qt) and
+  # is not present in the bare ubuntu:24.04 image. git is required by `uv sync`:
+  # aqtinstall is pulled from a git URL, so without git the sync fails before the
+  # format checks even run ("Git executable not found").
+  - apt install -y git wget curl ca-certificates gnupg libglib2.0-0t64
+  # LLVM 22 apt repo — install only clang-format-22 (matches dev setup) instead
+  # of the whole toolchain that llvm.sh would pull in.
+  - wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg
+  - echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" > /etc/apt/sources.list.d/llvm.list
+  - apt update -y
+  - apt install -y clang-format-22
+  - update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-22 100
   # Install uv
   - curl -LsSf https://astral.sh/uv/install.sh | sh
   - source $HOME/.local/bin/env

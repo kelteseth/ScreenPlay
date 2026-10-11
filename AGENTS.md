@@ -116,7 +116,7 @@ uv run Tools/build.py --preset windows-deploy-release
   `changelog` skill describes its shape.
 - **Run the format checks before committing.** CI's `check` stage fails on
   unformatted code — it runs `check_format_cmake.py`, `check_format_cpp.py`, and
-  `check_format_qml.py` with `--check` (Clang 22). Run them locally first (see
+  `check_format_qml.py` with `--check` (clang-format 22). Run them locally first (see
   `Tools/AGENTS.md`) so the pipeline stays green.
 - **Never commit without explicit confirmation.** Draft the message, show it,
   and wait for a go-ahead before running `git commit` (same for amending or
