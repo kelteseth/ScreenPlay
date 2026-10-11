@@ -42,7 +42,7 @@ below is an "always X" rule, and a review must not be run as one.
    build or silently drops the metaobject.
    `uv run Tools/check_moc_includes.py -a` inserts it.
 4. **clang-format before committing** — `uv run Tools/check_format_cpp.py`.
-   CI's `check` stage runs it with `--check` (Clang 21) and fails on any diff.
+   CI's `check` stage runs it with `--check` (Clang 22) and fails on any diff.
 5. **`namespace ScreenPlay`** wraps everything. No `using namespace` in headers.
 
 ## Files and naming

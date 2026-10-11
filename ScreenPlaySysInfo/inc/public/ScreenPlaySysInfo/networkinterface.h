@@ -39,6 +39,7 @@ private slots:
 
 private:
     QString findMainInterface();
+    void selectInterface();
 
     QString m_name;
     QString m_interfaceIndex;
@@ -52,6 +53,7 @@ private:
     bool m_isActive { false };
     QTimer m_updateTimer;
     qint64 m_lastUpdateTime { 0 };
+    bool m_warnedNoInterface { false };
 
     // QNetworkInterface::index() of the selected interface. Only the Windows
     // byte-counter backend consumes it today, but the index itself is portable

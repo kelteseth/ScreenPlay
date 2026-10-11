@@ -218,5 +218,6 @@ private:
     bool m_isMuted { false };
     bool m_widgetsEditMode { false };
     bool m_isPaused { false };
+    bool m_isShuttingDown { false };
 };
 }

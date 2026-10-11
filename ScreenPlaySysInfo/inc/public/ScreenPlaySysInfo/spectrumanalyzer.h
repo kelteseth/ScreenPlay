@@ -5,7 +5,9 @@
 #include "ScreenPlaySysInfo/audiocapture.h"
 #include "ScreenPlaySysInfo/fft.h"
 
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace ScreenPlaySysInfo {
@@ -24,8 +26,9 @@ public:
     SpectrumAnalyzer(const SpectrumAnalyzer&) = delete;
     SpectrumAnalyzer& operator=(const SpectrumAnalyzer&) = delete;
 
-    // Opens the loopback capture. Returns false when no backend is available,
-    // which callers surface as "available == false" rather than an error.
+    // Opens the loopback capture. Returns false when it could not start yet,
+    // which callers surface as "available == false" rather than an error;
+    // update() keeps retrying until stop().
     bool start();
     void stop();
     bool isRunning() const { return m_capture.isRunning(); }
@@ -52,10 +55,20 @@ public:
     static constexpr int kFftSize = 2048;
 
 private:
+    using Clock = std::chrono::steady_clock;
+
     void resetBands();
-    bool computeBands(int sampleRate);
+    bool computeBands(int sampleRate, float dt);
 
     AudioCapture m_capture;
+    // True between start() and stop(). A backend that failed to start, or
+    // dropped out on its own (device switch whose reopen failed), is retried
+    // while set.
+    bool m_wantRunning = false;
+    Clock::time_point m_lastRetry;
+    Clock::duration m_retryInterval { };
+    std::optional<Clock::time_point> m_lastUpdate;
+    float m_silentFor = 0.0f;
     FFT m_fft { kFftSize };
 
     int m_bandCount = 32;
@@ -75,7 +88,7 @@ private:
 
     // Simple energy-based beat detection over the bass region.
     float m_bassAvg = 0.0f;
-    int m_beatCooldown = 0;
+    float m_beatCooldown = 0.0f; // seconds
 };
 
 } // namespace ScreenPlaySysInfo

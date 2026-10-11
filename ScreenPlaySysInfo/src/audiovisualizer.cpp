@@ -67,18 +67,24 @@ void AudioVisualizer::setRunning(bool running)
     m_running = running;
     if (running) {
         const bool ok = m_analyzer->start();
-        if (m_available != ok) {
-            m_available = ok;
-            emit availableChanged(m_available);
-        }
+        setAvailable(ok);
         if (!ok)
-            qCWarning(audioVisualizer) << "Audio loopback capture unavailable on this platform/device";
+            qCWarning(audioVisualizer) << "Audio loopback capture unavailable, retrying in the background";
         m_timer.start();
     } else {
         m_timer.stop();
         m_analyzer->stop();
+        setAvailable(false);
     }
     emit runningChanged(m_running);
+}
+
+void AudioVisualizer::setAvailable(bool available)
+{
+    if (m_available == available)
+        return;
+    m_available = available;
+    emit availableChanged(m_available);
 }
 
 void AudioVisualizer::setBandCount(int bandCount)
@@ -123,10 +129,15 @@ void AudioVisualizer::setUpdateInterval(int intervalMs)
 
 void AudioVisualizer::process()
 {
-    if (!m_available && !m_analyzer->isRunning())
-        return; // nothing to do on the silent stub backend
-
-    publish(m_analyzer->update());
+    const bool wasAvailable = m_available;
+    const bool beatDetected = m_analyzer->update();
+    setAvailable(m_analyzer->isRunning());
+    if (!m_available) {
+        if (wasAvailable)
+            resetBands();
+        return;
+    }
+    publish(beatDetected);
 }
 
 void AudioVisualizer::publish(bool beatDetected)

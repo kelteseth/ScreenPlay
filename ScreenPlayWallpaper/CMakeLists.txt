@@ -104,8 +104,7 @@ qt_add_qml_module(
     ${RESOURCES})
 
 # Add qtquickcontrols2.conf at the root resource path so QQuickStyle can find it. It only reads :/qtquickcontrols2.conf at the resource
-# root, not the module's /qt/qml prefix. Without this the wallpaper process falls back to Qt's default Material accent (pink/red) instead of
-# Accent=Orange.
+# root, not the module's /qt/qml prefix. Without this the wallpaper process ignores the Dark theme and font set there.
 qt_add_resources(
     ScreenPlayWallpaperLib
     "qtquickcontrols2"

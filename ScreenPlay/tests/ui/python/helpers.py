@@ -7,6 +7,9 @@ different prefix.
 from __future__ import annotations
 
 import asyncio
+import os
+import sys
+from pathlib import Path
 
 import pytest
 from chuck import ChuckClient
@@ -16,7 +19,13 @@ MANAGER = "@ScreenPlay/App.screenPlayManager"
 
 # ScreenPlay::ContentTypes::InstalledType enum values (contenttypes.h).
 TYPE_VIDEO_WALLPAPER = 1
+TYPE_QML_WALLPAPER = 2
 TYPE_HTML_WALLPAPER = 3
+TYPE_GODOT_WALLPAPER = 4
+TYPE_GIF_WALLPAPER = 5
+TYPE_WEBSITE_WALLPAPER = 6
+TYPE_QML_WIDGET = 7
+TYPE_HTML_WIDGET = 8
 
 # ScreenPlay::ContentTypes::ExampleContent enum values (contenttypes.h). These
 # tag the wallpapers/widgets shipped in Content/, so tests can address a
@@ -29,22 +38,86 @@ EXAMPLE_HTML = 4
 EXAMPLE_QML = 5
 EXAMPLE_QML_PARTICLES = 6
 EXAMPLE_GODOT = 7
+EXAMPLE_WIDGET_HELLO_WORLD = 10
+
+
+def sandbox_appdata_dir() -> Path | None:
+    """The app's --isolated-appdata dir (Qt test-mode AppLocalDataLocation),
+    holding the sandboxed profiles.json and settings.ini. Windows only."""
+    if sys.platform != "win32":
+        return None
+    local = os.environ.get("LOCALAPPDATA")
+    if not local:
+        return None
+    return Path(local) / "qttest" / "ScreenPlay" / "ScreenPlay"
+
+
+def sandbox_profile_path() -> Path | None:
+    base = sandbox_appdata_dir()
+    return base / "profiles.json" if base else None
+
+
+def sandbox_settings_path() -> Path | None:
+    base = sandbox_appdata_dir()
+    return base / "settings.ini" if base else None
+
+
+# QML GridView.PositionMode values for positionViewAtIndex.
+_GRID_BEGINNING = 0
+_GRID_CONTAIN = 4
+
+
+async def _grid_props(app: ChuckClient, index: int, props: str) -> dict | None:
+    """Read a grid delegate's props, scrolling it into existence if needed.
+
+    Only instantiated delegates are readable, and the grid only instantiates
+    what is near the viewport, so an index past the visible rows is scrolled to
+    first. Returns None when the index is past the end of the model.
+    """
+    try:
+        return await app.get(f"installedItem{index}", props=props)
+    except Exception:
+        pass
+    count = (await app.get("gridView", props="count"))["count"]
+    if index >= count:
+        return None
+    await app.invoke("gridView", "positionViewAtIndex", index, _GRID_BEGINNING)
+    try:
+        return await app.get(f"installedItem{index}", props=props)
+    except Exception:
+        return None
+
+
+async def _show_grid_index(app: ChuckClient, index: int) -> None:
+    """Scroll so the delegate at index is fully visible, ready to be clicked."""
+    await app.invoke("gridView", "positionViewAtIndex", index, _GRID_CONTAIN)
+    await app.wait("gridView", property="moving", value=False, timeout=5000)
 
 
 async def find_index_by_example(app: ChuckClient, example: int, scan: int = 60) -> int | None:
     """Return the grid index whose exampleContent tag matches, or None.
 
-    Shipped example content is copied fresh at build time so it sorts to the
-    top of the (install-date-desc) grid and its delegates are instantiated;
-    only instantiated delegates are readable, so the scan stops at the first
-    gap.
+    The match is scrolled fully into view so the caller can click it.
     """
     for i in range(scan):
-        try:
-            value = (await app.get(f"installedItem{i}", props="exampleContent"))["exampleContent"]
-        except Exception:
+        props = await _grid_props(app, i, "exampleContent")
+        if props is None:
             break
-        if value == example:
+        if props["exampleContent"] == example:
+            await _show_grid_index(app, i)
+            return i
+    return None
+
+
+async def find_index(app: ChuckClient, predicate, scan: int = 80) -> int | None:
+    """Return the first grid index whose delegate props satisfy predicate(props),
+    or None, scrolled fully into view. Reads title/type/exampleContent/absoluteStoragePath."""
+    for i in range(scan):
+        props = await _grid_props(app, i, "title,type,exampleContent,absoluteStoragePath")
+        if props is None:
+            break
+        if predicate(props):
+            await _show_grid_index(app, i)
             return i
     return None
 

@@ -377,6 +377,7 @@ Rectangle {
                     // Plain stored value, NOT a binding to activeWidgetsCounter: a binding
                     // would always equal the current count, so "count increased" never fires.
                     property int lastWidgetsCount: 0
+                    Component.onCompleted: lastWidgetsCount = App.screenPlayManager.activeWidgetsCounter
 
                     Connections {
                         target: App.screenPlayManager
@@ -386,6 +387,10 @@ Rectangle {
                             // place it; the labeled button then shows how to finish.
                             if (current > miWidgetsEditMode.lastWidgetsCount)
                                 App.screenPlayManager.widgetsEditMode = true
+                            // The button is disabled without widgets, so it could
+                            // no longer be used to leave edit mode.
+                            if (current === 0)
+                                App.screenPlayManager.widgetsEditMode = false
                             miWidgetsEditMode.lastWidgetsCount = current
                         }
                     }
@@ -400,8 +405,8 @@ Rectangle {
                     icon.width: root.iconWidth
                     icon.height: root.iconHeight
                     onClicked: {
-                        App.screenPlayManager.removeAllRunningWidgets(false)
-                        // true -> saves profiles.json
+                        // true -> saves profiles.json, for widgets and wallpapers alike
+                        App.screenPlayManager.removeAllRunningWidgets(true)
                         App.screenPlayManager.removeAllRunningWallpapers(true).then(result => {
                             if (!result.success) {
                                 InstantPopup.openErrorPopup(root, result.message)

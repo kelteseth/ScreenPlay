@@ -18,7 +18,7 @@ namespace ScreenPlay {
  * \param suiteName  Optional sub-folder name appended after the datetime stamp (e.g. "VideoImport").
  * \return Absolute path of the created directory, or an empty string on failure.
  */
-inline QString createTestTmpDir(const QString& suiteName = {})
+inline QString createTestTmpDir(const QString& suiteName = { })
 {
     const QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss");
 
@@ -28,7 +28,7 @@ inline QString createTestTmpDir(const QString& suiteName = {})
 
     QDir dir;
     if (!dir.mkpath(path))
-        return {};
+        return { };
 
     return QDir(path).absolutePath();
 }

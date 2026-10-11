@@ -187,7 +187,9 @@ def download(aqt_path: Path, qt_platform: str, skip_debug_symbols: bool = False)
     exist". A tree from a failed install is not usable, so it does not survive."""
     try:
         install_qt(aqt_path, qt_platform, skip_debug_symbols)
-    except Exception:
+    # BaseException: a Ctrl-C or CI timeout leaves the same half-extracted tree,
+    # and a later run would adopt it as complete.
+    except BaseException:
         console.print("[yellow]aqt failed — removing the incomplete install so the "
                       "next run starts from a clean tree.[/]")
         remove_installed_qt(aqt_path.joinpath(defines.QT_VERSION))

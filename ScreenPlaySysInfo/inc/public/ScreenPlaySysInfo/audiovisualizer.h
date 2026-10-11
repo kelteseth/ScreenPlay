@@ -40,6 +40,7 @@ class AudioVisualizer : public QObject {
     Q_PROPERTY(qreal smoothing READ smoothing WRITE setSmoothing NOTIFY smoothingChanged)
     Q_PROPERTY(int updateInterval READ updateInterval WRITE setUpdateInterval NOTIFY updateIntervalChanged)
     QML_ELEMENT
+    Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
 
 public:
     explicit AudioVisualizer(QObject* parent = nullptr);
@@ -80,6 +81,7 @@ private slots:
     void process();
 
 private:
+    void setAvailable(bool available);
     void resetBands();
     void publish(bool beatDetected);
 

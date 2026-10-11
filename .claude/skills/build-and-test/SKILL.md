@@ -154,15 +154,15 @@ closes it.
 | Area | Suite | State |
 |---|---|---|
 | Navigation, every tab opens | `test_app_basic.py` | Covered |
-| Installed grid, item drawer | `test_app_basic.py` | Covered, but clicks off-screen items: needs a scroll-into-view helper |
+| Installed grid, item drawer | `test_app_basic.py` | Covered, but clicks off-screen items: needs a scroll-into-view helper (or select the matching filter tab first). Breaks every drawer/timeline test once the example videos sort below the fold |
 | Start / stop-all wallpaper | `test_app_basic.py` | Covered |
 | Shipped example content, not removable | `test_example_content.py` | Covered |
 | Timeline edit, delete, boundaries, scheduling | `test_timeline_*.py` | Covered |
 | **Profile restore after restart** (wallpapers + widgets come back) | — | **Gap**, needs a restart fixture that keeps `profiles.json` |
-| **Widgets**: start, edit mode, move/resize, close one, persists | — | **Gap** (!118) |
+| Widgets: start, edit mode, Finish saves, Close All | `test_widgets.py` | Covered, including Close All removing widgets from `profiles.json`. Move/resize/close-one happen in the widget's own process window, which chuck can't drive |
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
-| **Content edit popup**: edit metadata, capture preview, saved | — | **Gap** (!118), must run on a temp copy of the content |
-| Installed filters (QML / HTML / Godot) and search | — | Gap |
+| Content edit popup: hidden for examples, Save writes title, Cancel changes nothing | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
+| Installed filter tabs | `test_installed_filters.py` | Covered. Search field: Gap |
 | Settings persist across restart (INI) | — | Gap |
 | Create wizard: import a video → appears in Installed | — | Gap (slow, needs ffmpeg) |
 | Monitor selection with several monitors | — | Gap (use the mock monitor list in `monitorlistmodel.cpp`) |

@@ -5,19 +5,11 @@ import QtQuick
 
 Item {
     id: clock
-    width: {
-        if (ListView.view && ListView.view.width >= 200)
-            return ListView.view.width / Math.floor(ListView.view.width / 200.0)
-        else
-            return 200
-    }
+    // Follow the view below 200x240 too, so a widget resized smaller shrinks
+    // the face instead of overflowing.
+    width: ListView.view ? ListView.view.width / Math.max(1, Math.floor(ListView.view.width / 200.0)) : 200
 
-    height: {
-        if (ListView.view && ListView.view.height >= 240)
-            return ListView.view.height
-        else
-            return 240
-    }
+    height: ListView.view ? ListView.view.height : 240
 
     property alias city: cityLabel.text
     property int hours
@@ -52,6 +44,7 @@ Item {
         transformOrigin: Item.Center
 
         Rectangle {
+            id: face
             width: 200
             height: width
             color: clock.night ? "black" : "gray"
@@ -116,7 +109,7 @@ Item {
         }
 
         Image {
-            anchors.centerIn: parent
+            anchors.centerIn: face
             source: "center.png"
         }
 

@@ -1,11 +1,17 @@
 ## Summary
-<!-- Summarize the merge request encountered concisely -->
+<!-- Two sentences on why, then at most six one-line highlights. Details belong in the changelog. -->
+
+## Review focus
+<!-- Risky paths, untested platforms, intended behaviour changes -->
+
+## Testing
+<!-- What ran, what did not, known failures -->
 
 ## Related Issues
 <!-- Closes #xxx -->
 
-## Release Notes
-<!-- Description that appears in the release -->
+## Changelog
+<!-- Link to this MR's section in Docs/Changelogs/<year>/Changelog.md - do not copy it here -->
 
 ## Contributor Agreement 
 <!-- Description that appears in the release -->

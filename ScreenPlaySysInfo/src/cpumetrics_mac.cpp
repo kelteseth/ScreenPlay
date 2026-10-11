@@ -23,10 +23,10 @@ namespace {
     {
         size_t size = 0;
         if (sysctlbyname(name, nullptr, &size, nullptr, 0) != 0 || size == 0)
-            return {};
+            return { };
         std::string value(size, '\0');
         if (sysctlbyname(name, value.data(), &size, nullptr, 0) != 0)
-            return {};
+            return { };
         // sysctl reports the size including the trailing NUL.
         if (!value.empty() && value.back() == '\0')
             value.pop_back();

@@ -102,6 +102,11 @@ void ScreenPlayManager::init(
 */
 QCoro::Task<Result> ScreenPlayManager::shutdown()
 {
+    // Flush a pending debounced save while the widgets are still listed. If it
+    // fired during the teardown below it would write an empty widget list.
+    if (m_saveLimiter.isActive())
+        saveProfiles();
+    m_isShuttingDown = true;
     removeAllRunningWidgets(false);
     const auto result = co_await m_screenPlayTimelineManager.removeAllWallpaperFromActiveTimlineSections();
     co_return result;
@@ -264,7 +269,14 @@ bool ScreenPlayManager::startWidget(
     // as it is running.
     registerLink(widget.get());
 
-    QObject::connect(widget.get(), &ScreenPlayWidget::requestSave, this, &ScreenPlayManager::requestSaveProfiles);
+    QObject::connect(widget.get(), &ScreenPlayWidget::requestSave, this, [this]() {
+        // Outside edit mode a position only arrives as the flush that follows
+        // "Finish", which is meant to be saved right away like the Finish itself.
+        if (m_widgetsEditMode)
+            requestSaveProfiles();
+        else
+            saveProfiles();
+    });
     QObject::connect(widget.get(), &ScreenPlayWidget::requestClose, this, &ScreenPlayManager::removeWidget);
     QObject::connect(widget.get(), &ScreenPlayWidget::error, this, [this](const QString& message) {
         if (m_errorManager) {
@@ -289,8 +301,8 @@ bool ScreenPlayManager::startWidget(
             if (sender) {
                 qCInfo(screenPlayManager) << "Widget" << sender->appID() << "closed gracefully, removing from manager";
                 // Persist only a close the user asked for (the widget's own close
-                // button). Manager-driven closes - close-all, shutdown - must not
-                // rewrite profiles.json here, or quitting would wipe the widgets.
+                // button). Shutdown must not rewrite profiles.json, or quitting
+                // would wipe the widgets; close-all saves on its own.
                 const bool byUser = sender->closedByUser();
                 // Defer: this handler runs while the widget's stateChanged (and
                 // often its SDKConnection's readyRead) is mid-emission. Removing
@@ -507,7 +519,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
         timelineIndex,
         sectionIdentifier);
     if (!timelineSection) {
-        return {};
+        return { };
     }
     for (const auto& wallpaperData : timelineSection->wallpaperData()) {
         if (wallpaperData.monitors().first() == monitorIndex) {
@@ -515,7 +527,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
             return wallpaperData;
         }
     }
-    return {};
+    return { };
 }
 
 /*!
@@ -754,6 +766,8 @@ int ScreenPlayManager::activeTimelineIndex()
 
 void ScreenPlayManager::requestSaveProfiles()
 {
+    if (m_isShuttingDown)
+        return;
     m_saveLimiter.start();
 }
 
@@ -764,10 +778,15 @@ void ScreenPlayManager::requestSaveProfiles()
 bool ScreenPlayManager::saveProfiles()
 {
     m_saveLimiter.stop();
+    // Shutdown tears down widgets and wallpapers that must stay in the profile.
+    if (m_isShuttingDown) {
+        qCInfo(screenPlayManager) << "Skipping profile save during shutdown";
+        return false;
+    }
 
     QJsonArray timelineWallpaperList = m_screenPlayTimelineManager.timelineWallpaperList();
 
-    QJsonArray widgetList {};
+    QJsonArray widgetList { };
     for (const auto& activeWidget : std::as_const(m_screenPlayWidgets)) {
         widgetList.append(activeWidget->getActiveSettingsJson());
     }
@@ -965,7 +984,8 @@ void ScreenPlayManager::setWidgetsEditMode(bool widgetsEditMode)
     // Leaving edit mode is the "Save position" action, so flush the debounced
     // position save now instead of waiting out m_saveLimiter - otherwise a
     // force-kill right after the last drag could lose the final position.
-    if (!m_widgetsEditMode)
+    // With no widgets left there is no position to save.
+    if (!m_widgetsEditMode && m_activeWidgetsCounter > 0)
         saveProfiles();
 }
 

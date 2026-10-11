@@ -242,6 +242,7 @@ Item {
 
         Button {
             id: widgetButton
+            objectName: "btnStartWidget"
             text: qsTr("Start")
             visible: widgetButton.enabled
             opacity: hoverArea.hovered ? 1 : 0

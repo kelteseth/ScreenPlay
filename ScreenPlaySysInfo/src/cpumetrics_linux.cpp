@@ -19,7 +19,7 @@ namespace {
     {
         const auto begin = text.find_first_not_of(" \t\r\n");
         if (begin == std::string::npos)
-            return {};
+            return { };
         const auto end = text.find_last_not_of(" \t\r\n");
         return text.substr(begin, end - begin + 1);
     }
@@ -28,7 +28,7 @@ namespace {
     {
         std::ifstream file(path);
         if (!file)
-            return {};
+            return { };
         std::string line;
         std::getline(file, line);
         return trimmed(line);
@@ -39,7 +39,7 @@ namespace {
     {
         const auto colon = line.find(':');
         if (colon == std::string::npos)
-            return {};
+            return { };
         return { trimmed(line.substr(0, colon)), trimmed(line.substr(colon + 1)) };
     }
 

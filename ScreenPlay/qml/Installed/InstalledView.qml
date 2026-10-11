@@ -295,7 +295,11 @@ Item {
             objectName: "editContent"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
             // Edit title/description/tags; live preview capture for QML content.
-            visible: App.util.isWidget(contextMenu.type) || contextMenu.type === SPCore.ContentTypes.InstalledType.QMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.VideoWallpaper
+            // Shipped examples live in the install (or source) tree and Workshop
+            // items are rewritten by Steam on update, so only the user's own
+            // content is editable. That also keeps the live preview, which runs
+            // the item's QML inside this process, away from Workshop downloads.
+            visible: contextMenu.exampleContent === SPCore.ContentTypes.ExampleContent.UserInstalled && contextMenu.publishedFileID === 0 && (App.util.isWidget(contextMenu.type) || contextMenu.type === SPCore.ContentTypes.InstalledType.QMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.VideoWallpaper)
             onClicked: contentEditPopup.openFor(contextMenu.absoluteStoragePath, contextMenu.type)
         }
 
@@ -334,6 +338,7 @@ Item {
     }
     ContentEditPopup {
         id: contentEditPopup
+        objectName: "contentEditPopup"
         modalSource: root.modalSource
     }
 
@@ -765,6 +770,7 @@ Item {
     }
     InstalledNavigation {
         id: navWrapper
+        objectName: "installedNavigation"
         installedDrawer: installedDrawer
 
         anchors {

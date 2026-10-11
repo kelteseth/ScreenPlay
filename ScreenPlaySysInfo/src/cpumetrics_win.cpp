@@ -18,10 +18,10 @@ namespace {
     std::string toUtf8(const wchar_t* text)
     {
         if (!text)
-            return {};
+            return { };
         const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
         if (size <= 1)
-            return {};
+            return { };
         std::string out(size_t(size - 1), '\0');
         WideCharToMultiByte(CP_UTF8, 0, text, -1, out.data(), size, nullptr, nullptr);
         return out;
@@ -31,10 +31,10 @@ namespace {
     // directly avoids the WMI/COM round trip this used to need.
     std::string registryString(const wchar_t* subKey, const wchar_t* value)
     {
-        wchar_t buffer[512] = {};
+        wchar_t buffer[512] = { };
         DWORD size = sizeof(buffer);
         if (RegGetValueW(HKEY_LOCAL_MACHINE, subKey, value, RRF_RT_REG_SZ, nullptr, buffer, &size) != ERROR_SUCCESS)
-            return {};
+            return { };
         return toUtf8(buffer);
     }
 

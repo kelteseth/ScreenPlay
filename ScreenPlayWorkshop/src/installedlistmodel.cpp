@@ -217,7 +217,7 @@ QVariantMap InstalledListModel::get(QString folderName)
         [&folderName](const ScreenPlay::ProjectFile& f) { return f.folderName == folderName; });
 
     if (it == m_screenPlayFiles.end())
-        return {};
+        return { };
 
     return {
         { "m_title", it->title },

@@ -164,6 +164,7 @@ public slots:
 
 private:
     void setupLiveReloading();
+    void sendPositionUpdate();
 
 private:
     std::shared_ptr<QQuickView> m_quickView;

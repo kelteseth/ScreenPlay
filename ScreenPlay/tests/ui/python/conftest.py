@@ -16,10 +16,12 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import pytest
+from helpers import sandbox_profile_path, sandbox_settings_path
 
 # chuck commands that emulate user input — only these get slow-motion pacing.
 _INTERACTION_COMMANDS = {"click", "keys", "drag", "swipe"}
@@ -121,17 +123,13 @@ def _wipe_sandbox_profile() -> None:
     first-run state (one empty full-day timeline section). license.json is
     left alone; main.cpp re-mirrors it anyway.
     """
-    if sys.platform != "win32":
-        return
-    local = os.environ.get("LOCALAPPDATA")
-    if not local:
-        return
-    profile = Path(local) / "qttest" / "ScreenPlay" / "ScreenPlay" / "profiles.json"
-    profile.unlink(missing_ok=True)
+    profile = sandbox_profile_path()
+    if profile is not None:
+        profile.unlink(missing_ok=True)
 
 
-@pytest.fixture
-def harness_port() -> int:
+@contextmanager
+def _run_app() -> Iterator[int]:
     app_exe = _find_app()
     port = _pick_free_port()
     _wipe_sandbox_profile()
@@ -141,10 +139,9 @@ def harness_port() -> int:
         env["PATH"] = f"{qt_bin}{os.pathsep}{env.get('PATH', '')}"
 
     proc = subprocess.Popen(
-        # --isolated-appdata redirects profiles.json/logs to Qt's test-mode
-        # directories so test runs never touch (or destroy) the user's real
-        # wallpaper profile. The content storage path lives in the registry
-        # and is intentionally shared, so installed wallpapers stay visible.
+        # --isolated-appdata redirects profiles.json, settings.ini and logs to
+        # Qt's test-mode directories so test runs never touch (or destroy) the
+        # user's real profile or settings.
         [str(app_exe), f"--tester-port={port}", "--isolated-appdata"],
         env=env,
         cwd=str(app_exe.parent),
@@ -159,3 +156,79 @@ def harness_port() -> int:
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=2)
+
+
+@contextmanager
+def _sandbox_content_path(content_dir: Path) -> Iterator[None]:
+    """Point the sandboxed settings.ini's ScreenPlayContentPath at content_dir
+    for the run, restoring the file afterwards.
+
+    The sandbox starts without a content path, and a dev build counts as the
+    Steam version, so the app would look for a Steam library next to the exe,
+    find none and open on the "Storage Path Issue" page.
+    """
+    settings = sandbox_settings_path()
+    if settings is None:
+        yield
+        return
+    original = settings.read_bytes() if settings.is_file() else None
+    _write_ini_value(settings, "ScreenPlayContentPath", content_dir.as_posix())
+    try:
+        yield
+    finally:
+        if original is None:
+            settings.unlink(missing_ok=True)
+        else:
+            settings.write_bytes(original)
+
+
+@pytest.fixture
+def harness_port(tmp_path: Path) -> Iterator[int]:
+    """Run the app with an empty user content folder; only the shipped example
+    content is listed."""
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    with _sandbox_content_path(content_dir), _run_app() as port:
+        yield port
+
+
+@pytest.fixture
+def user_content_harness(tmp_path: Path) -> Iterator[tuple[int, Path]]:
+    """Run the app with a temporary, empty user content folder.
+
+    Yields (port, content_dir). The app is already running, so after copying
+    content into content_dir reload the list (F5). Shipped example content
+    still loads alongside.
+    """
+    if sandbox_settings_path() is None:
+        pytest.skip("isolated appdata path is only known on Windows")
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    with _sandbox_content_path(content_dir), _run_app() as port:
+        yield port, content_dir
+
+
+def _write_ini_value(path: Path, key: str, value: str) -> None:
+    """Set key in the [General] section of a QSettings ini, keeping the rest."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    out: list[str] = []
+    in_general = False
+    written = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("["):
+            if in_general and not written:
+                out.append(f"{key}={value}")
+                written = True
+            in_general = stripped == "[General]"
+        elif in_general and stripped.split("=", 1)[0] == key:
+            continue
+        out.append(line)
+    if not written:
+        if not any(line.strip() == "[General]" for line in lines):
+            out.insert(0, "[General]")
+            out.insert(1, f"{key}={value}")
+        else:
+            out.append(f"{key}={value}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")

@@ -62,7 +62,7 @@ private slots:
     void checkForFullScreenWindow();
 
 private:
-    QPoint m_zeroPoint {};
+    QPoint m_zeroPoint { };
 
     WindowsIntegration m_windowsIntegration;
     QTimer m_checkForFullScreenWindowTimer;

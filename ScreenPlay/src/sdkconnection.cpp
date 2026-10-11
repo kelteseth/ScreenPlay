@@ -92,7 +92,7 @@ void ScreenPlay::SDKConnection::readyRead()
             }
         } else if (msg.startsWith("{") && msg.endsWith("}")) {
             QJsonObject obj;
-            QJsonParseError err {};
+            QJsonParseError err { };
             QJsonDocument doc = QJsonDocument::fromJson(QByteArray { msg.toUtf8() }, &err);
 
             // Skip only the broken frame, not the remaining messages

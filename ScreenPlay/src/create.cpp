@@ -57,7 +57,7 @@ void Create::reset()
     clearFfmpegOutput();
     m_interrupt = false;
     setProgress(0.);
-    setWorkingDir({});
+    setWorkingDir({ });
 }
 
 /*!

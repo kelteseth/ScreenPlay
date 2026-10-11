@@ -2,6 +2,8 @@
 
 #include "ScreenPlaySysInfo/spectrumanalyzer.h"
 
+#include "ScreenPlaySysInfo/audiolog.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -12,6 +14,18 @@ namespace {
     // Log-spaced frequency range that maps well onto a bar visualizer.
     constexpr float kMinFreq = 30.0f;
     constexpr float kMaxFreq = 16000.0f;
+
+    // Smoothing and beat constants are tuned per 60 Hz frame and rescaled by the
+    // real frame time, so a Godot scene at 144 Hz looks like a QML widget at 60.
+    constexpr float kReferenceFrame = 1.0f / 60.0f;
+    constexpr float kBeatCooldownSeconds = 0.1f;
+    // WASAPI loopback delivers no packets at all while nothing plays, so a gap
+    // this long is treated as silence instead of re-analysing the last window.
+    constexpr float kSilenceAfterSeconds = 0.1f;
+    // Backs off so a missing backend (no device, no permission, the stub)
+    // does not log a failed start every second for the whole session.
+    constexpr auto kMinRetryInterval = std::chrono::seconds(1);
+    constexpr auto kMaxRetryInterval = std::chrono::seconds(30);
 
     // Converts a raw magnitude into a perceptual 0..1 value. The audio spectrum
     // spans a huge dynamic range, so we compress it with a dB-like curve.
@@ -43,11 +57,16 @@ void SpectrumAnalyzer::resetBands()
 
 bool SpectrumAnalyzer::start()
 {
+    m_wantRunning = true;
+    m_lastUpdate.reset();
+    m_lastRetry = Clock::now();
+    m_retryInterval = kMinRetryInterval;
     return m_capture.start();
 }
 
 void SpectrumAnalyzer::stop()
 {
+    m_wantRunning = false;
     m_capture.stop();
 }
 
@@ -74,10 +93,30 @@ bool SpectrumAnalyzer::update()
 {
     // Drain everything the endpoint has buffered and keep only the most recent
     // FFT window. Draining fully (instead of one packet) avoids latency drift.
+    if (!m_wantRunning)
+        return false;
+
+    const auto now = Clock::now();
+    const float dt = m_lastUpdate
+        ? std::clamp(std::chrono::duration<float>(now - *m_lastUpdate).count(), 0.0f, 0.25f)
+        : kReferenceFrame;
+    m_lastUpdate = now;
+
+    if (!m_capture.isRunning() && now - m_lastRetry >= m_retryInterval) {
+        m_lastRetry = now;
+        if (m_capture.start()) {
+            logInfo() << "Audio capture started after retry";
+            m_retryInterval = kMinRetryInterval;
+        } else {
+            m_retryInterval = std::min(m_retryInterval * 2, std::chrono::duration_cast<Clock::duration>(kMaxRetryInterval));
+        }
+    }
+
     m_scratch.clear();
     m_capture.read(m_scratch);
 
     if (!m_scratch.empty()) {
+        m_silentFor = 0.0f;
         if (int(m_scratch.size()) >= kFftSize) {
             std::copy(m_scratch.end() - kFftSize, m_scratch.end(), m_ring.begin());
         } else {
@@ -85,23 +124,26 @@ bool SpectrumAnalyzer::update()
             std::memmove(m_ring.data(), m_ring.data() + m_scratch.size(), size_t(keep) * sizeof(float));
             std::copy(m_scratch.begin(), m_scratch.end(), m_ring.begin() + keep);
         }
-    } else if (!m_capture.isRunning()) {
-        return false; // nothing to do on the silent stub backend
+    } else {
+        m_silentFor += dt;
+        if (m_silentFor >= kSilenceAfterSeconds)
+            std::fill(m_ring.begin(), m_ring.end(), 0.0f);
     }
 
     m_fft.magnitudeSpectrum(m_ring.data(), m_magnitude);
-    return computeBands(m_capture.sampleRate() > 0 ? m_capture.sampleRate() : 48000);
+    return computeBands(m_capture.sampleRate() > 0 ? m_capture.sampleRate() : 48000, dt);
 }
 
-bool SpectrumAnalyzer::computeBands(int sampleRate)
+bool SpectrumAnalyzer::computeBands(int sampleRate, float dt)
 {
     const int bins = int(m_magnitude.size());
     if (bins <= 0)
         return false;
 
+    const float frames = dt / kReferenceFrame;
     const float binHz = float(sampleRate) / float(kFftSize);
     const float decayUp = 1.0f; // rise immediately (attack)
-    const float decayDown = m_smoothing; // fall slowly (release)
+    const float decayDown = std::pow(m_smoothing, frames); // fall slowly (release)
 
     float sumLevel = 0.0f;
     float maxVal = 0.0f;
@@ -167,11 +209,11 @@ bool SpectrumAnalyzer::computeBands(int sampleRate)
 
     // Beat detection: flag a bass onset when the current bass energy jumps well
     // above its running average, with a short cooldown to avoid double-triggers.
-    m_bassAvg = m_bassAvg * 0.9f + m_bass * 0.1f;
-    if (m_beatCooldown > 0)
-        --m_beatCooldown;
-    if (m_bass > m_bassAvg * 1.4f && m_bass > 0.15f && m_beatCooldown == 0) {
-        m_beatCooldown = 6;
+    const float keepAvg = std::pow(0.9f, frames);
+    m_bassAvg = m_bassAvg * keepAvg + m_bass * (1.0f - keepAvg);
+    m_beatCooldown = std::max(0.0f, m_beatCooldown - dt);
+    if (m_bass > m_bassAvg * 1.4f && m_bass > 0.15f && m_beatCooldown <= 0.0f) {
+        m_beatCooldown = kBeatCooldownSeconds;
         return true;
     }
     return false;

@@ -15,11 +15,11 @@ namespace {
     {
         std::ifstream file(path);
         if (!file)
-            return {};
+            return { };
         std::string line;
         std::getline(file, line);
         const auto end = line.find_last_not_of(" \t\r\n");
-        return end == std::string::npos ? std::string {} : line.substr(0, end + 1);
+        return end == std::string::npos ? std::string { } : line.substr(0, end + 1);
     }
 
     bool readCounter(const std::filesystem::path& path, uint64_t& out)
@@ -43,7 +43,7 @@ NetworkStats readNetworkStats(uint32_t interfaceIndex)
     if (interfaceIndex == 0)
         return out;
 
-    char name[IF_NAMESIZE] = {};
+    char name[IF_NAMESIZE] = { };
     if (!if_indextoname(interfaceIndex, name))
         return out;
 

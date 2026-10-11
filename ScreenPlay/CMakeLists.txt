@@ -72,7 +72,6 @@ set(QML
     qml/Community/CommunityView.qml
     qml/Community/XMLNewsfeed.qml
     qml/Components/ErrorManagerPopup.qml
-    qml/Components/HintPopup.qml
     qml/Components/LineHandle.qml
     qml/Components/LineIndicator.qml
     qml/Components/ScreenPlayProPopup.qml

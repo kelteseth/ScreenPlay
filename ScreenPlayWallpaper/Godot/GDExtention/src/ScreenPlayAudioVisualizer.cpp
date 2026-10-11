@@ -8,18 +8,23 @@
 
 #include "ScreenPlaySysInfo/audiolog.h"
 
+#include <mutex>
+
 using namespace godot;
 
 ScreenPlayAudioVisualizer::ScreenPlayAudioVisualizer()
 {
     // The analyzer library is Qt-free and cannot log on its own, so route its
-    // diagnostics into the Godot console.
-    ScreenPlaySysInfo::setLogHandler([](ScreenPlaySysInfo::LogLevel level, const std::string& message) {
-        const String text = String("ScreenPlayAudio: ") + String(message.c_str());
-        if (level == ScreenPlaySysInfo::LogLevel::Warning)
-            UtilityFunctions::push_warning(text);
-        else
-            UtilityFunctions::print(text);
+    // diagnostics into the Godot console, once for every instance.
+    static std::once_flag logHandlerOnce;
+    std::call_once(logHandlerOnce, [] {
+        ScreenPlaySysInfo::setLogHandler([](ScreenPlaySysInfo::LogLevel level, const std::string& message) {
+            const String text = String("ScreenPlayAudio: ") + String(message.c_str());
+            if (level == ScreenPlaySysInfo::LogLevel::Warning)
+                UtilityFunctions::push_warning(text);
+            else
+                UtilityFunctions::print(text);
+        });
     });
 
     m_bands.resize(m_analyzer.bandCount());
@@ -36,10 +41,14 @@ void ScreenPlayAudioVisualizer::set_running(bool running)
         return;
 
     m_running = running;
+    // The node is instantiated in the editor too; opening a scene saved with
+    // running = true must not start capturing (or prompt for audio access).
+    if (Engine::get_singleton()->is_editor_hint())
+        return;
     if (running) {
         m_available = m_analyzer.start();
         if (!m_available)
-            UtilityFunctions::push_warning("ScreenPlayAudioVisualizer: system audio capture unavailable");
+            UtilityFunctions::push_warning("ScreenPlayAudioVisualizer: system audio capture unavailable, retrying");
     } else {
         m_analyzer.stop();
     }
@@ -83,12 +92,11 @@ int ScreenPlayAudioVisualizer::get_sample_rate() const
 
 void ScreenPlayAudioVisualizer::_process(double)
 {
-    // Skip in the editor: opening a wallpaper scene should not start capturing
-    // the user's audio.
-    if (Engine::get_singleton()->is_editor_hint() || !m_running || !m_available)
+    if (Engine::get_singleton()->is_editor_hint() || !m_running)
         return;
 
     const bool beat = m_analyzer.update();
+    m_available = m_analyzer.isRunning();
 
     const std::vector<float>& bands = m_analyzer.bands();
     if (int(bands.size()) != m_bands.size())

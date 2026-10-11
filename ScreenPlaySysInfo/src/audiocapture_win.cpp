@@ -5,8 +5,10 @@
 #include "ScreenPlaySysInfo/audiolog.h"
 
 #include <audioclient.h>
+#include <chrono>
 #include <iomanip>
 #include <mmdeviceapi.h>
+#include <string>
 
 namespace ScreenPlaySysInfo {
 
@@ -23,6 +25,21 @@ namespace {
         }
         return false;
     }
+
+    std::wstring endpointId(IMMDevice* device)
+    {
+        LPWSTR id = nullptr;
+        if (!device || FAILED(device->GetId(&id)) || !id)
+            return { };
+        std::wstring out(id);
+        CoTaskMemFree(id);
+        return out;
+    }
+
+    // Loopback stays bound to the endpoint it opened; switching the default to
+    // a headset that is already connected does not invalidate it. Polling the
+    // default is far simpler than an IMMNotificationClient and cheap at this rate.
+    constexpr auto kDefaultDeviceCheckInterval = std::chrono::seconds(2);
 }
 
 struct AudioCapture::Impl {
@@ -36,6 +53,23 @@ struct AudioCapture::Impl {
     int sampleRate = 0;
     int channels = 0;
     bool isFloat = false;
+    std::wstring deviceId;
+    std::chrono::steady_clock::time_point lastDefaultCheck;
+
+    bool defaultDeviceChanged()
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastDefaultCheck < kDefaultDeviceCheckInterval)
+            return false;
+        lastDefaultCheck = now;
+
+        IMMDevice* current = nullptr;
+        if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &current)))
+            return false;
+        const bool changed = endpointId(current) != deviceId;
+        current->Release();
+        return changed;
+    }
 
     void release()
     {
@@ -101,6 +135,8 @@ bool AudioCapture::start()
         d->release();
         return false;
     }
+    d->deviceId = endpointId(d->device);
+    d->lastDefaultCheck = std::chrono::steady_clock::now();
 
     hr = d->device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
         reinterpret_cast<void**>(&d->client));
@@ -120,6 +156,11 @@ bool AudioCapture::start()
     d->sampleRate = int(d->mixFormat->nSamplesPerSec);
     d->channels = int(d->mixFormat->nChannels);
     d->isFloat = isFloatFormat(d->mixFormat);
+    if (!d->isFloat && d->mixFormat->wBitsPerSample != 16) {
+        logWarning() << "Unsupported mix format:" << d->mixFormat->wBitsPerSample << "bit integer PCM";
+        d->release();
+        return false;
+    }
 
     // 200 ms of buffer is plenty for a 60 fps poll and keeps latency low.
     const REFERENCE_TIME bufferDuration = 2'000'000; // 100-ns units
@@ -180,8 +221,13 @@ int AudioCapture::read(std::vector<float>& out)
     UINT32 packetLength = 0;
     HRESULT hr = d->capture->GetNextPacketSize(&packetLength);
     if (hr == AUDCLNT_E_DEVICE_INVALIDATED) {
-        // Default device changed (e.g. headphones plugged in). Reopen.
         logInfo() << "Endpoint invalidated, restarting capture";
+        stop();
+        start();
+        return 0;
+    }
+    if (d->defaultDeviceChanged()) {
+        logInfo() << "Default output device changed, restarting capture";
         stop();
         start();
         return 0;

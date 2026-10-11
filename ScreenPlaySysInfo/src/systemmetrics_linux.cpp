@@ -19,7 +19,7 @@ namespace {
     {
         const auto begin = text.find_first_not_of(" \t\r\n");
         if (begin == std::string_view::npos)
-            return {};
+            return { };
         const auto end = text.find_last_not_of(" \t\r\n");
         return std::string(text.substr(begin, end - begin + 1));
     }
@@ -28,7 +28,7 @@ namespace {
     {
         std::ifstream file(path);
         if (!file)
-            return {};
+            return { };
         std::string line;
         std::getline(file, line);
         return trimmed(line);
@@ -38,7 +38,7 @@ namespace {
     {
         std::ifstream file(path);
         if (!file)
-            return {};
+            return { };
         std::ostringstream buffer;
         buffer << file.rdbuf();
         return buffer.str();
@@ -48,9 +48,9 @@ namespace {
     // with one. Used for /proc and /sys values, which are plain decimal.
     bool parseNumber(std::string_view text, long long& out)
     {
-        text = std::string_view(trimmed(text));
-        const auto* begin = text.data();
-        const auto* end = begin + text.size();
+        const std::string value = trimmed(text);
+        const auto* begin = value.data();
+        const auto* end = begin + value.size();
         auto [pointer, error] = std::from_chars(begin, end, out);
         return error == std::errc() && pointer != begin;
     }
@@ -140,6 +140,11 @@ BatteryStatus readBatteryStatus()
         if (!powerSupplyIs(path, "Battery") || out.hasBattery)
             continue;
 
+        // Wireless mice and game controllers report type Battery too; only
+        // scope "Device" tells them apart from the system battery.
+        if (readFirstLine(path / "scope") == "Device")
+            continue;
+
         long long capacity = 0;
         if (!parseNumber(readFirstLine(path / "capacity"), capacity))
             continue;
@@ -152,13 +157,18 @@ BatteryStatus readBatteryStatus()
         if (status == "Full")
             out.acConnected = true;
 
-        // Not every driver exposes the current/charge pair; leave the estimate
-        // unknown rather than guessing when either is missing.
-        long long microAmps = 0;
-        long long microAmpHours = 0;
-        if (parseNumber(readFirstLine(path / "current_now"), microAmps) && microAmps > 0
-            && parseNumber(readFirstLine(path / "charge_now"), microAmpHours) && microAmpHours > 0) {
-            out.secondsLeft = int((double(microAmpHours) / double(microAmps)) * 3600.0);
+        // Runtime is only meaningful while discharging, matching the Windows and
+        // macOS backends. Drivers expose either the current/charge pair or the
+        // power/energy pair; leave the estimate unknown when neither is there.
+        if (status != "Discharging")
+            continue;
+        long long rate = 0;
+        long long remaining = 0;
+        if ((parseNumber(readFirstLine(path / "current_now"), rate) && rate > 0
+                && parseNumber(readFirstLine(path / "charge_now"), remaining) && remaining > 0)
+            || (parseNumber(readFirstLine(path / "power_now"), rate) && rate > 0
+                && parseNumber(readFirstLine(path / "energy_now"), remaining) && remaining > 0)) {
+            out.secondsLeft = int((double(remaining) / double(rate)) * 3600.0);
         }
     }
 

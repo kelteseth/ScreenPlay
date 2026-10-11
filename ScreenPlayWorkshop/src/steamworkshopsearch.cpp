@@ -257,7 +257,7 @@ bool SteamWorkshopSearch::queryWorkshopItemFromHandle(SteamWorkshopListModel* li
 
     SteamUGCDetails_t details;
     constexpr int urlLength = 200;
-    std::array<char, 200> url {};
+    std::array<char, 200> url { };
 
     const uint32 totalResults = pCallback->m_unTotalMatchingResults;
     const uint32 results = pCallback->m_unNumResultsReturned;
@@ -290,8 +290,8 @@ bool SteamWorkshopSearch::queryWorkshopItemFromHandle(SteamWorkshopListModel* li
                         << "addPreviewCount:" << addPreviewCount;
 
                 for (int j = 0; j < addPreviewCount; ++j) {
-                    std::array<char, 2000> pchURLOrVideoID {};
-                    std::array<char, 2000> pchOriginalFileName {};
+                    std::array<char, 2000> pchURLOrVideoID { };
+                    std::array<char, 2000> pchOriginalFileName { };
                     EItemPreviewType previewType;
                     SteamUGC()->GetQueryUGCAdditionalPreview(
                         pCallback->m_handle,

@@ -51,19 +51,7 @@ namespace ScreenPlay {
 App::App(QObject* parent)
     : QObject(parent)
 {
-    QString fontsPath = QGuiApplication::instance()->applicationDirPath() + "/assets/fonts/";
-#if defined(Q_OS_MACOS)
-    fontsPath = QGuiApplication::instance()->applicationDirPath() + "/../Resources/fonts/";
-#endif
-    const QDir fontsDir(fontsPath);
-    if (!fontsDir.isEmpty() && fontsDir.exists()) {
-        QDirIterator it(fontsPath, { "*.ttf", "*.otf" }, QDir::Files);
-        while (it.hasNext()) {
-            QFontDatabase::addApplicationFont(it.next());
-        }
-    } else {
-        qCWarning(app) << "Unable to load font from: " << fontsPath;
-    }
+    Util::loadBundledFonts();
     using std::make_shared, std::make_unique;
 
     m_errorManager = make_shared<ErrorManager>();

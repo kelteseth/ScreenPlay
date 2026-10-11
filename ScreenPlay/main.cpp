@@ -80,9 +80,9 @@ int main(int argc, char* argv[])
 
     if (parser.isSet(isolatedAppdataOption)) {
         // Must run before anything resolves QStandardPaths (GlobalVariables,
-        // LoggingHandler). QSettings (registry) is unaffected on purpose: the
-        // user's content-storage path keeps working, only profile state is
-        // isolated.
+        // LoggingHandler, Util::settingsFilePath). settings.ini lives next to
+        // profiles.json, so isolated runs also start with default settings,
+        // including the default content-storage path.
         const QString realDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         QStandardPaths::setTestModeEnabled(true);
         const QString testDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);

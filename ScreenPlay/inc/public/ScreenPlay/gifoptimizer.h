@@ -48,7 +48,7 @@ public:
     [[nodiscard]] std::expected<GifOptimizeResult, GifOptimizeError> optimize(
         const QString& inputPath,
         const QString& outputPath,
-        Settings settings = {});
+        Settings settings = { });
 
 signals:
     void processOutput(QString text);

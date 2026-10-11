@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: 'Write or update entries in Docs/Changelogs/<year>/Changelog.md for ScreenPlay. Use when: adding a changelog entry for a merge request, checking whether a changelog section is complete, or reviewing changelog wording before merging.'
+description: 'Write or update entries in Docs/Changelogs/<year>/Changelog.md for ScreenPlay, and the MR description that goes with them. Use when: adding a changelog entry for a merge request, checking whether a changelog section is complete, reviewing changelog wording before merging, or writing/updating a GitLab MR description.'
 ---
 
 # Writing the ScreenPlay changelog
@@ -113,3 +113,38 @@ belong"), or missing. Watch for the usual gaps:
 - New public properties/APIs mentioned only inside a test bullet.
 - Changes only visible in the diffstat (new install rules, new CMake targets,
   deleted assets) that no commit subject mentions.
+
+## The MR description
+
+Write it from the same facts, at the same time. The changelog section holds the
+detail; the description is what a reviewer reads first, so it must not repeat
+the changelog. Fill the template (`.gitlab/merge_request_templates/MergeRequest.md`):
+
+- **SVG diagrams (optional), only for complex topics.** Add one where the
+  prose alone is hard to follow: architecture across modules, multi-process or
+  IPC flows, a data path through several layers, a dependency or version
+  split like Qt vs. WebEngine. Never draw one for a simple feature, a UI
+  tweak, a fix or a list of unrelated changes. A diagram for the whole MR goes
+  at the top of the description. A diagram for one complex headline feature
+  goes directly under that feature's highlight, so an MR can have none, one,
+  or a few. Make each 949 px wide, the measured width of the description text
+  in GitLab's default fixed layout (GitLab scales it down in narrower views),
+  and about 350 px tall. Use few labels at about 14 px and plain shapes.
+  Give it an opaque background so it reads in GitLab's light and dark themes.
+  Upload it with `glab api projects/:id/uploads --form file=@diagram.svg`
+  (`--form`, not `-F`, which sends JSON) and paste the returned `markdown`
+  where it belongs. Don't commit it to the repo. A fine-grained token needs the
+  **Markdown Upload: Create** project permission; without it the call returns
+  403. In that case, hand the file to the user to drag into the description
+  in the web UI.
+- **Summary** — two sentences on why the MR exists, then at most six one-line
+  highlights. A highlight names the change, not how it was built.
+- **Review focus** — where a reviewer's attention pays off: risky paths,
+  platforms nobody tested on, behaviour that changed on purpose.
+- **Testing** — what ran and what did not, including known failures.
+- **Changelog** — a link to the `!NNN` section, never a copy of it.
+
+Keep it current as the branch moves: when the changelog section changes in a
+way a highlight no longer matches, update the description too
+(`glab mr update <id> --description "$(cat file.md)"`). Never mention
+Claude/AI in it.

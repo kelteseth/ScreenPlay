@@ -52,7 +52,7 @@ MemoryStatus readMemoryStatus()
     if (!sysctlValue("hw.memsize", totalPhysical) || totalPhysical == 0)
         return out;
 
-    vm_statistics64_data_t vm {};
+    vm_statistics64_data_t vm { };
     mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
     if (host_statistics64(mach_host_self(), HOST_VM_INFO64,
             reinterpret_cast<host_info64_t>(&vm), &count)
@@ -76,7 +76,7 @@ MemoryStatus readMemoryStatus()
     out.usagePercent = float(double(out.usedPhysical) / double(totalPhysical) * 100.0);
 
     // macOS swaps into a dynamically grown file rather than a fixed page file.
-    xsw_usage swap {};
+    xsw_usage swap { };
     if (sysctlValue("vm.swapusage", swap)) {
         out.totalPaging = swap.xsu_total;
         out.usedPaging = swap.xsu_used;
@@ -148,13 +148,13 @@ BatteryStatus readBatteryStatus()
 
 int64_t readUptimeSeconds()
 {
-    timeval bootTime {};
+    timeval bootTime { };
     size_t size = sizeof(bootTime);
     int mib[2] = { CTL_KERN, KERN_BOOTTIME };
     if (sysctl(mib, 2, &bootTime, &size, nullptr, 0) != 0 || bootTime.tv_sec == 0)
         return -1;
 
-    timeval now {};
+    timeval now { };
     if (gettimeofday(&now, nullptr) != 0)
         return -1;
 

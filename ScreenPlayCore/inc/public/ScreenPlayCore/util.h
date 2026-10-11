@@ -135,7 +135,7 @@ class Result {
 
 public:
     explicit Result() { }
-    explicit Result(bool success, const QVariant& status = {}, const QString& message = "")
+    explicit Result(bool success, const QVariant& status = { }, const QString& message = "")
     {
         m_success = success;
         m_status = status;
@@ -208,6 +208,7 @@ public:
     static QString ffmpegExecutable();
     static QString ffprobeExecutable();
     static QString bundledExampleContentPath();
+    static void loadBundledFonts();
     static QString settingsFilePath();
     QStringList getAvailableWallpaper() const;
     QStringList getAvailableWidgets() const;

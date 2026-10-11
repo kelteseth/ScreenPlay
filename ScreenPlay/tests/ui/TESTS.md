@@ -33,15 +33,19 @@ Legend:
 |---|------|------|--------|------|
 | 1.1 | Installed list loads, `gridView` count > 0 | P0 | ✅ | `test_app_basic.py::test_installed_content_lists_and_click_opens_drawer` |
 | 1.2 | Search field filters the grid (hit + no-hit) | P1 | — | search TextField needs objectName |
-| 1.3 | Filter tabs All / Scenes / Videos / Widgets | P1 | — | tab buttons need objectNames |
+| 1.3 | Filter tabs All / Videos / QML / HTML / Godot / Widgets | P1 | ✅ | `test_installed_filters.py::test_filter_tabs_show_only_matching_types` |
 | 1.4 | Sort order toggle flips first item | P2 | — | `btnSortOrder` needs objectName |
 | 1.5 | Click item → `installedDrawer` opens | P0 | ✅ | `test_app_basic.py::test_installed_content_lists_and_click_opens_drawer` |
 | 1.6 | Context menu: Open folder / Remove item (count decreases) | P1 | — | `installedItemContextMenu`, `removeItem` |
 | 1.17 | Example content ships, is enum-tagged and individually addressable | P0 | ✅ | `test_example_content.py::test_example_content_is_shipped_and_addressable` |
 | 1.18 | Example content is read-only (no Remove action; C++ deinstall guard) | P0 | ✅ | `test_example_content.py::test_example_content_has_no_remove_action` |
+| 1.19 | Edit… hidden for shipped example content | P1 | ✅ | `test_content_edit.py::test_edit_is_hidden_for_example_content` |
+| 1.20 | Edit… on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
+| 1.21 | Edit… ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
+| 1.22 | Close All removes widgets from `profiles.json`, like wallpapers | P1 | ✅ | `test_widgets.py::test_close_all_removes_widget_from_profile` |
 | 1.7 | Select monitor + Launch → wallpaper starts (quick actions enable) | P0 | ✅ | `test_app_basic.py::test_wallpaper_starts_and_close_all_stops_it` |
 | 1.8 | Launch each content type: video / QML / HTML / website | P1 | — | one fixture per type; Godot P2 |
-| 1.9 | Widget launch → widget counter > 0, process alive | P1 | — | |
+| 1.9 | Widget launch → counter 1, edit mode on; Finish → edit mode off, widget in `profiles.json`; Close All → counter 0, edit mode off | P1 | ✅ | `test_widgets.py::test_widget_start_edit_mode_and_close_all`. Widget drag/close chrome is in the SPWidget process window, out of chuck's reach |
 | 1.10 | Timeline: split / select / drag handle / remove | P0 | ✅ | `test_timeline_basic.py::test_realistic_user_flow` |
 | 1.11 | Timeline: duplicate-position split rejected | P0 | ✅ | `test_timeline_basic.py::test_duplicate_position_is_rejected` |
 | 1.12 | Timeline: removing active section activates expanding neighbor | P0 | ✅ | `test_timeline_fixes.py::test_remove_active_section_activates_expanding_neighbor` (+ `test_remove_first_section_keeps_survivor_active`) |
@@ -128,8 +132,11 @@ uv run pytest test_app_basic.py -v  # basic smoke wave only
 ```
 
 The harness spawns one app process per test with `--tester-port=<free port>`
-and `--isolated-appdata` (profiles/logs sandboxed; the machine's Pro
-`license.json` is mirrored in; the content storage path is shared).
+and `--isolated-appdata` (profiles.json, settings.ini and logs sandboxed; the
+machine's Pro `license.json` is mirrored in). The sandboxed settings.ini starts
+with the default content path (empty on a Steam dev build), so the grid holds
+the shipped example content; `user_content_harness` points the content path at
+a temp folder for tests that need user-installed content.
 
 ## CI integration (Windows shell runner, GUI)
 
@@ -157,10 +164,10 @@ Runner prerequisites (one-time machine setup):
    GUI session (not session 0), otherwise wallpaper windows fail.
 2. **Pro license** — `license.json` in `%LOCALAPPDATA%/ScreenPlay/ScreenPlay/`;
    `--isolated-appdata` mirrors it into the sandbox.
-3. **Seeded content** — the content path lives in the registry and is shared.
-   Commit small fixtures (video, QML, HTML wallpaper, widget) and add a
-   `--storage-path` CLI override so runs are machine-independent (1.1 asserts
-   count > 0 and fails without content).
+3. **Seeded content** — no setup needed. The harness points the sandboxed
+   `settings.ini` (`ScreenPlayContentPath`) at an empty temp folder per test,
+   so the grid holds only the shipped example content (1.1 asserts count > 0
+   from it). Tests needing user content copy it in via `user_content_harness`.
 4. **Hygiene guard** — kill stray ScreenPlay processes before/after the run (8.1).
 
 Suite conventions:

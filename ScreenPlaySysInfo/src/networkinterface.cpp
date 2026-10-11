@@ -12,16 +12,13 @@ Q_LOGGING_CATEGORY(sysInfoNetwork, "screenplay.sysinfo.network")
 NetworkInterface::NetworkInterface(QObject* parent)
     : QObject { parent }
 {
-    m_interfaceIndex = findMainInterface();
-    if (!m_interfaceIndex.isEmpty()) {
-        m_name = m_interfaceIndex;
-        qCDebug(sysInfoNetwork) << "Monitoring interface:" << m_name;
-    }
+    selectInterface();
 
     connect(&m_updateTimer, &QTimer::timeout, this, &NetworkInterface::updateStats);
     m_updateTimer.start(1000);
-    m_lastUpdateTime = QDateTime::currentMSecsSinceEpoch();
 
+    // m_lastUpdateTime is still 0, so this first sample only primes the byte
+    // counters. Timing it would divide the total since boot by ~1 ms.
     updateStats();
 }
 
@@ -31,62 +28,76 @@ QString NetworkInterface::findMainInterface()
 {
     const auto interfaces = QNetworkInterface::allInterfaces();
 
-    // Helper lambda to check if interface name contains any virtual/tunnel keywords
-    const auto isVirtualInterface = [](const QString& name) {
-        const auto virtualKeywords = { "TAP", "Tunnel", "VPN", "Virtual", "Tailscale" };
-        return std::any_of(virtualKeywords.begin(), virtualKeywords.end(),
-            [&name](const char* keyword) {
-                return name.contains(QString(keyword), Qt::CaseInsensitive);
-            });
+    // Windows names adapters by description ("TAP-Windows Adapter"), Linux and
+    // macOS by device prefix. Linux bridges (docker0, virbr0, br-*) report as
+    // Ethernet and carry an IPv4 address, so they must be excluded by name.
+    const auto isVirtualInterface = [](const QNetworkInterface& iface) {
+        static const QStringList virtualKeywords { "TAP", "Tunnel", "VPN", "Virtual", "Tailscale" };
+        static const QStringList virtualPrefixes { "docker", "virbr", "br-", "veth", "vmnet", "vboxnet", "lxcbr", "lxdbr", "cni", "flannel", "bridge", "utun", "awdl", "llw" };
+        const QString name = iface.name();
+        const QString humanName = iface.humanReadableName();
+        return std::ranges::any_of(virtualKeywords, [&](const QString& keyword) { return humanName.contains(keyword, Qt::CaseInsensitive); })
+            || std::ranges::any_of(virtualPrefixes, [&](const QString& prefix) { return name.startsWith(prefix, Qt::CaseInsensitive); });
     };
 
-    // Helper lambda to check if interface has IPv4
     const auto hasIPv4 = [](const QNetworkInterface& iface) {
-        const auto& addresses = iface.addressEntries();
-        return std::any_of(addresses.begin(), addresses.end(),
-            [](const QNetworkAddressEntry& addr) {
-                return addr.ip().protocol() == QAbstractSocket::IPv4Protocol;
-            });
+        return std::ranges::any_of(iface.addressEntries(), [](const QNetworkAddressEntry& addr) {
+            return addr.ip().protocol() == QAbstractSocket::IPv4Protocol;
+        });
     };
 
-    // First try to find a physical Ethernet interface
-    auto ethernetIface = std::find_if(interfaces.begin(), interfaces.end(),
-        [&](const QNetworkInterface& iface) {
-            const auto flags = iface.flags();
-            const auto name = iface.humanReadableName();
+    const auto isUsable = [&](const QNetworkInterface& iface) {
+        const auto flags = iface.flags();
+        return flags.testFlag(QNetworkInterface::IsUp) && !flags.testFlag(QNetworkInterface::IsLoopBack) && !flags.testFlag(QNetworkInterface::IsPointToPoint) && hasIPv4(iface) && !isVirtualInterface(iface);
+    };
 
-            return flags.testFlag(QNetworkInterface::IsUp) && !flags.testFlag(QNetworkInterface::IsLoopBack) && !flags.testFlag(QNetworkInterface::IsPointToPoint) && iface.type() == QNetworkInterface::Ethernet && hasIPv4(iface) && !isVirtualInterface(name);
-        });
+    // Qt reports Wi-Fi as Wifi on Linux and Windows and as Ieee80211 on macOS.
+    // The name check covers Windows drivers that report the adapter as Ethernet.
+    const auto isWifi = [](const QNetworkInterface& iface) {
+        const auto name = iface.humanReadableName();
+        return iface.type() == QNetworkInterface::Wifi || iface.type() == QNetworkInterface::Ieee80211
+            || name.contains("Wi-Fi", Qt::CaseInsensitive) || name.contains("Wireless", Qt::CaseInsensitive);
+    };
 
-    if (ethernetIface != interfaces.end()) {
-        const auto name = ethernetIface->humanReadableName();
-        qCDebug(sysInfoNetwork) << "Found physical Ethernet interface:" << name;
-        m_currentInterface = *ethernetIface;
-        m_ifIndex = ethernetIface->index();
-        qCDebug(sysInfoNetwork) << "Interface index:" << m_ifIndex;
+    const auto select = [&](const QNetworkInterface& iface, const char* kind) {
+        const auto name = iface.humanReadableName();
+        qCDebug(sysInfoNetwork) << "Found" << kind << "interface:" << name << "index:" << iface.index();
+        m_currentInterface = iface;
+        m_ifIndex = iface.index();
         return name;
+    };
+
+    const auto ethernetIface = std::ranges::find_if(interfaces, [&](const QNetworkInterface& iface) {
+        return isUsable(iface) && iface.type() == QNetworkInterface::Ethernet && !isWifi(iface);
+    });
+    if (ethernetIface != interfaces.end())
+        return select(*ethernetIface, "Ethernet");
+
+    const auto wifiIface = std::ranges::find_if(interfaces, [&](const QNetworkInterface& iface) {
+        return isUsable(iface) && isWifi(iface);
+    });
+    if (wifiIface != interfaces.end())
+        return select(*wifiIface, "Wi-Fi");
+
+    return { };
+}
+
+// Picks the interface to monitor. Called again while none is selected, so a
+// widget started before the network came up recovers. Warns only once per
+// outage instead of on every tick.
+void NetworkInterface::selectInterface()
+{
+    m_interfaceIndex = findMainInterface();
+    if (m_interfaceIndex.isEmpty()) {
+        if (!m_warnedNoInterface)
+            qCWarning(sysInfoNetwork) << "No suitable network interface found, will keep looking";
+        m_warnedNoInterface = true;
+        return;
     }
-
-    // If no Ethernet, try Wi-Fi
-    auto wifiIface = std::find_if(interfaces.begin(), interfaces.end(),
-        [&](const QNetworkInterface& iface) {
-            const auto flags = iface.flags();
-            const auto name = iface.humanReadableName();
-
-            return flags.testFlag(QNetworkInterface::IsUp) && !flags.testFlag(QNetworkInterface::IsLoopBack) && !flags.testFlag(QNetworkInterface::IsPointToPoint) && hasIPv4(iface) && !isVirtualInterface(name) && (name.contains("Wi-Fi", Qt::CaseInsensitive) || name.contains("Wireless", Qt::CaseInsensitive));
-        });
-
-    if (wifiIface != interfaces.end()) {
-        const auto name = wifiIface->humanReadableName();
-        qCDebug(sysInfoNetwork) << "Found Wi-Fi interface:" << name;
-        m_currentInterface = *wifiIface;
-        m_ifIndex = wifiIface->index();
-        qCDebug(sysInfoNetwork) << "Interface index:" << m_ifIndex;
-        return name;
-    }
-
-    qCWarning(sysInfoNetwork) << "No suitable network interface found";
-    return {};
+    m_warnedNoInterface = false;
+    m_name = m_interfaceIndex;
+    m_lastUpdateTime = 0;
+    qCDebug(sysInfoNetwork) << "Monitoring interface:" << m_name;
 }
 
 void NetworkInterface::updateStats()
@@ -128,11 +139,19 @@ void NetworkInterface::updateStats()
         emit statsChanged();
     }
 
-    // Also check interface validity
-    auto qtinterface = QNetworkInterface::interfaceFromName(m_currentInterface.name());
-    if (!qtinterface.isValid()) {
+    if (m_interfaceIndex.isEmpty()) {
+        selectInterface();
+        return;
+    }
+
+    if (!QNetworkInterface::interfaceFromName(m_currentInterface.name()).isValid()) {
         qCWarning(sysInfoNetwork) << "Interface became invalid:" << m_interfaceIndex;
         m_interfaceIndex.clear();
         m_ifIndex = 0;
+        m_downloadSpeed = 0.0;
+        m_uploadSpeed = 0.0;
+        m_isActive = false;
+        emit statsChanged();
+        selectInterface();
     }
 }

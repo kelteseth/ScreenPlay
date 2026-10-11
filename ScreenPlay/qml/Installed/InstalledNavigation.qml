@@ -57,6 +57,7 @@ Item {
 
             // Left group = wallpaper types.
             CustomTabButton {
+                objectName: "installedTabAll"
                 text: qsTr("All")
                 ToolTip.text: qsTr("Show every installed item")
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_installed.svg"
@@ -67,6 +68,7 @@ Item {
             }
 
             CustomTabButton {
+                objectName: "installedTabVideos"
                 text: qsTr("Videos")
                 ToolTip.text: qsTr("Video and GIF wallpapers")
                 docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
@@ -78,6 +80,7 @@ Item {
             }
 
             CustomTabButton {
+                objectName: "installedTabQML"
                 text: qsTr("QML")
                 ToolTip.text: qsTr("QML (Qt Quick) wallpapers — code-based, animated scenes")
                 docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
@@ -89,6 +92,7 @@ Item {
             }
 
             CustomTabButton {
+                objectName: "installedTabHTML"
                 text: qsTr("HTML")
                 ToolTip.text: qsTr("HTML and website wallpapers — web pages as your background")
                 docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
@@ -100,6 +104,7 @@ Item {
             }
 
             CustomTabButton {
+                objectName: "installedTabGodot"
                 text: qsTr("Godot")
                 ToolTip.text: qsTr("Godot 3D engine wallpapers")
                 docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/wallpaper/"
@@ -129,6 +134,7 @@ Item {
 
             // Right group = widget types.
             CustomTabButton {
+                objectName: "installedTabWidgets"
                 text: qsTr("Widgets")
                 ToolTip.text: qsTr("Widgets — small standalone elements placed anywhere on the desktop")
                 docsUrl: "https://kelteseth.gitlab.io/ScreenPlayDocs/widgets/"

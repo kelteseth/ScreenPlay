@@ -56,5 +56,5 @@ private:
     OVERLAPPED m_overlappedWrite;
     std::wstring m_pipeName;
     bool m_readPending = false;
-    char m_readBuffer[4096] = {};
+    char m_readBuffer[4096] = { };
 };

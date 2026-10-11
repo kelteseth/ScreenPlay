@@ -123,7 +123,7 @@ void ScreenPlaySDK::readyRead()
             continue;
 
         // Try to parse as JSON first (commands from the main app arrive as JSON).
-        QJsonParseError err {};
+        QJsonParseError err { };
         auto doc = QJsonDocument::fromJson(msg.toUtf8(), &err);
 
         if (err.error != QJsonParseError::NoError) {

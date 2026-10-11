@@ -1,3 +1,4 @@
+import QtCore as QCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -11,7 +12,6 @@ Popup {
 
     property url storageUrl
     property int contentType: 0
-    readonly property string localPath: storageUrl.toString() !== "" ? App.util.toLocal(storageUrl) : ""
     property string mainFile: "main.qml"
     property url currentPreview
     property Item modalSource
@@ -30,7 +30,7 @@ Popup {
         onTriggered: root.statusText = ""
     }
 
-    readonly property bool renderQml: App.util.isWidget(contentType) || contentType === SPCore.ContentTypes.InstalledType.QMLWallpaper
+    readonly property bool renderQml: contentType === SPCore.ContentTypes.InstalledType.QMLWidget || contentType === SPCore.ContentTypes.InstalledType.QMLWallpaper
     readonly property bool renderVideo: contentType === SPCore.ContentTypes.InstalledType.VideoWallpaper
     readonly property bool canRender: renderQml || renderVideo
 
@@ -89,8 +89,13 @@ Popup {
             "tags": tagSelector.getTags()
         }
         const picked = imageSelector.imageSource !== "" && imageSelector.imageSource.toString() !== root.currentPreview.toString()
-        if (picked && App.util.setPreviewImage(imageSelector.imageSource, root.storageUrl))
+        if (picked) {
+            if (!App.util.setPreviewImage(imageSelector.imageSource, root.storageUrl)) {
+                root.showStatus(qsTr("Could not save preview.png"))
+                return
+            }
             fields.preview = "preview.png"
+        }
         if (App.util.writeProjectJson(root.storageUrl, fields)) {
             root.close()
         } else {
@@ -102,16 +107,17 @@ Popup {
         const target = root.renderVideo ? videoOutput : widgetLoader.item
         if (!target)
             return
-        const outPath = root.localPath + "/preview.png";
+        // Capture into a temp file; save() copies it into the content folder, so
+        // Cancel leaves the existing preview.png untouched.
+        const outUrl = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/screenplay_preview_capture.png";
         const started = target.grabToImage(function (result) {
-            if (result.saveToFile(outPath)) {
+            if (result.saveToFile(App.util.toLocal(outUrl))) {
                 captureButton.flashSuccess()
-                // Point the selector at the freshly captured file and force a
-                // reload so the thumbnail updates (same path, changed content).
-                imageSelector.imageSource = root.storageUrl + "/preview.png"
+                // Same path on every capture, so force a reload of the thumbnail.
+                imageSelector.imageSource = outUrl
                 imageSelector.reload()
             } else {
-                root.showStatus(qsTr("Could not save preview.png"))
+                root.showStatus(qsTr("Could not save the captured preview"))
             }
         }, Qt.size(target.width * 2, target.height * 2))
         if (!started)
@@ -140,6 +146,7 @@ Popup {
 
                 SPCore.TextField {
                     id: titleField
+                    objectName: "contentEditTitle"
                     Layout.fillWidth: true
                     placeholderText: qsTr("Title")
                 }
@@ -197,10 +204,12 @@ Popup {
                         }
                     }
                     Button {
+                        objectName: "contentEditCancelCompact"
                         text: qsTr("Cancel")
                         onClicked: root.close()
                     }
                     Button {
+                        objectName: "contentEditSaveCompact"
                         text: qsTr("Save")
                         highlighted: true
                         onClicked: root.save()
@@ -239,6 +248,7 @@ Popup {
                             transformOrigin: Item.Center
                             scale: previewArea.fitScale
                             active: false
+                            asynchronous: true
                             source: root.renderQml && root.storageUrl.toString() !== "" ? (root.storageUrl + "/" + root.mainFile) : ""
                             onStatusChanged: {
                                 if (status === Loader.Error)
@@ -389,10 +399,12 @@ Popup {
                         }
                     }
                     Button {
+                        objectName: "contentEditCancel"
                         text: qsTr("Cancel")
                         onClicked: root.close()
                     }
                     Button {
+                        objectName: "contentEditSave"
                         text: qsTr("Save")
                         highlighted: true
                         onClicked: root.save()

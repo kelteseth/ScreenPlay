@@ -82,7 +82,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
 
         std::optional<QFileInfo> godotPackageFileOpt = getGodotProjectExportFile(absolutePath);
         if (!godotPackageFileOpt.has_value()) {
-            co_return Result { false, {}, "Unable to read project.json or missing version field" };
+            co_return Result { false, { }, "Unable to read project.json or missing version field" };
         }
 
         QFileInfo godotPackageFile = godotPackageFileOpt.value();
@@ -91,7 +91,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         if (godotPackageFile.exists()) {
             if (overwrite) {
                 if (!QFile::moveToTrash(godotPackageFile.absoluteFilePath())) {
-                    co_return Result { false, {}, QString("Unable to delete old export: %1").arg(godotPackageFile.absoluteFilePath()) };
+                    co_return Result { false, { }, QString("Unable to delete old export: %1").arg(godotPackageFile.absoluteFilePath()) };
                 }
             } else {
                 // Skip reexport
@@ -136,7 +136,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
             presetCandidates << QStringLiteral("Linux") << QStringLiteral("Linux/X11");
         } else {
             qWarning() << "Unsupported kernel type for Godot export" << kernelType;
-            co_return Result { false, {}, tr("Unsupported platform for Godot export") };
+            co_return Result { false, { }, tr("Unsupported platform for Godot export") };
         }
 
         // Inspect available presets to ensure the requested one exists
@@ -176,7 +176,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         const QString exportPresetName = resolvePreset(presetCandidates);
         if (exportPresetName.isEmpty()) {
             qWarning() << "No suitable Godot export preset resolved" << presetCandidates;
-            co_return Result { false, {}, tr("No usable Godot export preset found") };
+            co_return Result { false, { }, tr("No usable Godot export preset found") };
         }
 
         // Choose the Godot export preset based on the detected OS or fallback
@@ -207,7 +207,7 @@ QCoro::QmlTask GodotHandler::exportGodotProject(const QString& absolutePath, con
         if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
             QString errorMessage = tr("Failed to export Godot project. Error: %1").arg(process.errorString());
             qCritical() << errorMessage;
-            co_return Result { false, {}, errorMessage };
+            co_return Result { false, { }, errorMessage };
         }
 
         // Check if the project.zip file was created

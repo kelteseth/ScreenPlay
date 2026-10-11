@@ -2,6 +2,7 @@
 import QtQml
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import ScreenPlayWallpaper
 import ScreenPlayCore
 
@@ -10,6 +11,7 @@ Rectangle {
 
     property bool canFadeByWallpaperFillMode: true
     anchors.fill: parent
+    Material.accent: Material.color(Material.Orange)
 
     function start() {
         fadeInImageSetup()

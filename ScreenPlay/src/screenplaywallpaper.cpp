@@ -244,10 +244,10 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
         qCInfo(screenPlayWallpaper) << "Cannot request quit, wallpaper never connected - terminating process" << m_processID;
         if (!terminate()) {
             setState(ScreenPlayEnums::AppState::ClosingFailed);
-            co_return Result { false, {}, "Wallpaper never connected and its process could not be terminated" };
+            co_return Result { false, { }, "Wallpaper never connected and its process could not be terminated" };
         }
         setState(ScreenPlayEnums::AppState::ClosedGracefully);
-        co_return Result { true, {}, "Quit wallpaper (it was never connected)" };
+        co_return Result { true, { }, "Quit wallpaper (it was never connected)" };
     }
 
     bool quitRequested = true;
@@ -272,7 +272,7 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
         if (processState() != ProcessManager::ProcessState::Running) {
             qCInfo(screenPlayWallpaper) << "Process" << m_processID << "terminated successfully";
             setState(ScreenPlayEnums::AppState::ClosedGracefully);
-            co_return Result { true, {}, "Quit wallpaper gracefully" };
+            co_return Result { true, { }, "Quit wallpaper gracefully" };
         }
     }
 
@@ -281,10 +281,10 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
     qCWarning(screenPlayWallpaper) << "Wallpaper" << m_appID << "did not quit cooperatively, force-terminating";
     if (terminate()) {
         setState(ScreenPlayEnums::AppState::ClosedGracefully);
-        co_return Result { true, {}, "Wallpaper was force-terminated after it failed to quit" };
+        co_return Result { true, { }, "Wallpaper was force-terminated after it failed to quit" };
     }
     setState(ScreenPlayEnums::AppState::ClosingFailed);
-    co_return Result { false, {}, QString("Wallpaper with appID '%1' failed to quit and could not be terminated").arg(m_appID) };
+    co_return Result { false, { }, QString("Wallpaper with appID '%1' failed to quit and could not be terminated").arg(m_appID) };
 }
 
 void ScreenPlayWallpaper::setupSDKConnection()

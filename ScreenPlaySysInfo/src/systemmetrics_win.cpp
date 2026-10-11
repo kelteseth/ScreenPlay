@@ -13,7 +13,7 @@ namespace ScreenPlaySysInfo {
 MemoryStatus readMemoryStatus()
 {
     MemoryStatus out;
-    MEMORYSTATUSEX status {};
+    MEMORYSTATUSEX status { };
     status.dwLength = sizeof(MEMORYSTATUSEX); // needed for the internal api
     if (!GlobalMemoryStatusEx(&status))
         return out;
@@ -32,7 +32,7 @@ MemoryStatus readMemoryStatus()
 BatteryStatus readBatteryStatus()
 {
     BatteryStatus out;
-    SYSTEM_POWER_STATUS status {};
+    SYSTEM_POWER_STATUS status { };
     if (!GetSystemPowerStatus(&status))
         return out;
 

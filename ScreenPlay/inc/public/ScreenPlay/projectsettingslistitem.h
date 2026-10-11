@@ -74,8 +74,8 @@ struct FileItem : public IListItem {
     Q_PROPERTY(QString formats MEMBER m_formats)
 public:
     QJsonObject getItemSettings() override;
-    QUrl m_file = {};
-    QString m_formats = {};
+    QUrl m_file = { };
+    QString m_formats = { };
 public slots:
     void setData(const QJsonObject& obj) override;
 };

@@ -1,7 +1,7 @@
 # Audio Shader Visualizer
 
 A GPU-driven audio visualizer. The smoothed spectrum summary (bass / mid /
-treble / level) from `ScreenPlayAudio.AudioVisualizer` is fed as uniforms into a
+treble / level) from `ScreenPlaySysInfo.AudioVisualizer` is fed as uniforms into a
 compiled fragment shader that renders a pulsing, flowing energy field. `time`
 advances once per frame through `FrameAnimation`, so it stays smooth at
 wallpaper resolution.

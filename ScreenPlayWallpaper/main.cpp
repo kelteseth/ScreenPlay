@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+
 #include <QGuiApplication>
 #include <QObject>
 #include <QStringList>
@@ -35,6 +37,8 @@ int main(int argc, char* argv[])
     QtWebEngineQuick::initialize();
 
     QGuiApplication app(argc, argv);
+
+    Util::loadBundledFonts();
 
     QCoreApplication::setApplicationName("ScreenPlayWallpaper");
     QCoreApplication::setApplicationVersion("1.0.0");

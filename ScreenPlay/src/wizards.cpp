@@ -533,7 +533,7 @@ const std::optional<QString> Wizards::createTemporaryFolder() const
 
     if (!dir.mkdir(folderName)) {
         qWarning() << "Could create folder: " << folderName;
-        return {};
+        return { };
     }
 
     return folderName;

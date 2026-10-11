@@ -4,15 +4,20 @@
 #include "core/qcoroprocess.h"
 
 #include <QDesktopServices>
+#include <QDir>
+#include <QDirIterator>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(coreUtil, "screenplay.core.util")
 
@@ -48,7 +53,7 @@ std::optional<QJsonObject> Util::openJsonFileToObject(const QString& path) const
     }
 
     QJsonDocument jsonDocument;
-    QJsonParseError parseError {};
+    QJsonParseError parseError { };
     jsonDocument = QJsonDocument::fromJson(jsonString->toUtf8(), &parseError);
 
     if (!(parseError.error == QJsonParseError::NoError)) {
@@ -276,6 +281,38 @@ QString Util::bundledExampleContentPath()
 }
 
 /*!
+  \brief Registers the fonts bundled with the manager (assets/fonts, or
+         Contents/Resources/fonts on macOS) with QFontDatabase. The manager,
+         wallpaper and widget processes all call it so their QML renders in the
+         font requested by qtquickcontrols2.conf instead of the system default.
+*/
+void Util::loadBundledFonts()
+{
+    const QString appDir = QGuiApplication::applicationDirPath();
+    // Deploy builds put every executable next to assets/fonts. Dev builds put
+    // SPWallpaper and SPWidget in their own build folders beside the manager's
+    // (see Settings::setupWidgetAndWindowPaths), and only the manager's has the fonts.
+    const QStringList candidates {
+#if defined(Q_OS_MACOS)
+        appDir + "/../Resources/fonts/",
+#endif
+        appDir + "/assets/fonts/",
+        appDir + "/../ScreenPlay/assets/fonts/",
+    };
+    const auto found = std::ranges::find_if(candidates, [](const QString& path) {
+        const QDir dir(path);
+        return dir.exists() && !dir.isEmpty();
+    });
+    if (found == candidates.end()) {
+        qCWarning(coreUtil) << "Unable to find bundled fonts in:" << candidates;
+        return;
+    }
+    QDirIterator it(*found, { "*.ttf", "*.otf" }, QDir::Files);
+    while (it.hasNext())
+        QFontDatabase::addApplicationFont(it.next());
+}
+
+/*!
   \brief Absolute path of the app's INI settings file, stored next to
   profiles.json in AppLocalDataLocation. This is the single source of truth for
   the app settings store, shared by every default place that used to read the
@@ -331,7 +368,7 @@ std::optional<QVersionNumber> Util::getVersionNumberFromString(const QString& st
 std::optional<QJsonObject> Util::parseQByteArrayToQJsonObject(const QByteArray& byteArray)
 {
     QJsonObject obj;
-    QJsonParseError err {};
+    QJsonParseError err { };
     QJsonDocument doc = QJsonDocument::fromJson(byteArray, &err);
 
     if (err.error == QJsonParseError::NoError) {
@@ -550,7 +587,7 @@ QVariantMap Util::readProjectJson(const QUrl& projectFolder) const
 {
     const auto jsonObjOpt = openJsonFileToObject(projectFolder.toLocalFile() + "/project.json");
     if (!jsonObjOpt.has_value())
-        return {};
+        return { };
     return jsonObjOpt.value().toVariantMap();
 }
 
@@ -574,14 +611,18 @@ bool Util::writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields
 }
 
 /*!
-    \brief Copies an image file into the given content folder as preview.png,
+    \brief Stores an image file in the given content folder as preview.png,
            replacing any existing one. Returns true on success.
+
+    The image is re-encoded, so a picked JPEG really becomes a PNG.
 */
 bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
 {
     const QString source = sourceImage.toLocalFile();
-    if (source.isEmpty() || !QFile::exists(source))
+    if (source.isEmpty() || !QFile::exists(source)) {
+        qCWarning(coreUtil) << "Preview image does not exist:" << sourceImage;
         return false;
+    }
 
     const QString destination = projectFolder.toLocalFile() + "/preview.png";
 
@@ -589,16 +630,26 @@ bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
     if (QFileInfo(source) == QFileInfo(destination))
         return true;
 
+    // Decode fully before touching the destination so a bad source cannot
+    // leave a truncated preview.png behind.
+    const QImage image(source);
+    if (image.isNull()) {
+        qCWarning(coreUtil) << "Could not decode preview image:" << source;
+        return false;
+    }
+
     // Overwrite in place rather than remove()+copy() so a QFileSystemWatcher on
     // preview.png keeps firing - deleting the file would drop the watched path.
-    QFile src(source);
-    if (!src.open(QIODevice::ReadOnly))
-        return false;
     QFile dst(destination);
-    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        qCWarning(coreUtil) << "Could not open preview for writing:" << destination << dst.errorString();
         return false;
-    const QByteArray data = src.readAll();
-    return dst.write(data) == data.size();
+    }
+    if (!image.save(&dst, "PNG")) {
+        qCWarning(coreUtil) << "Could not write preview:" << destination << dst.errorString();
+        return false;
+    }
+    return true;
 }
 
 /*!
@@ -791,10 +842,10 @@ bool Util::isSameWallpaperRuntime(
 std::optional<QVector<int>> Util::parseStringToIntegerList(const QString& string) const
 {
     if (string.isEmpty())
-        return {};
+        return { };
 
     if (!(string.startsWith("{") && string.endsWith("}")))
-        return {};
+        return { };
 
     QVector<int> list;
     QString clean = string;

@@ -76,22 +76,11 @@ WidgetWindow::WidgetWindow(
         QObject::connect(m_sdk.get(), &ScreenPlaySDK::incomingMessage, this, &WidgetWindow::messageReceived);
         sdk()->start();
         // Do not trigger position changed save reuqest on startup
-        QTimer::singleShot(1000, this, [=, this]() {
+        QTimer::singleShot(1000, this, [this]() {
             // We limit ourself to only update the position every 500ms!
-            auto sendPositionUpdate = [this]() {
-                m_positionMessageLimiter.stop();
-                if (!m_sdk->isConnected())
-                    return;
-
-                QJsonObject obj;
-                obj.insert("messageType", "positionUpdate");
-                obj.insert("positionX", m_quickView->x());
-                obj.insert("positionY", m_quickView->y());
-                m_sdk->sendMessage(obj);
-            };
             m_positionMessageLimiter.setInterval(500);
 
-            QObject::connect(&m_positionMessageLimiter, &QTimer::timeout, this, sendPositionUpdate);
+            QObject::connect(&m_positionMessageLimiter, &QTimer::timeout, this, &WidgetWindow::sendPositionUpdate);
             QObject::connect(m_quickView.get(), &QWindow::xChanged, this, [this]() { m_positionMessageLimiter.start(); });
             QObject::connect(m_quickView.get(), &QWindow::yChanged, this, [this]() { m_positionMessageLimiter.start(); });
         });
@@ -133,10 +122,27 @@ void WidgetWindow::messageReceived(const QString& key, const QString& value)
             m_editMode = enabled;
             emit editModeChanged(m_editMode);
         }
+        // Leaving edit mode saves positions, so a drag still waiting out the
+        // debounce has to be reported now or the stale position is saved.
+        if (!enabled && m_positionMessageLimiter.isActive())
+            sendPositionUpdate();
         return;
     }
 
     emit qmlSceneValueReceived(key, value);
+}
+
+void WidgetWindow::sendPositionUpdate()
+{
+    m_positionMessageLimiter.stop();
+    if (!m_sdk || !m_sdk->isConnected())
+        return;
+
+    QJsonObject obj;
+    obj.insert("messageType", "positionUpdate");
+    obj.insert("positionX", m_quickView->x());
+    obj.insert("positionY", m_quickView->y());
+    m_sdk->sendMessage(obj);
 }
 
 void WidgetWindow::setPos(int xPos, int yPos)

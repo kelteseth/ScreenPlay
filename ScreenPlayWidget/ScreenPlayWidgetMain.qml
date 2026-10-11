@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtWebEngine
 import ScreenPlayWidget
 import ScreenPlayCore as SPCore
@@ -27,6 +28,7 @@ Item {
     height: 100
     state: "out"
     opacity: 0
+    Material.accent: Material.color(Material.Orange)
 
     function closeWidget() {
         // Send close message before starting the exit animation

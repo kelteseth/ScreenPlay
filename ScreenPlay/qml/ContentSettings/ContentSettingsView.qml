@@ -352,7 +352,7 @@ Popup {
                         font.family: App.settings.font
                         enabled: App.screenPlayManager.activeWidgetsCounter > 0
                         onClicked: {
-                            if (!App.screenPlayManager.removeAllRunningWidgets())
+                            if (!App.screenPlayManager.removeAllRunningWidgets(true))
                                 console.error(LoggingCategories.contentSettings, "Unable to close all widgets!")
                         }
                     }

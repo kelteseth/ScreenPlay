@@ -52,9 +52,11 @@ If `ccache` is on `PATH` (`winget install ccache`, `apt install ccache`,
 `brew install ccache`), CMake uses it automatically. Turn it off with
 `-DSCREENPLAY_CCACHE=OFF`.
 
-On **Linux**, first run `Tools/setup_linux.sh` — it installs the system packages
-(via `sudo apt`, skipped under `CI`) and clones the third-party dependencies,
-then use `uv run Tools/setup.py` for Qt/ffmpeg and the `linux-*` CMake presets.
+On **Linux**, first install the system packages yourself — the `apt-get install`
+line in `.gitlab/docker/linux.Dockerfile` is the maintained list (without
+`libpipewire-0.3-dev` the audio visualizer silently builds a stub). Then run
+`Tools/setup_linux.sh`, which clones and builds the third-party dependencies,
+then `uv run Tools/setup.py` for Qt/ffmpeg and the `linux-*` CMake presets.
 
 CMake presets live under `CMake/Platform/<OS>/`. Common Windows presets:
 `windows-msvc-debug`, `windows-msvc-relwithdebinfo`, `windows-msvc-release`,
@@ -109,12 +111,12 @@ uv run Tools/build.py --preset windows-deploy-release
   that MR's section in `Docs/Changelogs/<year>/Changelog.md` covers the change
   being committed — add a new entry or amend the existing one as needed (follow
   `Docs/Changelogs/AGENTS.md`). Don't commit code changes with a stale changelog.
-  Also check the MR description still reads soundly for the change (overall
-  summary + biggest points; view it with `glab mr view <id>`), and update it if
-  the change makes it stale.
+  Also check the MR description still reads soundly for the change (view it
+  with `glab mr view <id>`), and update it if the change makes it stale — the
+  `changelog` skill describes its shape.
 - **Run the format checks before committing.** CI's `check` stage fails on
   unformatted code — it runs `check_format_cmake.py`, `check_format_cpp.py`, and
-  `check_format_qml.py` with `--check` (Clang 21). Run them locally first (see
+  `check_format_qml.py` with `--check` (Clang 22). Run them locally first (see
   `Tools/AGENTS.md`) so the pipeline stays green.
 - **Never commit without explicit confirmation.** Draft the message, show it,
   and wait for a go-ahead before running `git commit` (same for amending or

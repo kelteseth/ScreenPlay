@@ -11,6 +11,7 @@ import defines
 import re
 import subprocess
 import faulthandler
+import json
 from build_result import BuildResult
 from build_config import BuildConfig
 from typing import Tuple
@@ -76,6 +77,38 @@ def get_preset_info(preset_name, cwd):
         'cmake_variables': cmake_vars,
         'environment_variables': env_vars
     }
+
+def find_preset_binary_dir(preset_name, cwd):
+    """Resolve a configure preset's binaryDir by following its include and inherits chain.
+
+    `cmake --preset -N` prints cache variables but not binaryDir, and only the
+    release presets mirror it into CMAKE_BINARY_DIR."""
+    presets = {}
+    pending = [Path(cwd) / "CMakePresets.json"]
+    seen = set()
+    while pending:
+        file = pending.pop().resolve()
+        if file in seen or not file.exists():
+            continue
+        seen.add(file)
+        with open(file, encoding="utf-8") as f:
+            data = json.load(f)
+        for preset in data.get("configurePresets", []):
+            presets[preset["name"]] = preset
+        pending.extend(file.parent / include for include in data.get("include", []))
+
+    queue = [preset_name]
+    while queue:
+        preset = presets.get(queue.pop(0))
+        if not preset:
+            continue
+        if "binaryDir" in preset:
+            source_dir = Path(cwd).resolve().as_posix()
+            return preset["binaryDir"].replace("${sourceDir}", source_dir).replace("${presetName}", preset_name)
+        inherits = preset.get("inherits", [])
+        queue.extend([inherits] if isinstance(inherits, str) else inherits)
+    return None
+
 
 def clean_build_dir(build_config: BuildConfig):
     build_path = Path(build_config.root_path).joinpath("Build") 
@@ -208,7 +241,10 @@ def setup(build_config: BuildConfig) -> Tuple[BuildConfig, BuildResult]:
     build_config.qt_bin_path = defines.QT_BIN_PATH
     
     # Set paths from preset info
-    build_config.build_folder = cmake_vars.get('CMAKE_BINARY_DIR', None)
+    build_config.build_folder = cmake_vars.get('CMAKE_BINARY_DIR') \
+        or find_preset_binary_dir(build_config.preset_name, build_config.root_path)
+    if not build_config.build_folder:
+        raise RuntimeError(f"Could not determine the build folder of preset {build_config.preset_name}")
     build_config.install_folder = cmake_vars.get('CMAKE_INSTALL_PREFIX', None)
     
     # For deploy builds, binaries are in the install prefix

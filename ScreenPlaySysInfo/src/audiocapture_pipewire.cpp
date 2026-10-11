@@ -5,6 +5,7 @@
 #include "ScreenPlaySysInfo/audiolog.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 
@@ -26,15 +27,16 @@ namespace ScreenPlaySysInfo {
 struct AudioCapture::Impl {
     pw_thread_loop* loop = nullptr;
     pw_stream* stream = nullptr;
-    spa_hook streamListener {};
+    spa_hook streamListener { };
     bool pwInitialized = false;
-    bool running = false;
+    // Cleared from the loop thread when the stream errors out or disconnects
+    // (e.g. the PipeWire daemon restarted), so the analyzer's retry reopens it.
+    std::atomic<bool> running = false;
 
-    // Filled in from the negotiated format in the param_changed callback. Read
-    // from the Qt thread via sampleRate(); the small races are harmless (a
-    // stale rate for one frame only shifts the FFT bin mapping momentarily).
-    int sampleRate = 0;
-    int channels = 0;
+    // Filled in from the negotiated format in the param_changed callback and
+    // read from the Qt thread via sampleRate().
+    std::atomic<int> sampleRate = 0;
+    std::atomic<int> channels = 0;
 
     std::mutex mutex;
     std::vector<float> buffer; // mono samples, guarded by mutex
@@ -67,13 +69,19 @@ struct AudioCapture::Impl {
     }
 };
 
-void AudioCapture::Impl::onStateChanged(void* /*userdata*/, pw_stream_state /*old*/,
+void AudioCapture::Impl::onStateChanged(void* userdata, pw_stream_state /*old*/,
     pw_stream_state state, const char* error)
 {
-    if (state == PW_STREAM_STATE_ERROR)
+    auto* self = static_cast<Impl*>(userdata);
+    if (state == PW_STREAM_STATE_ERROR) {
         logWarning() << "PipeWire stream error:" << (error ? error : "unknown");
-    else
+        self->running = false;
+    } else if (state == PW_STREAM_STATE_UNCONNECTED) {
+        logDebug() << "PipeWire stream disconnected";
+        self->running = false;
+    } else {
         logDebug() << "PipeWire stream state:" << pw_stream_state_as_string(state);
+    }
 }
 
 void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_pod* param)
@@ -82,7 +90,7 @@ void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_p
     if (param == nullptr || id != SPA_PARAM_Format)
         return;
 
-    spa_audio_info info {};
+    spa_audio_info info { };
     if (spa_format_parse(param, &info.media_type, &info.media_subtype) < 0)
         return;
     if (info.media_type != SPA_MEDIA_TYPE_audio || info.media_subtype != SPA_MEDIA_SUBTYPE_raw)
@@ -92,8 +100,8 @@ void AudioCapture::Impl::onParamChanged(void* userdata, uint32_t id, const spa_p
 
     self->sampleRate = int(info.info.raw.rate);
     self->channels = int(info.info.raw.channels);
-    logInfo() << "PipeWire loopback negotiated" << self->sampleRate << "Hz"
-              << self->channels << "ch";
+    logInfo() << "PipeWire loopback negotiated" << self->sampleRate.load() << "Hz"
+              << self->channels.load() << "ch";
 }
 
 void AudioCapture::Impl::onProcess(void* userdata)
@@ -110,7 +118,8 @@ void AudioCapture::Impl::onProcess(void* userdata)
         const auto* base = static_cast<const uint8_t*>(d0.data) + d0.chunk->offset;
         const auto* src = reinterpret_cast<const float*>(base);
         const uint32_t sampleCount = d0.chunk->size / uint32_t(sizeof(float));
-        const int ch = self->channels > 0 ? self->channels : 1;
+        const int channels = self->channels;
+        const int ch = channels > 0 ? channels : 1;
         const uint32_t frames = sampleCount / uint32_t(ch);
 
         std::lock_guard lock(self->mutex);
@@ -123,7 +132,8 @@ void AudioCapture::Impl::onProcess(void* userdata)
 
         // Cap the backlog at ~1 s so a stalled Qt timer cannot grow the buffer
         // without bound; keep the most recent samples.
-        const size_t cap = size_t(self->sampleRate > 0 ? self->sampleRate : 48000);
+        const int rate = self->sampleRate;
+        const size_t cap = size_t(rate > 0 ? rate : 48000);
         if (self->buffer.size() > cap)
             self->buffer.erase(self->buffer.begin(), self->buffer.end() - cap);
     }
@@ -145,6 +155,9 @@ bool AudioCapture::start()
 {
     if (d->running)
         return true;
+
+    // A stream that errored out keeps its loop and stream objects until here.
+    d->teardown();
 
     if (!d->pwInitialized) {
         pw_init(nullptr, nullptr);
@@ -193,7 +206,7 @@ bool AudioCapture::start()
     // negotiates the native mix format and reports it back in param_changed.
     uint8_t podBuffer[1024];
     spa_pod_builder builder = SPA_POD_BUILDER_INIT(podBuffer, sizeof(podBuffer));
-    spa_audio_info_raw rawInfo {};
+    spa_audio_info_raw rawInfo { };
     rawInfo.format = SPA_AUDIO_FORMAT_F32;
     const spa_pod* params[1];
     params[0] = spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &rawInfo);
@@ -202,7 +215,7 @@ bool AudioCapture::start()
         d->stream,
         PW_DIRECTION_INPUT,
         PW_ID_ANY,
-        pw_stream_flags(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS),
+        pw_stream_flags(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS),
         params, 1);
     if (res < 0) {
         logWarning() << "PipeWire stream connect failed:" << spa_strerror(res);
@@ -210,13 +223,14 @@ bool AudioCapture::start()
         return false;
     }
 
+    // Set before the loop starts so an immediate error state is not overwritten.
+    d->running = true;
     if (pw_thread_loop_start(d->loop) < 0) {
         logWarning() << "Failed to start PipeWire thread loop";
         d->teardown();
         return false;
     }
 
-    d->running = true;
     logInfo() << "PipeWire loopback capture started";
     return true;
 }

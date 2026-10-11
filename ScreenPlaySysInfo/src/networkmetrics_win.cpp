@@ -19,7 +19,7 @@ NetworkStats readNetworkStats(uint32_t interfaceIndex)
     if (interfaceIndex == 0)
         return out;
 
-    MIB_IF_ROW2 row = {};
+    MIB_IF_ROW2 row = { };
     row.InterfaceIndex = interfaceIndex;
     if (GetIfEntry2(&row) != NO_ERROR)
         return out;

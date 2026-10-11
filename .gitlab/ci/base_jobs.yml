@@ -20,29 +20,10 @@
   interruptible: true
   dependencies: []
   before_script:
-    # Otherwise libglib2 needs interaction
-    - export DEBIAN_FRONTEND=noninteractive
-    - apt update -y
-    # Ubuntu 26.04 ships gcc 15, cmake 4.x and libwayland 1.24 out of the box, so
-    # no gcc PPA, no kitware repo and no libwayland source build are needed here.
-    # libwayland >= 1.23 is required: Qt 6.11's QtWaylandClient headers reference
-    # the wl_fixes interface, which only exists in core Wayland from 1.23 onwards.
-    # libvulkan-dev provides <vulkan/vulkan.h>; without it Qt's QVulkanInstance
-    # is an incomplete type and ScreenPlayCore's graphics API probe fails to build.
-    # libpipewire-0.3-dev provides the loopback capture backend for the audio
-    # visualizer widgets (ScreenPlayAudio); without it it builds a silent stub.
-    - apt install python3-venv libwayland-dev wayland-protocols libvulkan-dev libpipewire-0.3-dev curl wget zip unzip tar git pkg-config libxcb-* libfontconfig-dev apt-transport-https ca-certificates gnupg  software-properties-common python3 python3-pip build-essential cmake libgl1-mesa-dev mesa-common-dev lld ninja-build libxkbcommon-* libx11-dev xserver-xorg-dev xorg-dev -y
-    # The docker runner has no spare disk: the package lists and the .deb cache
-    # are a few hundred MB we never read again once the install is done.
-    - apt clean
-    - rm -rf /var/lib/apt/lists/*
     - gcc --version
     - g++ --version
     - cmake --version
     - df -h .
-    # Install uv
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - source $HOME/.local/bin/env
     - uv sync
     # --no-debug-symbols drops Qt's debug symbols (~1.2 GB compressed, several GB
     # unpacked) and the Qt sources. Nothing in CI reads either; downloading them is
@@ -53,8 +34,9 @@
     - git submodule update --init --recursive
     - chmod +x Tools/setup_linux.sh
     - ./Tools/setup_linux.sh
+  # Local-only image on the docker_internal_vm host, see .gitlab/docker/linux.Dockerfile.
   image:
-    name: ubuntu:26.04
+    name: screenplay-ci/linux:26.04
   tags:
     - docker
     - docker_internal_vm

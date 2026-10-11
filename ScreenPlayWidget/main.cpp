@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "CMakeVariables.h"
-#include <QDir>
-#include <QDirIterator>
-#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlExtensionPlugin>
@@ -14,6 +11,7 @@
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/util.h"
 #include "src/widgetwindow.h"
 
 #if defined(Q_OS_WIN)
@@ -32,24 +30,7 @@ int main(int argc, char* argv[])
 
     QGuiApplication app(argc, argv);
 
-    // Load the same bundled fonts as the main app (App::App) so widgets render
-    // in Google Sans Flex (requested in qtquickcontrols2.conf) instead of the
-    // system default. The fonts ship next to the executable in assets/fonts.
-    {
-        QString fontsPath = QGuiApplication::applicationDirPath() + "/assets/fonts/";
-#if defined(Q_OS_MACOS)
-        fontsPath = QGuiApplication::applicationDirPath() + "/../Resources/fonts/";
-#endif
-        const QDir fontsDir(fontsPath);
-        if (!fontsDir.isEmpty() && fontsDir.exists()) {
-            QDirIterator it(fontsPath, { "*.ttf", "*.otf" }, QDir::Files);
-            while (it.hasNext()) {
-                QFontDatabase::addApplicationFont(it.next());
-            }
-        } else {
-            qWarning() << "Unable to load fonts from: " << fontsPath;
-        }
-    }
+    Util::loadBundledFonts();
 
     std::unique_ptr<const ScreenPlayCore::LoggingHandler> logging;
 
