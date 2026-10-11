@@ -9,6 +9,7 @@ var send_welcome: bool = false
 var last_pck_modified_time: int = 0
 var loaded_scene_instance: Node = null
 var cmdline_args: PackedStringArray = []
+var connect_retry_timer: Timer
 
 # Guards against overlapping reloads (e.g. the file watcher firing while a
 # timeline-switch reload is still in flight).
@@ -19,6 +20,13 @@ var is_reloading: bool = false
 const TRANSITION_DURATION: float = 0.4
 var transition_layer: CanvasLayer = null
 var transition_rect: TextureRect = null
+
+# Startup crossfade: the real OS desktop background is shown on top while the
+# wallpaper scene loads, then faded out to reveal it - the same "no black flash"
+# effect the Qt wallpaper backends get from DesktopProperties. Read through the
+# shared Qt-free ScreenPlayCoreDesktopBackgroundLib (get_desktop_background()).
+const STARTUP_FADE_DURATION: float = 0.6
+var startup_cover_layer: CanvasLayer = null
 
 # Pings main ScreenPlay application that
 # this wallpaper is still active
@@ -292,6 +300,71 @@ func _fade_out_transition() -> void:
 	await tween.finished
 	transition_rect.visible = false
 
+## Maps ScreenPlay::DesktopFillMode (see desktopbackground.h) to a TextureRect
+## stretch mode.
+func _stretch_mode_for_fill(fill_mode: int) -> int:
+	match fill_mode:
+		0: return TextureRect.STRETCH_KEEP_ASPECT_COVERED  # Fill
+		1: return TextureRect.STRETCH_KEEP_ASPECT_CENTERED  # Fit
+		2: return TextureRect.STRETCH_SCALE                 # Stretch
+		3: return TextureRect.STRETCH_KEEP_CENTERED         # Center
+		4: return TextureRect.STRETCH_TILE                  # Tile
+		5: return TextureRect.STRETCH_KEEP_ASPECT_COVERED  # Span (single screen)
+		_: return TextureRect.STRETCH_KEEP_ASPECT_COVERED
+
+## Shows the real OS desktop background (color + image) on top of everything so
+## the wallpaper does not flash black while its scene loads. Mirrors the Qt
+## DesktopProperties startup crossfade.
+func _show_startup_cover() -> void:
+	if startup_cover_layer != null:
+		return
+	var bg: Dictionary = screen_play_wallpaper.get_desktop_background()
+	if not bg.get("has", false):
+		return
+
+	startup_cover_layer = CanvasLayer.new()
+	startup_cover_layer.layer = 127  # Above the wallpaper scene, below the reload overlay (128).
+	add_child(startup_cover_layer)
+
+	# Solid / letterbox color behind the image (also the whole cover for a
+	# solid-color desktop).
+	var color_rect := ColorRect.new()
+	color_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	color_rect.color = bg.get("color", Color(0, 0, 0, 1))
+	startup_cover_layer.add_child(color_rect)
+
+	var image_path: String = bg.get("image_path", "")
+	if not image_path.is_empty():
+		var img := Image.new()
+		if img.load(image_path) == OK:
+			var tex := ImageTexture.create_from_image(img)
+			var texture_rect := TextureRect.new()
+			texture_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+			texture_rect.texture = tex
+			texture_rect.stretch_mode = _stretch_mode_for_fill(int(bg.get("fill_mode", 0)))
+			startup_cover_layer.add_child(texture_rect)
+
+## Fades the desktop cover out to reveal the loaded wallpaper, then frees it.
+func _fade_out_startup_cover() -> void:
+	if startup_cover_layer == null:
+		return
+	# Let the freshly loaded scene render a couple of frames first so the fade
+	# lands on real content, not a half-initialized (black) frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	var faded_any := false
+	for child in startup_cover_layer.get_children():
+		if child is CanvasItem:
+			tween.tween_property(child, "modulate:a", 0.0, STARTUP_FADE_DURATION)
+			faded_any = true
+	if faded_any:
+		await tween.finished
+	startup_cover_layer.queue_free()
+	startup_cover_layer = null
+
 ## Unloads the currently loaded wallpaper scene
 func unload_scene():
 	if loaded_scene_instance != null and is_instance_valid(loaded_scene_instance):
@@ -350,6 +423,12 @@ func _ready():
 	file_watch_timer.wait_time = 1.0  # Check every second
 	file_watch_timer.timeout.connect(check_file_changes)
 
+	connect_retry_timer = Timer.new()
+	connect_retry_timer.wait_time = 0.25
+	connect_retry_timer.one_shot = false
+	connect_retry_timer.timeout.connect(_on_connect_retry)
+	add_child(connect_retry_timer)
+
 	if not screen_play_wallpaper:
 		printerr("ERROR INVALID SCREENPLAY OBJECT")
 		return
@@ -363,6 +442,10 @@ func _ready():
 	
 	# Store initial modification time
 	last_pck_modified_time = FileAccess.get_modified_time(path)
+
+	# Cover the viewport with the real desktop background before the (possibly
+	# slow) PCK load so the wallpaper never flashes black on startup.
+	_show_startup_cover()
 
 	if not load_scene(path):
 		print("Failed to load the PCK file.")
@@ -379,20 +462,39 @@ func _ready():
 	
 	# Apply settings after init() is called
 	apply_initial_settings(arg_dict)
+
+	# The scene is loaded and configured; reveal it by fading the desktop cover.
+	_fade_out_startup_cover()
+
+	if not screen_play_wallpaper.get_pipeConnected():
+		screen_play_wallpaper.connect_to_named_pipe()
 	
 	if not screen_play_wallpaper.get_pipeConnected():
-		var _ok_connect_to_named_pipe = screen_play_wallpaper.connect_to_named_pipe()
+		connect_retry_timer.start()
+	else:
+		_try_send_welcome()
 	
 	# Start file watching
 	file_watch_timer.start()
-		
-func _process(_delta):
-	if not send_welcome:
-		if not screen_play_wallpaper.get_screenPlayConnected():
-			send_welcome = screen_play_wallpaper.send_welcome()
-			if send_welcome:
-				check_messages_timer.start()
-				ping_alive_timer.start()
+
+func _on_connect_retry():
+	if screen_play_wallpaper.get_pipeConnected():
+		connect_retry_timer.stop()
+		_try_send_welcome()
+		return
+	screen_play_wallpaper.connect_to_named_pipe()
+	if screen_play_wallpaper.get_pipeConnected():
+		connect_retry_timer.stop()
+		_try_send_welcome()
+
+func _try_send_welcome():
+	if send_welcome:
+		return
+	if not screen_play_wallpaper.get_screenPlayConnected():
+		send_welcome = screen_play_wallpaper.send_welcome()
+		if send_welcome:
+			check_messages_timer.start()
+			ping_alive_timer.start()
 
 
 func load_scene(path: String) -> bool:
@@ -423,7 +525,8 @@ func parse_args() -> Dictionary:
 	if cmdline_args.size() == 2:
 		cmdline_args = PackedStringArray([
 			"--projectpath", 
-			"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
+			#"C:/Program Files (x86)/Steam/steamapps/workshop/content/672870/2025_11_10_085058",
+			"/Users/eliassteurer/Library/Application Support/Steam/steamapps/workshop/content/672870/2025_11_09_120527/",
 			"--appID", "qmz9lq4wglox5DdYaXumVgRSDeZYAUjC", 
 			"--screens", "{0}", 
 			"--volume", "1", 

@@ -16,6 +16,7 @@ def combine_sha256():
     files = [
         Path(f"{root_path}/Build/ScreenPlay-{tag}-x64-windows-Release.zip"),
         Path(f"{root_path}/Build/ScreenPlay-{tag}-x64-linux-Release.zip"),
+        Path(f"{root_path}/Build/ScreenPlay-{tag}-x86_64.AppImage"),
         Path(f"{root_path}/Build/ScreenPlay-{tag}-64-osx-universal-Release.zip")
     ]
 

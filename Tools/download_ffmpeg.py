@@ -6,11 +6,13 @@ from shutil import which
 import platform
 import subprocess
 import os
+import stat
 import defines
 from shutil import move, rmtree
 from util import cd_repo_root_path
 from sys import stdout
-from defines import FFMPEG_VERSION_MAC, FFMPEG_VERSION_WIN
+import tarfile
+from defines import FFMPEG_VERSION_MAC, FFMPEG_VERSION_WIN, FFMPEG_VERSION_LINUX
 from rich_console import console
 from rich.panel import Panel
 from download_util import stream_download
@@ -106,12 +108,34 @@ def extract_zip_executables(extraction_path, path_and_filename):
 
 
 def download_prebuild_ffmpeg_mac(extraction_path: str, progress=None, outer_task=None):
-    ffmpeg_zip_name = f"ffmpeg-{defines.FFMPEG_VERSION_MAC}.zip"
-    ffprobe_zip_name = f"ffprobe-{defines.FFMPEG_VERSION_MAC}.zip"
-    base_url = "https://evermeet.cx/ffmpeg/"
+    # Download the arm64 and amd64 static builds and merge each tool into one
+    # universal binary with lipo, so it runs on Apple Silicon without Rosetta
+    # and on Intel Macs.
+    base_url = "https://ffmpeg.martin-riedl.de/download/macos/"
 
-    extract_zip(extraction_path, download(base_url, extraction_path, ffmpeg_zip_name, progress, outer_task))
-    extract_zip(extraction_path, download(base_url, extraction_path, ffprobe_zip_name, progress, outer_task))
+    for name in ("ffmpeg", "ffprobe"):
+        arch_binaries = []
+        for arch, build_id in defines.FFMPEG_BUILD_IDS_MAC.items():
+            arch_path = os.path.join(extraction_path, arch)
+            os.makedirs(arch_path, exist_ok=True)
+            url = f"{base_url}{arch}/{build_id}_{FFMPEG_VERSION_MAC}/"
+            zip_path = stream_download(
+                url + f"{name}.zip", os.path.join(arch_path, f"{name}.zip"),
+                f"{name}.zip ({arch})", progress, outer_task)
+            extract_zip(arch_path, zip_path)
+            arch_binaries.append(os.path.join(arch_path, name))
+
+        binary_path = os.path.join(extraction_path, name)
+        subprocess.run(
+            ["lipo", "-create", *arch_binaries, "-output", binary_path],
+            check=True,
+        )
+        # The zip's mode bits aren't preserved consistently across extraction tools.
+        os.chmod(binary_path, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+        console.print(f"  [green]Created universal[/] {name}")
+
+    for arch in defines.FFMPEG_BUILD_IDS_MAC:
+        rmtree(os.path.join(extraction_path, arch))
 
 
 def download_prebuild_ffmpeg_windows(extraction_path: str, progress=None, outer_task=None):
@@ -119,6 +143,31 @@ def download_prebuild_ffmpeg_windows(extraction_path: str, progress=None, outer_
     name = "ffmpeg-release-full.7z"
 
     extract_7z_executables(extraction_path, download(base_url, extraction_path, name, progress, outer_task))
+
+
+def download_prebuild_ffmpeg_linux(extraction_path: str, progress=None, outer_task=None):
+    # johnvansickle.com static builds are fully self-contained (no external
+    # shared libs), which is exactly what we want to bundle into the AppImage.
+    base_url = "https://johnvansickle.com/ffmpeg/releases/"
+    name = f"ffmpeg-{FFMPEG_VERSION_LINUX}-amd64-static.tar.xz"
+
+    tarball = download(base_url, extraction_path, name, progress, outer_task)
+
+    # The tarball extracts to a single ffmpeg-*-amd64-static/ directory that
+    # holds the ffmpeg and ffprobe binaries. Pull just those two out into the
+    # extraction path root, matching the Windows/macOS layout.
+    with tarfile.open(tarball, "r:xz") as tar:
+        for member in tar.getmembers():
+            base = os.path.basename(member.name)
+            if member.isfile() and base in ("ffmpeg", "ffprobe"):
+                member.name = base
+                tar.extract(member, extraction_path)
+                binary_path = os.path.join(extraction_path, base)
+                os.chmod(binary_path, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+
+    # The extracted tarball is large (~40 MB) and no longer needed.
+    if os.path.isfile(tarball):
+        os.remove(tarball)
 
 
 def execute(progress=None, outer_task=None) -> bool:
@@ -130,11 +179,18 @@ def execute(progress=None, outer_task=None) -> bool:
         ffmpeg_binary_path += ".exe"
 
     if os.path.isfile(ffmpeg_binary_path):
-        result = subprocess.run(
-            [ffmpeg_binary_path, "-version"], capture_output=True, text=True
-        )
+        # A binary for the wrong CPU (e.g. the old x86_64-only macOS build
+        # without Rosetta) raises OSError. Treat it like an outdated install.
+        try:
+            result = subprocess.run(
+                [ffmpeg_binary_path, "-version"], capture_output=True, text=True
+            )
+            stdout_text = result.stdout
+        except OSError as e:
+            console.print(f"[yellow]![/] Existing FFmpeg can't run ({e}), replacing...")
+            stdout_text = ""
         version_line = next(
-            (l for l in result.stdout.split("\n") if "ffmpeg version" in l), None
+            (l for l in stdout_text.split("\n") if "ffmpeg version" in l), None
         )
         if version_line:
             installed_version = version_line.split(" ")[2].split("-")[0]
@@ -144,6 +200,13 @@ def execute(progress=None, outer_task=None) -> bool:
                 )
                 return True
             elif platform.system() == "Darwin" and installed_version == FFMPEG_VERSION_MAC:
+                console.print(
+                    f"[green]✔[/] FFmpeg [bold]{installed_version}[/] already installed."
+                )
+                return True
+            elif platform.system() == "Linux":
+                # The Linux static build is a rolling release, so there is no
+                # exact version to match against; any working binary is fine.
                 console.print(
                     f"[green]✔[/] FFmpeg [bold]{installed_version}[/] already installed."
                 )
@@ -167,6 +230,8 @@ def execute(progress=None, outer_task=None) -> bool:
         download_prebuild_ffmpeg_windows(extraction_path, progress, outer_task)
     elif platform.system() == "Darwin":
         download_prebuild_ffmpeg_mac(extraction_path, progress, outer_task)
+    elif platform.system() == "Linux":
+        download_prebuild_ffmpeg_linux(extraction_path, progress, outer_task)
 
     console.print(Panel("[bold green]FFmpeg setup complete![/]", style="green"))
     return True

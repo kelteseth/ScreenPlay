@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QFileInfoList>
 #include <QLoggingCategory>
+#include <QOperatingSystemVersion>
+#include <QSettings>
 
 Q_LOGGING_CATEGORY(screenPlayWallpaper, "screenplay.wallpaper")
 
@@ -208,7 +210,51 @@ bool ScreenPlayWallpaper::start()
     updateDynamicArguments();
 
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
-        m_process.setProgram(m_globalVariables->godotWallpaperExecutablePath().toString());
+        QString godotWallpaperPath = m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
+        // On macOS, we must launch the .app bundle via 'open -a' so that
+        // macOS reads the bundle's Info.plist at process creation time.
+        // The Info.plist contains LSUIElement=true which tells macOS this
+        // is a background/agent app — no Dock icon, no app-switcher entry.
+        //
+        // Previously we resolved the .app to its inner Mach-O binary and
+        // launched that directly via QProcess.  That bypasses the bundle's
+        // Info.plist entirely: macOS treats the process as a regular app
+        // and shows a Dock icon that cannot be reliably hidden at runtime
+        // (Godot's engine calls setActivationPolicy:Regular internally).
+        if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::MacOS
+            && godotWallpaperPath.endsWith(".app")) {
+            if (!QFileInfo::exists(godotWallpaperPath)) {
+                qCCritical(screenPlayWallpaper) << "Godot wallpaper .app bundle not found at:" << godotWallpaperPath
+                                                << "- Run 'Build Godot Wallpaper plugin' task or build_godot.py to export it.";
+                setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
+                return false;
+            }
+
+            // Use 'open -n -a <bundle> --args <wallpaper args>' so macOS
+            // treats it as a proper bundle launch.  -n allows multiple
+            // instances (one per screen).
+            QStringList openArgs;
+            openArgs << "-n" << "-a" << godotWallpaperPath << "--args" << m_appArgumentsList;
+
+            m_process.setProgram("open");
+            m_process.setArguments(openArgs);
+            const bool success = m_process.startDetached(&m_processID);
+            emit processIDChanged(m_processID);
+
+            qCInfo(screenPlayWallpaper) << "Starting Godot wallpaper via 'open -n -a' detached:" << (success ? "success" : "failed!") << godotWallpaperPath;
+            qCInfo(screenPlayWallpaper) << openArgs;
+
+            if (!success) {
+                setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
+            }
+            return success;
+        }
+        if (!QFileInfo::exists(godotWallpaperPath)) {
+            qCCritical(screenPlayWallpaper) << "Godot wallpaper executable not found at:" << godotWallpaperPath;
+            setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
+            return false;
+        }
+        m_process.setProgram(godotWallpaperPath);
     } else {
         m_process.setProgram(m_globalVariables->wallpaperExecutablePath().toString());
     }
@@ -244,10 +290,10 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
         qCInfo(screenPlayWallpaper) << "Cannot request quit, wallpaper never connected - terminating process" << m_processID;
         if (!terminate()) {
             setState(ScreenPlayEnums::AppState::ClosingFailed);
-            co_return Result { false, {}, "Wallpaper never connected and its process could not be terminated" };
+            co_return Result { false, { }, "Wallpaper never connected and its process could not be terminated" };
         }
         setState(ScreenPlayEnums::AppState::ClosedGracefully);
-        co_return Result { true, {}, "Quit wallpaper (it was never connected)" };
+        co_return Result { true, { }, "Quit wallpaper (it was never connected)" };
     }
 
     bool quitRequested = true;
@@ -272,7 +318,7 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
         if (processState() != ProcessManager::ProcessState::Running) {
             qCInfo(screenPlayWallpaper) << "Process" << m_processID << "terminated successfully";
             setState(ScreenPlayEnums::AppState::ClosedGracefully);
-            co_return Result { true, {}, "Quit wallpaper gracefully" };
+            co_return Result { true, { }, "Quit wallpaper gracefully" };
         }
     }
 
@@ -281,10 +327,10 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
     qCWarning(screenPlayWallpaper) << "Wallpaper" << m_appID << "did not quit cooperatively, force-terminating";
     if (terminate()) {
         setState(ScreenPlayEnums::AppState::ClosedGracefully);
-        co_return Result { true, {}, "Wallpaper was force-terminated after it failed to quit" };
+        co_return Result { true, { }, "Wallpaper was force-terminated after it failed to quit" };
     }
     setState(ScreenPlayEnums::AppState::ClosingFailed);
-    co_return Result { false, {}, QString("Wallpaper with appID '%1' failed to quit and could not be terminated").arg(m_appID) };
+    co_return Result { false, { }, QString("Wallpaper with appID '%1' failed to quit and could not be terminated").arg(m_appID) };
 }
 
 void ScreenPlayWallpaper::setupSDKConnection()

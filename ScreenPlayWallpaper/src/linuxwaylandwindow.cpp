@@ -33,6 +33,12 @@ WallpaperExit::Code LinuxWaylandWindow::start()
         LayerShellQt::Window::Anchor::AnchorTop | LayerShellQt::Window::Anchor::AnchorBottom | LayerShellQt::Window::Anchor::AnchorLeft | LayerShellQt::Window::Anchor::AnchorRight));
 
     m_quickView->show();
+
+    // Enable the animated desktop-background crossfade for single-screen
+    // wallpapers (same rule as Windows/macOS).
+    if (activeScreensList().size() == 1)
+        setCanFade(true);
+
     return WallpaperExit::Code::Ok;
 }
 

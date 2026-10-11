@@ -8,7 +8,16 @@ import ScreenPlayCore
 Rectangle {
     id: root
 
+    // Black, not the Rectangle default white: the white otherwise shows as a 1px
+    // edge where the content does not perfectly cover the screen, and bleeds
+    // through the crossfade cover before the wallpaper content is fully opaque -
+    // which read as the wallpaper "glowing up" brighter on start.
+    color: "black"
+
     property bool canFadeByWallpaperFillMode: true
+    // Desktop-background crossfade length, used for both the startup fade-in and
+    // the close fade-out.
+    readonly property int fadeDuration: 1000
     anchors.fill: parent
 
     function start() {
@@ -53,86 +62,96 @@ Rectangle {
         }
     }
 
+    // Reads the real OS desktop background (Windows/macOS/KDE via the C++
+    // DesktopProperties) and shows it under the live wallpaper so root.fadeIn()
+    // can crossfade from the actual desktop instead of a black frame.
     function fadeInImageSetup() {
-        if (Qt.platform.os !== "windows") {
+        const dp = Wallpaper.desktopProperties
+        // Nothing readable about the desktop (unsupported DE, or read failed):
+        // keep the old hard-cut behaviour.
+        if (!dp.hasBackground) {
             root.canFadeByWallpaperFillMode = false
             return
         }
-        // For example if background is a solid color
-        if (Wallpaper.windowsDesktopProperties.wallpaperPath === "") {
+
+        // The desktop's solid / letterbox fill color, painted behind the image
+        // so Fit and Center modes (and pure solid-color desktops) crossfade too.
+        imgCoverColor.color = dp.color;
+
+        // A single image spanning multiple monitors is not reproduced per
+        // monitor here; only crossfade when this wallpaper owns exactly one
+        // screen. Still show the color rectangle so the fade is not black.
+        if (dp.spanning && Wallpaper.activeScreensList.length !== 1) {
             root.canFadeByWallpaperFillMode = false
+            imgCover.source = ""
+            Wallpaper.setVisible(true)
             return
         }
-        imgCover.source = Qt.resolvedUrl("file:///" + Wallpaper.windowsDesktopProperties.wallpaperPath)
-        switch (Wallpaper.windowsDesktopProperties.wallpaperStyle) {
-        case 10:
-            imgCover.fillMode = Image.PreserveAspectCrop;
-            // We only support fade in for one screen
-            if (Wallpaper.activeScreensList.length !== 1)
-                return
-            if (Wallpaper.width === 0)
-                return
 
-            // Windows does some weird top margin if the Wallpaper
-            // is bigger than the monitor. So instead of centering
-            // it vertically it moves the wallpaper down by 1/3 of
-            // the remaining height.
-            // 1. Scale down the wallpaper based on the height.
-            // The default Windows 11 wallpaper C:\Windows\Web\Wallpaper\Windows\img19.jpg
-            // has a resoltion of 3841x2400 scaled down to 3440x2150,3 with a given monitor
-            // resolution of 3440x1440 resulting in a 2150,3 - 1440 = 710,3
-            // 710,3 / (1/3) = 236,767
-            const monitorWidth = Wallpaper.width
-            const monitorHeight = Wallpaper.height
-            const windowsWallpaperWidth = Wallpaper.windowsDesktopProperties.defaultWallpaperSize.width
-            const windowsWallpapeHeight = Wallpaper.windowsDesktopProperties.defaultWallpaperSize.height
+        if (dp.imageUrl == "") {
+            // Pure solid-color desktop: the color rectangle is the whole cover.
+            imgCover.source = ""
+            Wallpaper.setVisible(true)
+            return
+        }
 
-            // 1. Get scale factor:
-            //    ->  3440 / 3840 = 0.8956
-            const scaleFactor = monitorWidth / windowsWallpaperWidth
-            // 2. Scale down the default Windows wallpaper height (width stays the same for correct aspect ratio):
-            //    -> 2400 * 0.8956 = 2149.4
-            const scaledDownDefaultWallpaperHeight = windowsWallpapeHeight * scaleFactor
-            // 3. Calc offste
-            //    -> 2150,3 - 1440 = 710,3
-            const offset = scaledDownDefaultWallpaperHeight - monitorHeight
-            // 4. Calc the one third offset (topMargin)
-            //    -> 710,3 * (1/3) = 236,767
-            const topMargin = Math.floor(offset * 0.3333333)
-            imgCover.anchors.topMargin = -topMargin
+        imgCover.source = dp.imageUrl
+        switch (dp.fillMode) {
+        case DesktopProperties.FillMode.Fill:
+            imgCover.fillMode = Image.PreserveAspectCrop
+            applyWindowsFillOffset(dp)
             break
-        case 6:
+        case DesktopProperties.FillMode.Fit:
             imgCover.fillMode = Image.PreserveAspectFit
             break
-        case 2:
+        case DesktopProperties.FillMode.Stretch:
+            imgCover.fillMode = Image.Stretch
             break
-        case 0:
-            if (Wallpaper.windowsDesktopProperties.isTiled) {
-                // Tiled
-                imgCover.fillMode = Image.Tile
-            } else {
-                // Center
-                imgCover.fillMode = Image.PreserveAspectFit
-                imgCover.anchors.centerIn = parent
-                imgCover.width = sourceSize.width
-                imgCover.height = sourceSize.height
-            }
+        case DesktopProperties.FillMode.Center:
+            imgCover.fillMode = Image.Pad
             break
-        case 22:
-            root.canFadeByWallpaperFillMode = false
+        case DesktopProperties.FillMode.Tile:
+            imgCover.fillMode = Image.Tile
+            break
+        case DesktopProperties.FillMode.Span:
+            // Single-screen span: crop to fill like Fill mode.
+            imgCover.fillMode = Image.PreserveAspectCrop
             break
         }
+
         // NOTE: If we do not set it visible here
         // AND in the fadeIn function we get a white frame
         Wallpaper.setVisible(true)
     }
 
+    // Windows renders "Fill" with a quirky top offset when the wallpaper image
+    // is taller than the monitor: instead of centering vertically it pushes the
+    // image down by 1/3 of the overflow. Reproduce it so the crossfade lines up
+    // pixel-for-pixel. Only Windows does this; other platforms center normally.
+    function applyWindowsFillOffset(dp) {
+        if (Qt.platform.os !== "windows")
+            return
+        if (Wallpaper.activeScreensList.length !== 1)
+            return
+        if (Wallpaper.width === 0 || dp.imageSize.width === 0)
+            return
+
+        // The default Windows 11 wallpaper img19.jpg is 3841x2400; on a
+        // 3440x1440 monitor it scales to ~3440x2150, so the 710px overflow
+        // yields a ~237px top margin (710 * 1/3).
+        const scaleFactor = Wallpaper.width / dp.imageSize.width
+        const scaledDownHeight = dp.imageSize.height * scaleFactor
+        const offset = scaledDownHeight - Wallpaper.height
+        const topMargin = Math.floor(offset * 0.3333333)
+        imgCover.anchors.topMargin = -topMargin
+    }
+
     function fadeIn() {
         Wallpaper.setVisible(true)
         if (canFadeByWallpaperFillMode && Wallpaper.canFade)
-            imgCover.state = "hideDefaultBackgroundImage"
+            cover.state = "hideDefaultBackgroundImage"
         else
-            imgCover.opacity = 0
+            cover.opacity = 0
     }
 
     Connections {
@@ -145,7 +164,7 @@ Rectangle {
         }
         function onQmlExit() {
             if (canFadeByWallpaperFillMode && Wallpaper.canFade)
-                imgCover.state = "exit"
+                cover.state = "exit"
             else
                 Wallpaper.terminate()
         }
@@ -212,16 +231,34 @@ Rectangle {
         }
     }
 
-    Image {
-        id: imgCover
+    // The desktop-background cover that the live wallpaper crossfades out from.
+    // Holds the solid/letterbox color and the real desktop image; its opacity
+    // is animated as one unit.
+    Item {
+        id: cover
         state: "showDefaultBackgroundImage"
-        sourceSize.width: Wallpaper.width
-        sourceSize.height: Wallpaper.height
+        anchors.fill: parent
 
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
+        Rectangle {
+            id: imgCoverColor
+            anchors.fill: parent
+            color: "black"
+        }
+
+        Image {
+            id: imgCover
+            sourceSize.width: Wallpaper.width
+            sourceSize.height: Wallpaper.height
+            fillMode: Image.PreserveAspectCrop
+
+            // No bottom anchor: the implicit height comes from sourceSize
+            // (the monitor size), so applyWindowsFillOffset can shift the
+            // image with a negative topMargin like the Windows shell does.
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+            }
         }
 
         states: [
@@ -229,7 +266,7 @@ Rectangle {
                 name: "showDefaultBackgroundImage"
 
                 PropertyChanges {
-                    target: imgCover
+                    target: cover
                     opacity: 1
                 }
             },
@@ -237,7 +274,7 @@ Rectangle {
                 name: "hideDefaultBackgroundImage"
 
                 PropertyChanges {
-                    target: imgCover
+                    target: cover
                     opacity: 0
                 }
             },
@@ -245,7 +282,7 @@ Rectangle {
                 name: "exit"
 
                 PropertyChanges {
-                    target: imgCover
+                    target: cover
                     opacity: 1
                 }
             }
@@ -262,21 +299,21 @@ Rectangle {
                     }
 
                     PropertyAnimation {
-                        target: imgCover
-                        duration: 600
+                        target: cover
+                        duration: root.fadeDuration
                         property: "opacity"
                     }
                 }
             },
             Transition {
-                from: "hideDefaultBackgroundImage"
+                // Runs from any state so terminate() is always reached, even if
+                // the wallpaper is closed before the startup fade finished.
                 to: "exit"
-                reversible: true
 
                 SequentialAnimation {
                     PropertyAnimation {
-                        target: imgCover
-                        duration: 600
+                        target: cover
+                        duration: root.fadeDuration
                         property: "opacity"
                     }
 
@@ -369,12 +406,7 @@ Rectangle {
             }
 
             Text {
-                text: {
-                    if (Qt.platform.os === "windows")
-                        return "imgCover.source " + Qt.resolvedUrl("file:///" + Wallpaper.windowsDesktopProperties.wallpaperPath)
-                    else
-                        return ""
-                }
+                text: "desktop background " + Wallpaper.desktopProperties.imagePath + " (fillMode " + Wallpaper.desktopProperties.fillMode + ")"
                 font.pointSize: 14
             }
 

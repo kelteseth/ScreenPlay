@@ -223,3 +223,7 @@ message(STATUS "[DEFINE] GIT_COMMIT_HASH               = ${GIT_COMMIT_HASH}")
 message(STATUS "[CPP DEFINE] DEPLOY_VERSION            = ${DEPLOY_VERSION}")
 message(STATUS "[CPP DEFINE] SOURCE_DIR                = ${CMAKE_CURRENT_SOURCE_DIR}")
 message(STATUS "[CPP DEFINE] BUILD_DATE                = ${BUILD_DATE}")
+
+if(SCREENPLAY_GODOT AND DEFINED SCREENPLAY_GODOT_EXPORT_STATUS)
+    message(STATUS "[GODOT] Project export                 = ${SCREENPLAY_GODOT_EXPORT_STATUS}")
+endif()

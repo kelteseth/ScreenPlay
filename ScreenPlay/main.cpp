@@ -30,7 +30,11 @@
 bool isAnotherScreenPlayInstanceRunning()
 {
     QLocalSocket socket;
-    socket.connectToServer("ScreenPlay", QIODeviceBase::ExistingOnly);
+    // IPC channel name. Must stay in sync with ScreenPlayManager's QLocalServer
+    // and ScreenPlaySDK's QLocalSocket. It must NOT be "ScreenPlay": on Linux Qt
+    // resolves the name to <temp>/ScreenPlay, which is the app's log directory,
+    // so the server could never bind there and IPC silently failed.
+    socket.connectToServer("ScreenPlayIPC", QIODeviceBase::ExistingOnly);
     // If we cannot connect to a running ScreenPlay
     // pipe we are alone
     if (!socket.isOpen()) {
@@ -57,6 +61,9 @@ int main(int argc, char* argv[])
     QGuiApplication::setOrganizationName("ScreenPlay");
     QGuiApplication::setOrganizationDomain("screen-play.app");
     QGuiApplication::setApplicationName("ScreenPlay");
+    // Matches the installed desktop entry (Tools/Packaging) so Wayland
+    // compositors map the window to the right taskbar icon via its app_id.
+    QGuiApplication::setDesktopFileName("app.screen_play.ScreenPlay");
     QGuiApplication::setApplicationVersion(QString(SCREENPLAY_VERSION));
     QGuiApplication::setQuitOnLastWindowClosed(false);
 

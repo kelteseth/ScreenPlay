@@ -33,10 +33,10 @@ struct WorkshopItemDetail {
 public:
     QString title;
     QStringList tags;
-    qulonglong steamIDOwner {};
+    qulonglong steamIDOwner { };
     QString description;
-    quint64 votesUp {};
-    quint64 votesDown {};
+    quint64 votesUp { };
+    quint64 votesDown { };
     QString url;
     QVariant fileSize;
     QVariant publishedFileId;
@@ -78,24 +78,24 @@ public:
     QString title;
     QString description;
     QStringList tags;
-    qulonglong steamIDOwner {};
-    quint64 votesUp {};
-    quint64 votesDown {};
-    float score {};
+    qulonglong steamIDOwner { };
+    quint64 votesUp { };
+    quint64 votesDown { };
+    float score { };
     QString url;
     QVariant fileSize;
     QVariant totalFileSize;
     QString previewUrl;
-    quint32 timeCreated {};
-    quint32 timeUpdated {};
-    int visibility {};
-    bool banned {};
-    bool acceptedForUse {};
-    quint64 subscriptionCount {};
-    quint64 favoriteCount {};
-    quint64 followerCount {};
-    quint64 uniqueWebsiteViews {};
-    quint32 numChildren {};
+    quint32 timeCreated { };
+    quint32 timeUpdated { };
+    int visibility { };
+    bool banned { };
+    bool acceptedForUse { };
+    quint64 subscriptionCount { };
+    quint64 favoriteCount { };
+    quint64 followerCount { };
+    quint64 uniqueWebsiteViews { };
+    quint32 numChildren { };
 };
 
 } // namespace ScreenPlayWorkshop

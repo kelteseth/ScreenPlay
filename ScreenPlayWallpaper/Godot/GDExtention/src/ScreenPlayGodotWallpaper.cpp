@@ -4,7 +4,12 @@
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/scene_tree.hpp"
 #include "godot_cpp/core/class_db.hpp"
+#include "godot_cpp/variant/color.hpp"
+#include "godot_cpp/variant/dictionary.hpp"
 #include "godot_cpp/variant/utility_functions.hpp"
+#include "godot_cpp/variant/vector2i.hpp"
+
+#include "ScreenPlayCore/desktopbackground.h"
 
 //// ScreenPlayWallpaper
 using namespace godot;
@@ -21,6 +26,7 @@ void ScreenPlayGodotWallpaper::_bind_methods()
     ClassDB::bind_method(godot::D_METHOD("writeToPipe", "message"), &ScreenPlayGodotWallpaper::writeToPipe);
     ClassDB::bind_method(godot::D_METHOD("send_ping"), &ScreenPlayGodotWallpaper::send_ping);
     ClassDB::bind_method(godot::D_METHOD("exit"), &ScreenPlayGodotWallpaper::exit);
+    ClassDB::bind_method(godot::D_METHOD("get_desktop_background"), &ScreenPlayGodotWallpaper::get_desktop_background);
 
     ClassDB::bind_method(godot::D_METHOD("get_activeScreensList"), &ScreenPlayGodotWallpaper::get_activeScreensList);
     ClassDB::bind_method(godot::D_METHOD("set_activeScreensList", "screens"), &ScreenPlayGodotWallpaper::set_activeScreensList);
@@ -52,6 +58,17 @@ void ScreenPlayGodotWallpaper::_bind_methods()
     ClassDB::bind_method(godot::D_METHOD("set_checkWallpaperVisible", "visible"), &ScreenPlayGodotWallpaper::set_checkWallpaperVisible);
 }
 
+void ScreenPlayGodotWallpaper::_ready()
+{
+#if defined(__APPLE__)
+    // Hide the Dock icon at the earliest possible node lifecycle point.
+    // Godot's display server already called setActivationPolicy:Regular
+    // during engine init; override it now, before init() runs.
+    ScreenPlay::MacIntegration::hideDockIcon(true);
+#endif
+}
+
+#if defined(_WIN32)
 void ScreenPlayGodotWallpaper::hideFromTaskbar(HWND hwnd)
 {
     LONG lExStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
@@ -59,6 +76,7 @@ void ScreenPlayGodotWallpaper::hideFromTaskbar(HWND hwnd)
     lExStyle &= ~WS_EX_APPWINDOW; // Remove WS_EX_APPWINDOW
     SetWindowLong(hwnd, GWL_EXSTYLE, lExStyle);
 }
+#endif
 
 godot::String ScreenPlayGodotWallpaper::get_projectPackageFile() const
 {
@@ -105,6 +123,7 @@ godot::String ScreenPlayGodotWallpaper::get_fullPckPath() const
     return m_projectPath + godot::String("/") + m_projectPackageFile;
 }
 
+#if defined(_WIN32)
 bool ScreenPlayGodotWallpaper::configureWindowGeometry()
 {
     if (!m_windowsIntegration.searchWorkerWindowToParentTo()) {
@@ -121,7 +140,9 @@ bool ScreenPlayGodotWallpaper::configureWindowGeometry()
 
     return true;
 }
+#endif
 
+#if defined(_WIN32)
 bool ScreenPlayGodotWallpaper::init(int activeScreen)
 {
     UtilityFunctions::print("ScreenPlayGodotWallpaper::init at ", Variant(activeScreen));
@@ -165,11 +186,74 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
 
     return true;
 }
+#elif defined(__APPLE__)
+bool ScreenPlayGodotWallpaper::init(int activeScreen)
+{
+    UtilityFunctions::print("ScreenPlayGodotWallpaper::init (macOS) at ", Variant(activeScreen));
+
+    DisplayServer* displayServer = DisplayServer::get_singleton();
+    if (!displayServer) {
+        UtilityFunctions::print("DisplayServer unavailable on macOS");
+        return false;
+    }
+
+    const int64_t screenCount = displayServer->get_screen_count();
+    if (screenCount <= 0) {
+        UtilityFunctions::print("DisplayServer reported no screens on macOS");
+        return false;
+    }
+
+    if (activeScreen < 0 || activeScreen >= screenCount) {
+        UtilityFunctions::print("Requested screen out of range, defaulting to current screen", Variant(activeScreen));
+        activeScreen = displayServer->window_get_current_screen();
+    }
+
+    displayServer->window_set_current_screen(activeScreen);
+
+    const godot::Vector2i screenPosition = displayServer->screen_get_position(activeScreen);
+    const godot::Vector2i screenSize = displayServer->screen_get_size(activeScreen);
+
+    displayServer->window_set_flag(DisplayServer::WINDOW_FLAG_BORDERLESS, true);
+    displayServer->window_set_flag(DisplayServer::WINDOW_FLAG_RESIZE_DISABLED, true);
+    displayServer->window_set_flag(DisplayServer::WINDOW_FLAG_ALWAYS_ON_TOP, false);
+    displayServer->window_set_flag(DisplayServer::WINDOW_FLAG_NO_FOCUS, true);
+
+    displayServer->window_set_position(screenPosition);
+    displayServer->window_set_size(screenSize);
+
+    const int64_t handleValue = displayServer->window_get_native_handle(DisplayServer::HandleType::WINDOW_HANDLE);
+    if (handleValue == 0) {
+        UtilityFunctions::print("Unable to obtain native macOS window handle");
+        return false;
+    }
+
+    m_macWindowHandle = reinterpret_cast<void*>(handleValue);
+
+    // Re-hide dock icon AFTER all DisplayServer operations, which may
+    // internally call setActivationPolicy:Regular or activateIgnoringOtherApps.
+    ScreenPlay::MacIntegration::hideDockIcon(true);
+
+    // setBackgroundLevel hides the window, reconfigures it, then shows it —
+    // preventing any visible flash of the unconfigured Godot window.
+    // It also reinforces the Accessory activation policy before and after orderFront.
+    ScreenPlay::MacIntegration::setBackgroundLevel(m_macWindowHandle);
+    ScreenPlay::MacIntegration::enableSpaceChangeReapply(true);
+
+    return true;
+}
+#else
+bool ScreenPlayGodotWallpaper::init(int activeScreen)
+{
+    UtilityFunctions::print("ScreenPlayGodotWallpaper::init (non-Windows) at ", Variant(activeScreen));
+    // TODO: Add platform-specific integration if needed.
+    return true;
+}
+#endif
 
 bool ScreenPlayGodotWallpaper::connect_to_named_pipe()
 {
-    m_windowsPipe.setPipeName(L"ScreenPlay");
-    m_pipeConnected = m_windowsPipe.start();
+    m_localSocket.setEndpoint("ScreenPlayIPC");
+    m_pipeConnected = m_localSocket.connect();
     return m_pipeConnected;
 }
 
@@ -183,11 +267,16 @@ bool ScreenPlayGodotWallpaper::connect_to_named_pipe()
 */
 godot::String ScreenPlayGodotWallpaper::read_from_pipe()
 {
-    // Drain everything the pipe currently has buffered.
+    // Drain everything the socket currently has buffered. LocalSocket::read
+    // hands back raw bytes (coalesced or split), so all of it goes through the
+    // same IpcFrameBuffer the Qt endpoints use before we hand out messages.
     std::string chunk;
-    while (m_windowsPipe.readFromPipe(chunk)) {
+    while (m_localSocket.read(chunk)) {
         m_frameBuffer.append(chunk);
         chunk.clear();
+    }
+    if (!m_localSocket.isConnected()) {
+        m_pipeConnected = false;
     }
     for (std::string& frame : m_frameBuffer.takeFrames()) {
         m_pendingMessages.push_back(std::move(frame));
@@ -206,7 +295,61 @@ bool ScreenPlayGodotWallpaper::writeToPipe(const godot::String& message)
 {
     std::string stdMessage = message.utf8().get_data();
 
-    return m_windowsPipe.writeToPipe(stdMessage);
+    const bool success = m_localSocket.write(stdMessage);
+    if (!success && !m_localSocket.isConnected()) {
+        m_pipeConnected = false;
+    }
+    return success;
+}
+
+/*!
+    \brief Returns the OS desktop background of this wallpaper's monitor so
+           main.gd can crossfade from the real desktop on startup, mirroring the
+           Qt DesktopProperties path. Uses the same Qt-free reader
+           (ScreenPlayCoreDesktopBackgroundLib).
+
+    Dictionary keys: has (bool), image_path (String, "" for solid color),
+    fill_mode (int matching ScreenPlay::DesktopFillMode), color (Color),
+    spanning (bool).
+*/
+godot::Dictionary ScreenPlayGodotWallpaper::get_desktop_background()
+{
+    godot::Dictionary result;
+    result["has"] = false;
+    result["image_path"] = godot::String();
+    result["fill_mode"] = 0;
+    result["color"] = godot::Color(0, 0, 0, 1);
+    result["spanning"] = false;
+
+    const ScreenPlay::DesktopBackgroundList list = ScreenPlay::readDesktopBackgrounds();
+    if (list.empty())
+        return result;
+
+    int screenIndex = 0;
+    if (m_activeScreensList.size() > 0)
+        screenIndex = static_cast<int>(m_activeScreensList[0]);
+
+    // Prefer geometry (Windows/macOS report real monitor rects); fall back to
+    // the monitor index (KDE keys purely by index).
+    const ScreenPlay::DesktopBackground* bg = nullptr;
+    if (godot::DisplayServer* ds = godot::DisplayServer::get_singleton()) {
+        const godot::Vector2i pos = ds->screen_get_position(screenIndex);
+        const godot::Vector2i size = ds->screen_get_size(screenIndex);
+        bg = list.forRect(pos.x, pos.y, size.x, size.y);
+    }
+    if (!bg || (bg->width == 0 && bg->height == 0)) {
+        if (const ScreenPlay::DesktopBackground* byIndex = list.forIndex(screenIndex))
+            bg = byIndex;
+    }
+    if (!bg)
+        return result;
+
+    result["has"] = !bg->imagePath.empty() || true; // the color is always usable
+    result["image_path"] = godot::String::utf8(bg->imagePath.c_str(), static_cast<int>(bg->imagePath.size()));
+    result["fill_mode"] = static_cast<int>(bg->fillMode);
+    result["color"] = godot::Color(bg->colorR / 255.0f, bg->colorG / 255.0f, bg->colorB / 255.0f, 1.0f);
+    result["spanning"] = bg->spanning;
+    return result;
 }
 
 bool ScreenPlayGodotWallpaper::send_ping()
@@ -244,17 +387,22 @@ bool ScreenPlayGodotWallpaper::send_welcome()
 
 void ScreenPlayGodotWallpaper::exit()
 {
+#if defined(_WIN32)
     m_windowsIntegration.exit();
+#elif defined(__APPLE__)
+    ScreenPlay::MacIntegration::enableSpaceChangeReapply(false);
+    m_macWindowHandle = nullptr;
+#endif
     // Get the MainLoop and cast it to SceneTree
     godot::MainLoop* main_loop = godot::Engine::get_singleton()->get_main_loop();
     godot::SceneTree* scene_tree = godot::Object::cast_to<godot::SceneTree>(main_loop);
 
     if (!scene_tree) {
         UtilityFunctions::print("Unable to exit with invalid scene_tree");
-        m_windowsPipe.writeToPipe("Unable to exit with invalid scene_tree");
+        m_localSocket.write("Unable to exit with invalid scene_tree");
         return;
     }
-    m_windowsPipe.writeToPipe("ScreenPlayGodotWallpaper::exit");
+    m_localSocket.write("ScreenPlayGodotWallpaper::exit");
     UtilityFunctions::print("ScreenPlayGodotWallpaper::exit");
 
     scene_tree->quit();

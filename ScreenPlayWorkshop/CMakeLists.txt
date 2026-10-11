@@ -171,6 +171,8 @@ if(${SCREENPLAY_STEAM})
     endforeach()
 
     if(APPLE)
+        # Dev-build bundling of the Steam runtime into ScreenPlay.app/Contents/MacOS/ is handled by a POST_BUILD step in
+        # ScreenPlay/CMakeLists.txt (it must live alongside the ScreenPlayApp target so add_custom_command(TARGET) is valid).
         install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/steam_appid.txt" DESTINATION "ScreenPlay.app/Contents/MacOS/")
         install(FILES "${STEAM_BINARY_PATH}" DESTINATION "ScreenPlay.app/Contents/MacOS/")
     else()

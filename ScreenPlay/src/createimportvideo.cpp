@@ -11,6 +11,26 @@ Q_LOGGING_CATEGORY(createImportVideo, "screenplay.createimportvideo")
 
 namespace ScreenPlay {
 
+namespace {
+    // Only the codecs we can skip re-encoding for need to be told apart.
+    Video::VideoCodec codecFromFFprobeName(const QString& codecName)
+    {
+        if (codecName == "vp8")
+            return Video::VideoCodec::VP8;
+        if (codecName == "vp9")
+            return Video::VideoCodec::VP9;
+        if (codecName == "av1")
+            return Video::VideoCodec::AV1;
+        if (codecName == "h264")
+            return Video::VideoCodec::H264;
+        if (codecName == "hevc")
+            return Video::VideoCodec::H265;
+        if (codecName == "mjpeg")
+            return Video::VideoCodec::MJPEG;
+        return Video::VideoCodec::Unknown;
+    }
+}
+
 /*!
     \class ScreenPlay::CreateImportVideo
     \inmodule ScreenPlay
@@ -65,7 +85,7 @@ void CreateImportVideo::setupFFMPEG()
 QString CreateImportVideo::build16x9CropFilter() const
 {
     if (m_videoWidth <= 0 || m_videoHeight <= 0)
-        return {};
+        return { };
 
     int cropW, cropH;
     if (m_videoWidth * 9 > m_videoHeight * 16) {
@@ -86,8 +106,10 @@ QString CreateImportVideo::build16x9CropFilter() const
 }
 
 /*!
-  \brief Detects the container format (WebM/Matroska vs others) by doing a quick FFprobe query.
-         This allows us to use the correct detailed analysis method.
+  \brief Detects the container format (WebM/Matroska vs others), the source
+         video codec and whether there is an audio stream, with one quick
+         FFprobe query. The frame-counting query used for WebM/Matroska only
+         sees the video stream, so codec and audio must be read here.
  */
 bool CreateImportVideo::detectContainerFormat()
 {
@@ -95,6 +117,7 @@ bool CreateImportVideo::detectContainerFormat()
     args.append("-print_format");
     args.append("json");
     args.append("-show_format");
+    args.append("-show_streams");
     args.append(m_videoPath);
 
     Util util;
@@ -115,6 +138,22 @@ bool CreateImportVideo::detectContainerFormat()
 
         qCInfo(createImportVideo) << "Container format detected:" << formatName << "-> isWebM/Matroska:" << m_isWebm;
     }
+
+    bool hasVideoStream = false;
+    bool hasAudioStream = false;
+    const QJsonArray streams = obj->value("streams").toArray();
+    for (const auto& streamValue : streams) {
+        const QJsonObject stream = streamValue.toObject();
+        const QString codecType = stream.value("codec_type").toString();
+        if (codecType == "video" && !hasVideoStream) {
+            hasVideoStream = true;
+            m_sourceCodec = codecFromFFprobeName(stream.value("codec_name").toString());
+        } else if (codecType == "audio") {
+            hasAudioStream = true;
+        }
+    }
+    m_skipAudio = !hasAudioStream;
+    qCInfo(createImportVideo) << "Source codec:" << m_sourceCodec << "has audio:" << hasAudioStream;
 
     return true;
 }
@@ -144,14 +183,20 @@ bool CreateImportVideo::createWallpaperInfo()
     args.append("-print_format");
     args.append("json");
 
-    // MKV/Webm a simple container query will result in N/A nb_frames
+    // MKV/Webm a simple container query will result in N/A nb_frames, so the
+    // frames must be counted. Count packets where possible: -count_packets only
+    // demuxes, while -count_frames decodes every frame (minutes for a 4K AV1
+    // file). VP9 and AV1 pack hidden reference frames into the packet of the
+    // shown frame, so packets == frames. VP8 stores them as extra packets, so
+    // VP8 (cheap to decode) still counts real frames.
     // https://stackoverflow.com/questions/2017843/fetch-frame-count-with-ffmpeg
     if (m_isWebm) {
-        args.append("-count_frames");
+        const bool countFrames = m_sourceCodec == Video::VideoCodec::VP8;
+        args.append(countFrames ? "-count_frames" : "-count_packets");
         args.append("-select_streams");
         args.append("v:0");
         args.append("-show_entries");
-        args.append("stream=nb_read_frames,r_frame_rate,width,height");
+        args.append(QString("stream=%1,r_frame_rate,width,height").arg(countFrames ? "nb_read_frames" : "nb_read_packets"));
     } else {
         args.append("-show_format");
         args.append("-show_streams");
@@ -198,8 +243,9 @@ bool CreateImportVideo::createWallpaperInfo()
 }
 
 /*!
-    \brief .
-    {"programs":[],"streams":[{"nb_read_frames":"480"}]}
+    \brief Reads frame count, size and frame rate from a stream that has no
+           reliable nb_frames in its container header.
+    {"programs":[],"streams":[{"nb_read_packets":"480", ...}]}
 */
 bool CreateImportVideo::analyzeWebmReadFrames(const QJsonObject& obj)
 {
@@ -216,18 +262,21 @@ bool CreateImportVideo::analyzeWebmReadFrames(const QJsonObject& obj)
     const QJsonObject firstStream = streams.first().toObject();
     qCInfo(createImportVideo) << "streams:" << streams;
 
-    m_skipAudio = true;
-    for (const auto& stream : streams) {
-        if (stream.toObject().value("codec_type").toString() == "audio") {
-            m_skipAudio = false;
-            break;
-        }
-    }
+    // m_skipAudio was set by detectContainerFormat(): this query selects only
+    // the video stream, so it cannot see audio.
 
+    // nb_read_packets / nb_read_frames come from the counting query in
+    // createWallpaperInfo(). VP8/VP9 in other containers arrive here from
+    // analyzeVideo() with the container's nb_frames instead.
+    QString frameCountKey = "nb_frames";
+    if (firstStream.contains("nb_read_packets"))
+        frameCountKey = "nb_read_packets";
+    else if (firstStream.contains("nb_read_frames"))
+        frameCountKey = "nb_read_frames";
     bool okParseNumberOfFrames { false };
-    int numberOfFrames = firstStream.value("nb_read_frames").toString().toInt(&okParseNumberOfFrames);
+    int numberOfFrames = firstStream.value(frameCountKey).toString().toInt(&okParseNumberOfFrames);
     if (!okParseNumberOfFrames) {
-        qCWarning(createImportVideo) << "Error could not parse nb_read_frames";
+        qCWarning(createImportVideo) << "Error could not parse" << frameCountKey;
         return false;
     }
     m_numberOfFrames = numberOfFrames;
@@ -277,28 +326,7 @@ bool CreateImportVideo::analyzeVideo(const QJsonObject& obj)
         return false;
     }
 
-    const QJsonObject firstStream = streams.first().toObject();
-    const QString codecName = firstStream.value("codec_name").toVariant().toString();
-
-    // It is not that important to check for all codecs,
-    // we just need a check for the important once to skip
-    // import convertion if it is the same codec.
-    if (codecName == "vp8") {
-        m_sourceCodec = Video::VideoCodec::VP8;
-    } else if (codecName == "vp9") {
-        m_sourceCodec = Video::VideoCodec::VP9;
-    } else if (codecName == "av1") {
-        m_sourceCodec = Video::VideoCodec::AV1;
-    } else if (codecName == "h264") {
-        m_sourceCodec = Video::VideoCodec::H264;
-    } else if (codecName == "hevc") {
-        m_sourceCodec = Video::VideoCodec::H265; // HEVC is H.265
-    } else if (codecName == "mjpeg") {
-        m_sourceCodec = Video::VideoCodec::MJPEG;
-    } else {
-        m_sourceCodec = Video::VideoCodec::Unknown;
-    }
-
+    // m_sourceCodec was set by detectContainerFormat().
     if (m_sourceCodec == Video::VideoCodec::VP8 || m_sourceCodec == Video::VideoCodec::VP9) {
         return analyzeWebmReadFrames(obj);
     }
@@ -405,7 +433,7 @@ bool CreateImportVideo::analyzeVideo(const QJsonObject& obj)
     // The paramter gets us the exact framerate
     // "avg_frame_rate":"47850000/797509"
     // so we need no calc the value by dividing the two numbers
-    const QString avgFrameRate = firstStream.value("avg_frame_rate").toVariant().toString();
+    const QString avgFrameRate = videoStream.value("avg_frame_rate").toVariant().toString();
 
     const QStringList avgFrameRateList = avgFrameRate.split('/', Qt::SplitBehaviorFlags::SkipEmptyParts);
     if (avgFrameRateList.length() != 2) {
@@ -737,6 +765,21 @@ bool CreateImportVideo::createWallpaperImagePreview()
     \li Generally broken.
    \endlist
  */
+/*!
+  \brief True when the ffmpeg build lists \a encoderName in \c{ffmpeg -encoders}.
+*/
+bool CreateImportVideo::hasFFmpegEncoder(const QString& encoderName)
+{
+    const QString encoders = waitForFinished({ "-hide_banner", "-encoders" });
+    static const QRegularExpression whitespace("\\s+");
+    for (const QString& line : encoders.split('\n')) {
+        const QStringList columns = line.split(whitespace, Qt::SkipEmptyParts);
+        if (columns.size() >= 2 && columns.at(1) == encoderName)
+            return true;
+    }
+    return false;
+}
+
 bool CreateImportVideo::createWallpaperVideo()
 {
     const QFileInfo sourceFile(m_videoPath);
@@ -822,11 +865,9 @@ bool CreateImportVideo::createWallpaperVideo()
         targetFileEnding = ".webm";
         targetFormat = "webm";
     } else if (m_targetCodec == Video::VideoCodec::AV1) {
-        if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows) {
-            targetCodec = "libsvtav1";
-        } else {
-            targetCodec = "libaom-av1";
-        }
+        // SVT-AV1 is many times faster than libaom at default settings, so use
+        // it whenever this ffmpeg build has it (all bundled builds do).
+        targetCodec = hasFFmpegEncoder("libsvtav1") ? "libsvtav1" : "libaom-av1";
         targetFileEnding = ".mkv";
         targetFormat = "matroska";
     } else if (m_targetCodec == Video::VideoCodec::H264) {
@@ -880,6 +921,12 @@ bool CreateImportVideo::createWallpaperVideo()
         } else if (m_targetCodec == Video::VideoCodec::VP8) {
             args.append("-speed");
             args.append("2");
+        } else if (targetCodec == "libaom-av1") {
+            // libaom's default -cpu-used 1 needs minutes per second of video.
+            args.append("-cpu-used");
+            args.append("6");
+            args.append("-row-mt");
+            args.append("1");
         }
 
         qCInfo(createImportVideo) << "threads" << threads << "m_quality" << m_quality;

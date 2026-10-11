@@ -9,16 +9,21 @@
 #include "godot_cpp/classes/scene_tree.hpp"
 #include "godot_cpp/classes/viewport.hpp"
 #include "godot_cpp/classes/window.hpp"
+#include "godot_cpp/variant/dictionary.hpp"
 #include "godot_cpp/variant/string.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 
 #include <deque>
 #include <string>
 
+#include "LocalSocket.h"
 #include "ScreenPlayCore/ipcframebuffer.h"
-#include "ScreenPlayGodotWallpaper.h"
-#include "WindowsPipe.h"
+
+#if defined(_WIN32)
 #include "windowsintegration.h"
+#elif defined(__APPLE__)
+#include "macintegration.h"
+#endif
 
 class ScreenPlayGodotWallpaper : public godot::Node {
     GDCLASS(ScreenPlayGodotWallpaper, Node)
@@ -45,6 +50,10 @@ public:
     bool send_ping();
     void exit();
 
+    // Desktop background of this wallpaper's monitor, for the startup crossfade.
+    // See ScreenPlayCore/desktopbackground.h (shared with the Qt endpoints).
+    godot::Dictionary get_desktop_background();
+
     godot::String get_projectPackageFile() const;
     void set_projectPackageFile(const godot::String& projectPackageFile);
 
@@ -59,23 +68,32 @@ public:
 
     godot::String get_fullPckPath() const;
 
+    void _ready() override;
+
 protected:
     static void _bind_methods();
 
 private:
+#if defined(_WIN32)
     bool configureWindowGeometry();
     void hideFromTaskbar(HWND hwnd);
+#endif
 
 private:
     godot::String m_appID = "";
     godot::String m_projectPath = "";
     godot::String m_projectPackageFile = "";
+#if defined(_WIN32)
     ScreenPlay::WindowsIntegration m_windowsIntegration;
+#elif defined(__APPLE__)
+    void* m_macWindowHandle = nullptr;
+#endif
+    double m_timesinceLastRead = 0.0;
     bool m_pipeConnected = false;
     bool m_screenPlayConnected = false;
-    WindowsPipe m_windowsPipe;
+    LocalSocket m_localSocket;
     // Same frame reassembly as the Qt endpoints (ScreenPlayCoreIpcLib):
-    // pipe reads arrive coalesced or split, never one-message-per-read.
+    // socket reads arrive coalesced or split, never one-message-per-read.
     ScreenPlay::IpcFrameBuffer m_frameBuffer;
     std::deque<std::string> m_pendingMessages;
 

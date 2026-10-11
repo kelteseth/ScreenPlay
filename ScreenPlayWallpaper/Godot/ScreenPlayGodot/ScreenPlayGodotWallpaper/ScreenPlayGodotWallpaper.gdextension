@@ -5,8 +5,8 @@ compatibility_minimum = 4.5
 
 [libraries]
 
-macos.release = "res://ScreenPlayGodotWallpaper/lib/Darwin-universal/libScreenPlayGodotWallpaper.dylib"
-macos.debug = "res://ScreenPlayGodotWallpaper/lib/Darwin-Universal/libScreenPlayGodotWallpaperd.dylib"
+macos.release = "res://ScreenPlayGodotWallpaper/lib/macOS-universal/libScreenPlayGodotWallpaper.dylib"
+macos.debug = "res://ScreenPlayGodotWallpaper/lib/macOS-universal/libScreenPlayGodotWallpaperd.dylib"
 linux.release.x86_64 = "res://ScreenPlayGodotWallpaper/lib/Linux-x86_64/libScreenPlayGodotWallpaper.so"
 linux.debug.x86_64 = "res://ScreenPlayGodotWallpaper/lib/Linux-x86_64/libScreenPlayGodotWallpaperd.so"
 windows.release.x86_64 = "res://ScreenPlayGodotWallpaper/lib/Windows-AMD64/ScreenPlayGodotWallpaper.dll"

@@ -569,10 +569,10 @@ void WindowsIntegration::processMouseEvent(WPARAM wParam, LPARAM lParam)
         return;
     }
 
-    static POINT lastPoint = {};
+    static POINT lastPoint = { };
     DWORD mouseButton = 0;
     UINT type = WM_MOUSEMOVE;
-    POINT p {};
+    POINT p { };
 
     if (!GetCursorPos(&p)) {
         return;

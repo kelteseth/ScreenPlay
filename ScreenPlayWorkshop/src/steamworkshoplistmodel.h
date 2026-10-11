@@ -72,7 +72,7 @@ public:
 
     int pages() const { return m_pages; }
     int currentPage() const { return m_currentPage; }
-    QUrl bannerUrl() const { return m_workshopItemList.empty() ? QUrl {} : m_workshopItemList.at(0).m_previewImageUrl; }
+    QUrl bannerUrl() const { return m_workshopItemList.empty() ? QUrl { } : m_workshopItemList.at(0).m_previewImageUrl; }
     bool hasMore() const { return m_currentPage < m_pages; }
     bool isLoading() const { return m_isLoading; }
 
@@ -88,7 +88,7 @@ public slots:
     Q_INVOKABLE BannerInfo getBannerInfo() const
     {
         if (m_workshopItemList.empty())
-            return {};
+            return { };
         const auto& item = m_workshopItemList.at(0);
         BannerInfo info;
         info.imageUrl = item.m_previewImageUrl;

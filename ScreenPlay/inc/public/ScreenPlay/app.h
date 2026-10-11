@@ -86,6 +86,9 @@ public:
     ErrorManager* errorManager() const { return m_errorManager.get(); }
     FrameStats* frameStats() const { return m_frameStats.get(); }
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 signals:
     void requestExit();
     void requestRetranslation();
@@ -101,6 +104,7 @@ private:
     QCoro::Task<void> exitTask();
 
     QPointer<QQmlEngine> m_engine;
+    bool m_isExiting = false;
     std::unique_ptr<Create> m_create;
     std::unique_ptr<FrameStats> m_frameStats;
     std::unique_ptr<Wizards> m_wizards;

@@ -59,8 +59,18 @@ ScreenPlayManager::ScreenPlayManager(
     QObject::connect(this, &ScreenPlayManager::selectedTimelineIndexChanged, &m_screenPlayTimelineManager, &ScreenPlayTimelineManager::updateMonitorListModelData);
 
     m_server->setSocketOptions(QLocalServer::WorldAccessOption);
-    if (!m_server->listen("ScreenPlay")) {
-        qCCritical(screenPlayManager) << "Could not open Local Socket with the name ScreenPlay!";
+    // "ScreenPlayIPC", not "ScreenPlay": on Linux Qt binds the socket at
+    // <temp>/<name>, and <temp>/ScreenPlay is already the app's log directory,
+    // so listen() failed every run and no wallpaper could connect. Keep this
+    // name in sync with main.cpp, ScreenPlaySDK and the Godot extension
+    // (ScreenPlayGodotWallpaper::connect_to_named_pipe).
+    if (!m_server->listen("ScreenPlayIPC")) {
+        // A previous run may have left a stale socket file (crash or kill -9).
+        // removeServer() unlinks it so we can bind again.
+        QLocalServer::removeServer("ScreenPlayIPC");
+        if (!m_server->listen("ScreenPlayIPC")) {
+            qCCritical(screenPlayManager) << "Could not open Local Socket with the name ScreenPlayIPC!";
+        }
     }
 
     // We limit the time we save via a Qtimer. This is because we can live update values like
@@ -499,7 +509,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
         timelineIndex,
         sectionIdentifier);
     if (!timelineSection) {
-        return {};
+        return { };
     }
     for (const auto& wallpaperData : timelineSection->wallpaperData()) {
         if (wallpaperData.monitors().first() == monitorIndex) {
@@ -507,7 +517,7 @@ WallpaperData ScreenPlayManager::getWallpaperData(const int monitorIndex,
             return wallpaperData;
         }
     }
-    return {};
+    return { };
 }
 
 /*!
@@ -759,7 +769,7 @@ bool ScreenPlayManager::saveProfiles()
 
     QJsonArray timelineWallpaperList = m_screenPlayTimelineManager.timelineWallpaperList();
 
-    QJsonArray widgetList {};
+    QJsonArray widgetList { };
     for (const auto& activeWidget : std::as_const(m_screenPlayWidgets)) {
         widgetList.append(activeWidget->getActiveSettingsJson());
     }

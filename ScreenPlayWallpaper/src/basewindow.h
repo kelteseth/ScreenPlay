@@ -21,6 +21,7 @@
 #include "ScreenPlayCore/projectfile.h"
 #include "ScreenPlayCore/util.h"
 #include "ScreenPlaySDK/screenplaysdk.h"
+#include "desktopproperties.h"
 #include "wallpaperstate.h"
 
 #include <memory>
@@ -60,6 +61,10 @@ public:
     Q_PROPERTY(WallpaperState* currentState READ currentState CONSTANT)
     Q_PROPERTY(WallpaperState* targetState READ targetState CONSTANT)
 
+    // Snapshot of the OS desktop background for this window's monitor, used by
+    // the QML startup crossfade. Populated in setup() on every platform.
+    Q_PROPERTY(ScreenPlay::DesktopProperties* desktopProperties READ desktopProperties CONSTANT)
+
     // Getters for identity/configuration
     QString appID() const { return m_appID; }
     QString OSVersion() const { return m_OSVersion; }
@@ -79,6 +84,7 @@ public:
     // State getters
     WallpaperState* currentState() const { return m_currentState.get(); }
     WallpaperState* targetState() const { return m_targetState.get(); }
+    DesktopProperties* desktopProperties() const { return m_desktopProperties.get(); }
 
     ScreenPlay::Video::VideoCodec videoCodec() const;
     void setVideoCodec(ScreenPlay::Video::VideoCodec newVideoCodec);
@@ -255,6 +261,8 @@ public slots:
 
 private:
     void setupLiveReloading();
+    // Reads the OS desktop background for this window's first active monitor.
+    void loadDesktopProperties();
 
 protected:
     bool m_canFade { false };
@@ -276,6 +284,7 @@ protected:
     // Playback state objects
     std::unique_ptr<WallpaperState> m_currentState;
     std::unique_ptr<WallpaperState> m_targetState;
+    std::unique_ptr<DesktopProperties> m_desktopProperties;
 
     ProcessManager m_processManager;
     ScreenPlay::ContentTypes::InstalledType m_type = ScreenPlay::ContentTypes::InstalledType::Unknown;

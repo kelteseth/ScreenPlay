@@ -48,14 +48,21 @@ VCPKG_BASE_PACKAGES =  [
         "curl",
         "openssl",
         "libarchive",
-        "godot-cpp",
         "fmt",
         "catch2",
         "libxml2"
     ]
 PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
-FFMPEG_VERSION_MAC = "8.0"
+# macOS uses the ffmpeg.martin-riedl.de static builds, which exist for arm64 and
+# amd64. Both are merged with lipo into one universal binary, matching the
+# arm64;x86_64 app build. The build ids pin the exact download per arch.
+FFMPEG_VERSION_MAC = "9.0.2"
+FFMPEG_BUILD_IDS_MAC = {"arm64": "1789931890", "amd64": "1789931006"}
 FFMPEG_VERSION_WIN = "8.1.1"
+# Linux uses the johnvansickle.com "release" static build (self-contained, no
+# extra shared libs) so it can be bundled into the AppImage. The build is a
+# rolling "latest stable" tarball, so we do not pin an exact version here.
+FFMPEG_VERSION_LINUX = "release"
 # None stable version omit patch: 4.3-rc2 or 4.5 stable
 GODOT_VERSION = "4.7.2"
 GODOT_RELEASE_TYPE = "stable"
@@ -65,19 +72,20 @@ if sys.platform == "win32":
     GODOT_EDITOR_EXECUTABLE = f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_win64.exe"
     GODOT_EDITOR_DOWNLOAD_NAME = GODOT_EDITOR_EXECUTABLE  + ".zip"
     GODOT_TEMPLATES_PATH = os.path.join(os.getenv(
-        'APPDATA'), f"Godot/templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
+        'APPDATA'), f"Godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 elif sys.platform == "darwin":
     SCREENPLAYWALLPAPER_GODOT_EXECUTABLE = "ScreenPlayWallpaperGodot.app"
     # Godot_v4.2-beta6_macos.universal.zip 
     GODOT_EDITOR_EXECUTABLE = "Godot.app"
     GODOT_EDITOR_DOWNLOAD_NAME =  f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_macos.universal.zip"
-    GODOT_TEMPLATES_PATH = "TODO"
+    GODOT_TEMPLATES_PATH = os.path.join(
+        Path.home(), f"Library/Application Support/Godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 elif sys.platform == "linux":
     SCREENPLAYWALLPAPER_GODOT_EXECUTABLE = "ScreenPlayWallpaperGodot"
     # Godot_v4.2-beta6_linux.x86_64
     GODOT_EDITOR_EXECUTABLE = f"Godot_v{GODOT_VERSION}-{GODOT_RELEASE_TYPE}_linux.x86_64"
     GODOT_EDITOR_DOWNLOAD_NAME = GODOT_EDITOR_EXECUTABLE + ".zip"
-    # /home/eli/.local/share/godot/templates/
+    # /home/eli/.local/share/godot/export_templates/
     GODOT_TEMPLATES_PATH = os.path.join(
-        Path.home(), f".local/share/godot/templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
+        Path.home(), f".local/share/godot/export_templates/{GODOT_VERSION}.{GODOT_RELEASE_TYPE}")
 

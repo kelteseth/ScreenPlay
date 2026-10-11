@@ -57,7 +57,7 @@ void Create::reset()
     clearFfmpegOutput();
     m_interrupt = false;
     setProgress(0.);
-    setWorkingDir({});
+    setWorkingDir({ });
 }
 
 /*!
@@ -250,6 +250,10 @@ bool Create::canSkipConversion(ScreenPlay::Video::VideoCodec codec)
     switch (codec) {
     case ScreenPlay::Video::VideoCodec::VP8:
     case ScreenPlay::Video::VideoCodec::VP9:
+    // AV1 only plays where the GPU decodes it: the FFmpeg shipped with Qt has
+    // no software AV1 decoder (no dav1d), and on macOS (Qt 6.11) not even
+    // VideoToolbox AV1, so it fails on every Mac. Kept as-is because almost
+    // all imports are H.264. See QTBUG-119711.
     case ScreenPlay::Video::VideoCodec::AV1:
     case ScreenPlay::Video::VideoCodec::H264:
         return true;

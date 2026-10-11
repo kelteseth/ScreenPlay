@@ -20,13 +20,30 @@ namespace ScreenPlay {
 BaseWindow::BaseWindow()
     : m_currentState(std::make_unique<WallpaperState>(this))
     , m_targetState(std::make_unique<WallpaperState>(this))
+    , m_desktopProperties(std::make_unique<DesktopProperties>(this))
 {
     QGuiApplication::instance()->installEventFilter(this);
     setOSVersion(QSysInfo::productVersion());
 }
 
+void BaseWindow::loadDesktopProperties()
+{
+    // Read the real desktop background of the monitor this wallpaper covers so
+    // the QML startup crossfade can reveal the live content over it. Only the
+    // first active screen is used; multi-monitor spans skip the fade in QML.
+    if (m_activeScreensList.isEmpty())
+        return;
+    const int screenIndex = m_activeScreensList.first();
+    const auto screens = QGuiApplication::screens();
+    QRect geometry;
+    if (screenIndex >= 0 && screenIndex < screens.size())
+        geometry = screens.at(screenIndex)->geometry();
+    m_desktopProperties->load(geometry, screenIndex);
+}
+
 WallpaperExit::Code BaseWindow::setup()
 {
+    loadDesktopProperties();
 
     if (projectPath() == "test") {
         setType(ScreenPlay::ContentTypes::InstalledType::QMLWallpaper);

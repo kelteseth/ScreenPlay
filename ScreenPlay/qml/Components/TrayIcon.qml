@@ -8,7 +8,11 @@ SystemTrayIcon {
 
     property Window applicationWindow
     visible: true
-    icon.source: "qrc:/qt/qml/ScreenPlay/assets/icons/app.ico"
+    // macOS: monochrome silhouette + mask=true so the OS recolors the icon to
+    // match the menu bar (white on dark mode, black on light, accent on hover).
+    // Other platforms keep the colorful .ico — Windows/Linux trays render full color.
+    icon.source: Qt.platform.os === "osx" ? "qrc:/qt/qml/ScreenPlay/assets/icons/app_macos.png" : "qrc:/qt/qml/ScreenPlay/assets/icons/app.ico"
+    icon.mask: Qt.platform.os === "osx"
     tooltip: qsTr("ScreenPlay - Double click to change you settings.")
     onActivated: function (reason) {
         switch (reason) {
@@ -38,6 +42,7 @@ SystemTrayIcon {
             id: miOpenScreenPlay
             text: qsTr("Open ScreenPlay")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_open_in_new_black.svg"
+            icon.mask: true
             onTriggered: {
                 root.open()
             }
@@ -46,6 +51,7 @@ SystemTrayIcon {
             id: miChangeWallpaperSettings
             text: qsTr("Change Wallpaper settings")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_video_settings.svg"
+            icon.mask: true
             onTriggered: {
                 root.open()
                 App.uiAppStateSignals.setNavigation("Installed")
@@ -60,6 +66,7 @@ SystemTrayIcon {
             text: qsTr("Browse Workshop")
             enabled: App.globalVariables.isSteamVersion()
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_steam.svg"
+            icon.mask: true
             onTriggered: {
                 root.open()
                 App.uiAppStateSignals.setNavigation("Workshop")
@@ -70,6 +77,7 @@ SystemTrayIcon {
             id: miCreate
             text: qsTr("Create new Wallpaper or Widgets")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_plus.svg"
+            icon.mask: true
             onTriggered: {
                 root.open()
                 App.uiAppStateSignals.setNavigation("Create")
@@ -78,6 +86,7 @@ SystemTrayIcon {
         MenuItem {
             id: miSettings
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_settings.svg"
+            icon.mask: true
             text: qsTr("Settings")
             onTriggered: {
                 root.open()
@@ -91,6 +100,7 @@ SystemTrayIcon {
         MenuItem {
             text: qsTr("Forums and Help")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_supervisor_account.svg"
+            icon.mask: true
             onTriggered: {
                 Qt.openUrlExternally("https://forum.screen-play.app/")
             }
@@ -98,6 +108,7 @@ SystemTrayIcon {
         MenuItem {
             text: qsTr("Frequently Asked Questions (FAQ)")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_help_center.svg"
+            icon.mask: true
             onTriggered: {
                 Qt.openUrlExternally("https://kelteseth.gitlab.io/ScreenPlayDocs/frequently-asked-questions/")
             }
@@ -110,6 +121,7 @@ SystemTrayIcon {
 
             text: App.screenPlayManager.isMuted ? qsTr("Unmute all") : qsTr("Mute all")
             icon.source: App.screenPlayManager.isMuted ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_volume_up.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_volume_mute.svg"
+            icon.mask: true
             onTriggered: {
                 App.screenPlayManager.isMuted = !App.screenPlayManager.isMuted
             }
@@ -120,6 +132,7 @@ SystemTrayIcon {
 
             text: App.screenPlayManager.isPaused ? qsTr("Play all") : qsTr("Pause all")
             icon.source: App.screenPlayManager.isPaused ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_play.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_pause.svg"
+            icon.mask: true
             onTriggered: {
                 App.screenPlayManager.isPaused = !App.screenPlayManager.isPaused
             }
@@ -128,6 +141,7 @@ SystemTrayIcon {
         MenuItem {
             text: qsTr("Quit ScreenPlay")
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_cancel_presentation.svg"
+            icon.mask: true
             onTriggered: App.exit()
         }
     }
