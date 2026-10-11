@@ -16,11 +16,11 @@ standalone_osx:
     - .base_osx_build
   script:
     - uv run python Tools/build.py --preset=mac-deploy-release
-  artifacts:
-    paths:
-      - Build/ScreenPlay-*-64-osx-universal-Release.zip
-      - Build/ScreenPlay-*-64-osx-universal-Release.zip.sha256.txt
-    expire_in: 1 week
+  # Build check only, nothing is uploaded: the unsigned zip is of no use to
+  # users and is over GitLab's 1 GB artifact limit (HTTP 413). Tagged releases
+  # (steam_osx) still upload theirs. !reset also drops the Build/Deploy
+  # artifact inherited from .base_osx_build.
+  artifacts: !reset
 
 standalone_ubuntu2604:
   stage: build
