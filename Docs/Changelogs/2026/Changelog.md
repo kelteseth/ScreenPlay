@@ -19,6 +19,7 @@ Period: 2026-01-01 – present
 - **Godot wallpapers start more reliably**: the wallpaper now waits for the Godot process to be ready instead of using a fixed timer ([`66b3d300`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/66b3d300))
 - **macOS release build**: fixed code signing and install paths for the macOS release build, including the bundled Godot editor and wallpaper ([`663bfd9b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/663bfd9b), [`feaa6ce3`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/feaa6ce3))
 - **macOS ffmpeg**: ffmpeg and ffprobe now run natively on Apple Silicon and Intel Macs, so video import no longer needs Rosetta. They were also sometimes not marked as executable after unpacking ([`94c0fa23`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/94c0fa23), [`eb1c8e57`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/eb1c8e57))
+- **WebM and MKV video import**: imported WebM and MKV videos lost their sound. The audio is kept now, and large MKV/WebM files are checked much faster before import ([`8c78d322`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/8c78d322))
 
 #### Removed
 - **X11 wallpapers on Linux**: wallpapers now need Wayland. X11 desktops are no longer supported. On X11 the wallpaper does not start and prints a clear message why ([`9e9a1fc1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9e9a1fc1))
