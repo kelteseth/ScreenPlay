@@ -363,6 +363,9 @@ def main():
     parser.add_argument('--verify-qt', action="store_true", dest="verify_qt",
                         help="Re-hash (BLAKE2b) every installed Qt binary against the "
                              "install marker instead of the fast size+presence check")
+    parser.add_argument('--toolchain-only', action="store_true", dest="toolchain_only",
+                        help="Only build the vcpkg packages and install Qt, skipping "
+                             "Godot and FFmpeg. What the Linux CI images bake in")
     args = parser.parse_args()
 
     root_path = Path(util.cd_repo_root_path())
@@ -410,9 +413,9 @@ def main():
         if not download_ffmpeg.execute():
             raise RuntimeError("Unable to download ffmpeg")
 
-    steps.append(("Download Godot", _step_godot))
-
-    steps.append(("Download FFmpeg", _step_ffmpeg))
+    if not args.toolchain_only:
+        steps.append(("Download Godot", _step_godot))
+        steps.append(("Download FFmpeg", _step_ffmpeg))
 
     # We use our own vcpkg fork (kelteseth/screenplay-vcpkg) so we can ship the
     # patched godot-cpp port (GODOTCPP_TARGET fix, see godot-cpp#1882) and the

@@ -27,6 +27,9 @@
     - source $HOME/.local/bin/env
     - df -h .
     - uv sync
+    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
+    # replace any copy a previous job left in the shared builds volume.
+    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
     # --no-debug-symbols drops Qt's debug symbols (~1.2 GB compressed, several GB
     # unpacked) and the Qt sources. Nothing in CI reads either; downloading them is
     # what filled the runner disk and wedged the job mid-install.
@@ -55,6 +58,9 @@
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
+    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
+    # replace any copy a previous job left in the shared builds volume.
+    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
     - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
@@ -79,6 +85,9 @@
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
+    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
+    # replace any copy a previous job left in the shared builds volume.
+    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
     - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive

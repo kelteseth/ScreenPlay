@@ -48,8 +48,12 @@ environment itself, builds only what you name, and summarises errors:
 uv run Tools/build.py --preset windows-msvc-release --target ScreenPlayApp --log
 ```
 
-If `ccache` is on `PATH` (`winget install ccache`, `apt install ccache`,
-`brew install ccache`), CMake uses it automatically. Turn it off with
+Install the build tools once before `setup.py`: on **Windows**
+`powershell -ExecutionPolicy Bypass -File Tools\setup_windows.ps1` (winget), on
+**macOS** `Tools/setup_mac.sh` (Homebrew).
+
+If `ccache` is on `PATH` (both setup scripts install it; `apt install ccache` on
+Linux), CMake uses it automatically. Turn it off with
 `-DSCREENPLAY_CCACHE=OFF`.
 
 On **Linux** (Ubuntu, Fedora, Arch or CachyOS), run `Tools/setup_linux.sh --all` once: it

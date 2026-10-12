@@ -6,7 +6,8 @@
 # shell runner on the same host runs `docker build` directly instead. That also
 # leaves the images in the host's docker daemon, so the docker runner there
 # ("if-not-present") never downloads them, while gitlab.com runners pull them
-# from the registry. Unchanged Dockerfiles and setup_linux.sh are a cache hit.
+# from the registry. Unchanged Dockerfiles, setup_linux.sh and the setup.py files
+# bake_toolchain.sh copies are a cache hit.
 #
 # A shell job on that host is root on it, so this only runs on protected refs
 # (master, tags and the protected feature/, fix/, ci/ prefixes), and the shell
