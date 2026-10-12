@@ -47,7 +47,7 @@ fi
 #
 # - Wayland/Vulkan/GL/X11 dev libs: what Qt 6.11 and layer-shell-qt link against.
 #   libwayland >= 1.23 is required for Qt 6.11's QtWaylandClient (wl_fixes);
-#   Ubuntu 26.04 / Fedora 44 both ship a new enough libwayland. libvulkan
+#   Ubuntu 26.04 / Fedora 44 / Arch all ship a new enough libwayland. libvulkan
 #   provides <vulkan/vulkan.h> for Qt's QVulkanInstance / the graphics API probe.
 # - PipeWire dev headers: the loopback capture backend for the audio visualizer
 #   widgets (ScreenPlaySysInfo); without them it builds a silent stub.
@@ -94,8 +94,20 @@ install_system_packages() {
             fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs \
             pipewire-devel
         $SUDO dnf clean all
+    elif command -v pacman &> /dev/null; then
+        echo "Installing system packages via pacman..."
+        $SUDO pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja lld git curl wget zip unzip tar file patchelf \
+            desktop-file-utils pkgconf python python-pip perl \
+            wayland wayland-protocols vulkan-headers vulkan-icd-loader mesa \
+            libxkbcommon libxkbcommon-x11 libxcb xcb-util xcb-util-cursor \
+            xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm \
+            libx11 libxkbfile libxrender libxi libxext libxfixes libxcursor \
+            libxrandr libxcomposite libxtst libxdamage fontconfig freetype2 \
+            nss nspr alsa-lib libpulse pipewire
+        $SUDO pacman -Scc --noconfirm
     else
-        echo "Error: unsupported distro (neither apt-get nor dnf found)."
+        echo "Error: unsupported distro (none of apt-get, dnf or pacman found)."
         echo "Install the equivalent Wayland/Vulkan/GL/X11 dev libraries, plus"
         echo "patchelf/file/desktop-file-utils and nss/nspr/alsa/pulseaudio, manually."
         exit 1

@@ -46,6 +46,11 @@ glab mr list --source-branch "$(git branch --show-current)"
 glab mr view <id>
 ```
 
+If the branch name doesn't start with `feature/`, `fix/` or `ci/` (see
+"Branches" in the root `AGENTS.md`), report it as a finding. The pipeline then
+never rebuilds the Linux CI images, which matters most when the diff touches
+`Tools/docker/` or the package list in `Tools/setup_linux.sh`.
+
 Name any attachment or screenshot you could not open rather than reviewing around
 it silently. If `glab` is missing or there is no MR, continue from the diff alone
 — nothing downstream depends on it.

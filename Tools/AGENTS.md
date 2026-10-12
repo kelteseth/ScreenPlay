@@ -9,7 +9,8 @@ Python tooling for ScreenPlay. Managed with **`uv`** (deps in the root
 | Script | Purpose |
 |---|---|
 | `setup.py` | One-time environment setup: fetch Qt via `aqtinstall`, ffmpeg, vcpkg deps, Godot. `--skip-aqt` skips the Qt step, `--no-debug-symbols` fetches Qt without its debug symbols or sources (what CI uses — saves several GB), `--verify-qt` re-hashes the install. Rich TUI output. Cross-platform. |
-| `setup_linux.sh` | Linux-only prerequisite step: clones and builds third-party dependencies. It does not install system packages — take those from the `apt-get install` line in `.gitlab/docker/linux.Dockerfile`. Run before `setup.py` on Linux. |
+| `setup_linux.sh` | Linux-only prerequisite step (Ubuntu, Fedora, Arch/CachyOS). No flag: clones and builds the third-party dependencies. `--system-deps`: installs the distro packages only (the maintained list; the CI images in `docker/` bake it in). `--all`: both, for a first-time setup. Run before `setup.py` on Linux. |
+| `docker/build_images.sh` | Builds the Linux CI images from `docker/Dockerfile.*`. CI runs it in the `linux_ci_images` job; locally it reproduces the CI build environment. |
 | `build.py --preset <name>` | Deploy presets (`*-deploy-release`, what CI runs): **delete `Build/`**, then configure, build, install and zip; version from the latest git tag. Dev presets: incremental build, configure only if unconfigured, never clean. `--target <t>...` (dev only) builds just those targets; `--log [path]` tees output to `<build dir>/build.log` and prints a parsed summary. Loads the MSVC env and Qt `PATH` itself. |
 | `build_output_parser.py` | Parser behind `build.py --log`: turns a log into deduplicated, errors-first markdown (`build_diagnostics.md`). Standalone: `-f <log> [--all] [--json]`. |
 | `build_godot.py`, `setup_godot.py` | Godot native wrapper build / setup. |

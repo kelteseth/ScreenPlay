@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+#
+# Arch Linux build environment for the CI standalone_arch job. It bakes in the
+# distro packages by running Tools/setup_linux.sh --system-deps, so the package
+# list has a single source of truth shared with bare-metal developers (Arch and
+# CachyOS both take the pacman path). CI builds it on the runner host in the
+# linux_ci_images job (.gitlab/ci/image_jobs.yml). Also handy for reproducing a
+# CI build locally:
+#
+#   ./Tools/docker/build_images.sh arch
+#   docker run --rm -it -v "$PWD":/src -w /src <image> bash
+#
+# Plain archlinux rather than a CachyOS image: CachyOS repos are built for
+# x86-64-v3, so binaries linked against them may not run on older CPUs. Qt
+# comes from aqt (see setup.py) and is not baked in; only system packages live
+# here.
+FROM archlinux:latest
+
+COPY Tools/setup_linux.sh /tmp/setup_linux.sh
+RUN bash /tmp/setup_linux.sh --system-deps && rm -f /tmp/setup_linux.sh

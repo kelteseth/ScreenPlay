@@ -19,12 +19,10 @@
 .base_ubuntu2604_build:
   interruptible: true
   dependencies: []
-  # The system package list lives in setup_linux.sh (--system-deps), which is the
-  # single source of truth shared with bare-metal developers; the plain
-  # setup_linux.sh call afterwards builds the source deps (ECM + layer-shell-qt).
-  # Tools/docker/Dockerfile.ubuntu2604 bakes the same packages for local use.
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.ubuntu2604. The setup_linux.sh call below builds the
+  # source deps (ECM + layer-shell-qt).
   before_script:
-    - bash Tools/setup_linux.sh --system-deps
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - df -h .
@@ -38,7 +36,7 @@
     - git submodule update --init --recursive
     - bash Tools/setup_linux.sh
   image:
-    name: ubuntu:26.04
+    name: $CI_REGISTRY_IMAGE/ci-ubuntu2604:latest
   tags:
     - docker
     - docker_internal_vm
@@ -50,12 +48,10 @@
 .base_fedora44_build:
   interruptible: true
   dependencies: []
-  # The system package list lives in setup_linux.sh (--system-deps), which is the
-  # single source of truth shared with bare-metal developers; the plain
-  # setup_linux.sh call afterwards builds the source deps (ECM + layer-shell-qt).
-  # Tools/docker/Dockerfile.fedora44 bakes the same packages for local use.
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.fedora44. The setup_linux.sh call below builds the
+  # source deps (ECM + layer-shell-qt).
   before_script:
-    - bash Tools/setup_linux.sh --system-deps
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
@@ -64,7 +60,31 @@
     - git submodule update --init --recursive
     - bash Tools/setup_linux.sh
   image:
-    name: fedora:44
+    name: $CI_REGISTRY_IMAGE/ci-fedora44:latest
+  tags:
+    - docker
+    - docker_internal_vm
+  artifacts:
+    expire_in: "4 weeks"
+    paths:
+      - Build/Deploy
+
+.base_arch_build:
+  interruptible: true
+  dependencies: []
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.arch. The setup_linux.sh call below builds the
+  # source deps (ECM + layer-shell-qt).
+  before_script:
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - source $HOME/.local/bin/env
+    - uv sync
+    - uv run python Tools/setup.py --no-debug-symbols
+    - git submodule sync --recursive
+    - git submodule update --init --recursive
+    - bash Tools/setup_linux.sh
+  image:
+    name: $CI_REGISTRY_IMAGE/ci-arch:latest
   tags:
     - docker
     - docker_internal_vm

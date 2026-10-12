@@ -52,11 +52,11 @@ If `ccache` is on `PATH` (`winget install ccache`, `apt install ccache`,
 `brew install ccache`), CMake uses it automatically. Turn it off with
 `-DSCREENPLAY_CCACHE=OFF`.
 
-On **Linux**, first install the system packages yourself — the `apt-get install`
-line in `.gitlab/docker/linux.Dockerfile` is the maintained list (without
-`libpipewire-0.3-dev` the audio visualizer silently builds a stub). Then run
-`Tools/setup_linux.sh`, which clones and builds the third-party dependencies,
-then `uv run Tools/setup.py` for Qt/ffmpeg and the `linux-*` CMake presets.
+On **Linux** (Ubuntu, Fedora, Arch or CachyOS), run `Tools/setup_linux.sh --all` once: it
+installs the distro packages (the maintained list, also baked into the CI
+images) and builds the third-party dependencies. Without `libpipewire-0.3-dev`
+the audio visualizer silently builds a stub. Then run `uv run Tools/setup.py`
+for Qt/ffmpeg and use the `linux-*` CMake presets.
 
 CMake presets live under `CMake/Platform/<OS>/`. Common Windows presets:
 `windows-msvc-debug`, `windows-msvc-relwithdebinfo`, `windows-msvc-release`,
@@ -102,6 +102,24 @@ uv run Tools/build.py --preset windows-deploy-release
   comment.
 - Changelogs follow a strict user-facing / net-effect convention — see
   `Docs/Changelogs/AGENTS.md` and the `changelog` skill.
+
+## Branches
+
+Name every branch `<category>/<short-kebab-name>`, branched off `master`:
+
+| Prefix | For |
+|---|---|
+| `feature/` | New features and larger changes |
+| `fix/` | Bug fixes |
+| `ci/` | CI, build tooling and the Linux CI images |
+
+These prefixes are protected branches on GitLab (push: maintainers only). That
+is what lets their pipelines run `linux_ci_images`, which builds
+`Tools/docker/Dockerfile.*` on the runner host through a shell runner that only
+takes protected refs, and pushes them to the project's container registry. A branch outside these prefixes still builds, but against
+whatever images the last protected pipeline left behind, so a change to the
+Dockerfiles or the `setup_linux.sh` package list is never tested there. Never
+create a branch outside them.
 
 ## Commits
 

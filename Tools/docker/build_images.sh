@@ -4,15 +4,13 @@
 # Build (and optionally push) the ScreenPlay CI base images locally, so you can
 # reproduce the CI environment on your machine and iterate fast:
 #
-#   ./Tools/docker/build_images.sh              # build both images locally
+#   ./Tools/docker/build_images.sh              # build all images locally
 #   ./Tools/docker/build_images.sh fedora44     # build just one
 #   PUSH=1 ./Tools/docker/build_images.sh        # build and push to the registry
 #
-# These images are a local convenience for reproducing/debugging the CI build
-# environment; CI itself installs the same packages in before_script (via
-# setup_linux.sh --system-deps) and does not pull these images. Pushing is
-# optional (e.g. to share an image with a teammate) and needs a
-# `docker/podman login registry.gitlab.com` first.
+# CI runs this in the linux_ci_images job with PUSH=1. Locally it reproduces the
+# CI build environment; there is no need to push, and the "latest" tag in the
+# registry can only be pushed by maintainers.
 #
 # Run the resulting environment locally, e.g. to debug an AppImage/linuxdeploy
 # step, with the repo mounted:
@@ -65,7 +63,7 @@ build_one() {
 
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 ]]; then
-    targets=(fedora44 ubuntu2604)
+    targets=(fedora44 ubuntu2604 arch)
 fi
 
 for t in "${targets[@]}"; do
