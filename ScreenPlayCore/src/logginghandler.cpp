@@ -311,6 +311,10 @@ void LoggingHandler::writeToFile(const QString& line)
     if (logFile().isOpen()) {
         checkLogRotation();
         logFile().write(line.toStdString().c_str());
+        // Wallpaper and widget processes are usually ended without running
+        // destructors, and a crash never runs them; unflushed lines would be
+        // exactly the ones explaining why the process died.
+        logFile().flush();
     }
 }
 

@@ -1,0 +1,16 @@
+{
+    "description": "Used and free space of every drive as color-coded bars",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "disk",
+        "storage",
+        "drive",
+        "monitoring",
+        "stats",
+        "qml"
+    ],
+    "title": "Disk Usage",
+    "type": "qmlWidget"
+}

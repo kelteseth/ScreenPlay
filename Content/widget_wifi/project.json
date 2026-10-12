@@ -1,0 +1,15 @@
+{
+    "description": "Wi-Fi network name and signal strength",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "wifi",
+        "wireless",
+        "network",
+        "signal",
+        "qml"
+    ],
+    "title": "Wi-Fi",
+    "type": "qmlWidget"
+}

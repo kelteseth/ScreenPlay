@@ -56,6 +56,11 @@ int main(int argc, char* argv[])
             { "/widget_cpu_cores", ContentTypes::InstalledType::QMLWidget }, // 11 (Note: per-core Windows only)
             { "/widget_network_speed", ContentTypes::InstalledType::QMLWidget }, // 12
             { "/widget_battery", ContentTypes::InstalledType::QMLWidget }, // 13
+            { "/widget_disk_usage", ContentTypes::InstalledType::QMLWidget }, // 14
+            { "/widget_calendar", ContentTypes::InstalledType::QMLWidget }, // 15
+            { "/widget_sun_moon", ContentTypes::InstalledType::QMLWidget }, // 16
+            { "/widget_now_playing", ContentTypes::InstalledType::QMLWidget }, // 17
+            { "/widget_wifi", ContentTypes::InstalledType::QMLWidget }, // 18
         };
         const int index = 9;
         QString projectPath = exampleContentPath + contentFolder.at(index).first;

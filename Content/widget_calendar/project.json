@@ -1,0 +1,14 @@
+{
+    "description": "Month calendar with week numbers that highlights today",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "calendar",
+        "date",
+        "month",
+        "time",
+        "qml"
+    ],
+    "title": "Calendar",
+    "type": "qmlWidget"
+}

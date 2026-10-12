@@ -77,6 +77,16 @@ public:
         WidgetWeather,
         WidgetXkcd,
         WidgetYearCountdown,
+        WidgetAudioBars,
+        WidgetAudioShader,
+        WidgetCpuCores,
+        WidgetNetworkSpeed,
+        WidgetBattery,
+        WidgetDiskUsage,
+        WidgetCalendar,
+        WidgetSunMoon,
+        WidgetNowPlaying,
+        WidgetWifi,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

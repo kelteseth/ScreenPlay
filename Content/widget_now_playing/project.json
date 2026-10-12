@@ -1,0 +1,15 @@
+{
+    "description": "The track that is playing right now, with cover art, progress and playback controls",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "music",
+        "media",
+        "now playing",
+        "spotify",
+        "player",
+        "qml"
+    ],
+    "title": "Now Playing",
+    "type": "qmlWidget"
+}

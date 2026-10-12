@@ -53,6 +53,16 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "widget_weather", ExampleContent::WidgetWeather },
         { "widget_xkcd", ExampleContent::WidgetXkcd },
         { "widget_year_countdown", ExampleContent::WidgetYearCountdown },
+        { "widget_audio_bars", ExampleContent::WidgetAudioBars },
+        { "widget_audio_shader", ExampleContent::WidgetAudioShader },
+        { "widget_cpu_cores", ExampleContent::WidgetCpuCores },
+        { "widget_network_speed", ExampleContent::WidgetNetworkSpeed },
+        { "widget_battery", ExampleContent::WidgetBattery },
+        { "widget_disk_usage", ExampleContent::WidgetDiskUsage },
+        { "widget_calendar", ExampleContent::WidgetCalendar },
+        { "widget_sun_moon", ExampleContent::WidgetSunMoon },
+        { "widget_now_playing", ExampleContent::WidgetNowPlaying },
+        { "widget_wifi", ExampleContent::WidgetWifi },
     };
     return map.value(folderName, ExampleContent::ExampleOther);
 }

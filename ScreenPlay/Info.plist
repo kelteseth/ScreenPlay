@@ -29,5 +29,10 @@
         <string>ScreenPlay needs to listen to the audio your Mac plays so audio visualizer wallpapers and widgets can react to your music.</string>
         <key>NSMicrophoneUsageDescription</key>
         <string>ScreenPlay needs audio recording access so audio visualizer wallpapers and widgets can react to the sound your Mac plays. No microphone input is recorded or stored.</string>
+        <!-- Needed by the now playing widget, which asks Music and Spotify for the
+             current track over Apple Events: the system-wide MediaRemote API only
+             answers apps signed by Apple since macOS 15.4. -->
+        <key>NSAppleEventsUsageDescription</key>
+        <string>ScreenPlay asks Music and Spotify which track is playing so the now playing widget can show it and control playback.</string>
 </dict>
 </plist>

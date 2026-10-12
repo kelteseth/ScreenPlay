@@ -11,8 +11,17 @@ set(CMAKE_AUTOMOC ON)
 find_package(infoware CONFIG REQUIRED)
 find_package(
     Qt6
-    COMPONENTS Quick Core NetworkPrivate
+    COMPONENTS Quick
+               Core
+               Concurrent
+               NetworkPrivate
     REQUIRED)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(
+        Qt6
+        COMPONENTS DBus
+        REQUIRED)
+endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -27,10 +36,35 @@ set(QML_PLUGIN_SOURCES
     src/gpu.cpp
     src/ipaddress.cpp
     src/networkinterface.cpp
+    src/nowplaying.cpp
     src/ram.cpp
     src/storage.cpp
     src/sysinfo.cpp
-    src/uptime.cpp)
+    src/uptime.cpp
+    src/wifi.cpp)
+
+# Media session and Wi-Fi readers, one file per OS. These live in the Qt module rather than ScreenPlaySysInfoNativeLib: the Godot wallpaper
+# has no use for them and the Linux side talks D-Bus through QtDBus.
+if(WIN32)
+    list(
+        APPEND
+        QML_PLUGIN_SOURCES
+        src/nowplaying_win.cpp
+        src/wifi_win.cpp)
+elseif(APPLE)
+    list(
+        APPEND
+        QML_PLUGIN_SOURCES
+        src/nowplaying_mac.mm
+        src/wifi_mac.mm)
+    set_source_files_properties(src/nowplaying_mac.mm src/wifi_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+else()
+    list(
+        APPEND
+        QML_PLUGIN_SOURCES
+        src/nowplaying_linux.cpp
+        src/wifi_linux.cpp)
+endif()
 
 # Qt-free native layer: the system counters behind RAM/Battery/Uptime/CPU/NetworkInterface plus the audio loopback capture and spectrum
 # analysis behind AudioVisualizer, with one backend file per OS. Kept as a separate target on purpose: the Godot GDExtension
@@ -119,10 +153,14 @@ set(QML_PLUGIN_HEADER
     inc/public/ScreenPlaySysInfo/gpu.h
     inc/public/ScreenPlaySysInfo/ipaddress.h
     inc/public/ScreenPlaySysInfo/networkinterface.h
+    inc/public/ScreenPlaySysInfo/nowplaying.h
+    inc/public/ScreenPlaySysInfo/nowplayingbackend.h
     inc/public/ScreenPlaySysInfo/ram.h
     inc/public/ScreenPlaySysInfo/storage.h
     inc/public/ScreenPlaySysInfo/sysinfo.h
-    inc/public/ScreenPlaySysInfo/uptime.h)
+    inc/public/ScreenPlaySysInfo/uptime.h
+    inc/public/ScreenPlaySysInfo/wifi.h
+    inc/public/ScreenPlaySysInfo/wifibackend.h)
 
 qt_add_library(ScreenPlaySysInfoLib STATIC)
 target_compile_features(ScreenPlaySysInfoLib PRIVATE cxx_std_23)
@@ -130,6 +168,7 @@ target_compile_features(ScreenPlaySysInfoLib PRIVATE cxx_std_23)
 target_link_libraries(
     ScreenPlaySysInfoLib
     PRIVATE Qt::NetworkPrivate
+            Qt6::Concurrent
             Qt6::Core
             Qt6::Quick
             infoware
@@ -142,9 +181,22 @@ target_include_directories(ScreenPlaySysInfoLib PRIVATE inc/public/ScreenPlaySys
 
 if(WIN32)
     # Qt6::AxContainer is gone: the CPU name/clock now come from the registry. The native counters and the WASAPI capture live in
-    # ScreenPlaySysInfoNativeLib, which carries pdh/iphlpapi/ole32.
-    target_link_libraries(ScreenPlaySysInfoLib PUBLIC winmm.lib)
+    # ScreenPlaySysInfoNativeLib, which carries pdh/iphlpapi/ole32. windowsapp: C++/WinRT for the media session (Windows.Media.Control).
+    # shell32: the player display name. wlanapi: the Wi-Fi connection state.
+    target_link_libraries(
+        ScreenPlaySysInfoLib
+        PUBLIC winmm.lib
+               shell32.lib
+               windowsapp.lib
+               wlanapi.lib)
     target_compile_definitions(ScreenPlaySysInfoLib PUBLIC WIN32_LEAN_AND_MEAN _WINSOCKAPI_ NOMINMAX)
+endif()
+
+if(APPLE)
+    # AppKit: NSRunningApplication, so now playing never launches a player. CoreWLAN: the Wi-Fi connection state.
+    target_link_libraries(ScreenPlaySysInfoLib PRIVATE "-framework AppKit" "-framework CoreWLAN")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(ScreenPlaySysInfoLib PRIVATE Qt6::DBus)
 endif()
 
 qt_add_qml_module(
