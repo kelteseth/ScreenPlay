@@ -129,6 +129,7 @@ void setBackdropEnabledImpl(void* cocoaWindowOrView, const bool enabled, const d
     }
 
     if (gBackdropWindow) {
+        [[[gBackdropWindow contentView] layer] setCornerRadius:cornerRadius];
         syncBackdropFrame();
         return;
     }

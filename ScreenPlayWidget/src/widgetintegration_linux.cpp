@@ -13,12 +13,6 @@ Qt::WindowFlags windowFlags()
     return Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::Tool;
 }
 
-qreal cornerRadius()
-{
-    // Nothing is drawn behind the window, so the chrome is free to round.
-    return 8.0;
-}
-
 void applyNativeSetup(QWindow* window)
 {
     Q_UNUSED(window)
@@ -26,10 +20,11 @@ void applyNativeSetup(QWindow* window)
     // no portable way to ask for it, so the Qt flags above are all we set.
 }
 
-void setBackdropEnabled(QWindow* window, const bool enabled)
+void setBackdropEnabled(QWindow* window, const bool enabled, const qreal cornerRadius)
 {
     Q_UNUSED(window)
     Q_UNUSED(enabled)
+    Q_UNUSED(cornerRadius)
     // No portable blur-behind. KWin exposes _KDE_NET_WM_BLUR_BEHIND_REGION on
     // X11 only, which is not worth a per-desktop code path here.
 }

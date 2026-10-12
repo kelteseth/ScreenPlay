@@ -64,6 +64,11 @@ public slots:
     void setGodotWallpaperExecutablePath(QUrl godotWallpaperExecutablePath);
     void setGodotEditorExecutablePath(QUrl godotEditorExecutablePath);
 
+    // Set when the manager itself runs under chuck (--tester-port), so the
+    // widget and wallpaper processes it starts get a tester server too.
+    bool childTesterEnabled() const { return m_childTesterEnabled; }
+    void setChildTesterEnabled(bool enabled) { m_childTesterEnabled = enabled; }
+
 public:
     /*!
       \brief We need to check if there was an error in the Wallpaper/Widgets.
@@ -80,5 +85,6 @@ private:
     QUrl m_godotEditorExecutablePath;
     ScreenPlayEnums::Version m_version = ScreenPlayEnums::Version::OpenSourceStandalone;
     LicenseManager m_licenseManager;
+    bool m_childTesterEnabled = false;
 };
 }

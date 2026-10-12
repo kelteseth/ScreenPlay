@@ -13,6 +13,7 @@
 #include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
 #include "src/widgetwindow.h"
+#include <tester/TesterServer.h>
 
 #if defined(Q_OS_WIN)
 #include <sentry.h>
@@ -61,6 +62,7 @@ int main(int argc, char* argv[])
             { "/widget_sun_moon", ContentTypes::InstalledType::QMLWidget }, // 16
             { "/widget_now_playing", ContentTypes::InstalledType::QMLWidget }, // 17
             { "/widget_wifi", ContentTypes::InstalledType::QMLWidget }, // 18
+            { "/widget_twitch_live", ContentTypes::InstalledType::QMLWidget }, // 19
         };
         const int index = 9;
         QString projectPath = exampleContentPath + contentFolder.at(index).first;
@@ -96,6 +98,9 @@ int main(int argc, char* argv[])
     QCommandLineOption posYOption("posY", "Y position", "positionY");
     QCommandLineOption mainAppPidOption("mainapppid", "pid of the main ScreenPlay app. User to check if we are still alive.", "mainapppid");
     QCommandLineOption anonymousTelemetryOption("anonymoustelemetry", "Enable anonymous telemetry.", "anonymoustelemetry");
+    QCommandLineOption themeOption("theme", "Widget theme: Dark, Light or System.", "theme");
+    QCommandLineOption testerPortOption("tester-port", "Enable the chuck_tester automation server on the given TCP port.", "port");
+    QCommandLineOption cornerRadiusOption("cornerradius", "Corner radius in logical pixels.", "cornerradius");
 
     // Add the options to the parser
     parser.addOption(pathOption);
@@ -105,6 +110,9 @@ int main(int argc, char* argv[])
     parser.addOption(posYOption);
     parser.addOption(mainAppPidOption);
     parser.addOption(anonymousTelemetryOption);
+    parser.addOption(cornerRadiusOption);
+    parser.addOption(testerPortOption);
+    parser.addOption(themeOption);
 
     // Process the actual command line arguments given by the user
     parser.process(argumentList);
@@ -185,8 +193,29 @@ int main(int argc, char* argv[])
         mainAppPidInt,
         quickView,
         false);
+    if (parser.isSet(cornerRadiusOption))
+        spwmw.setCornerRadius(parser.value(cornerRadiusOption).toDouble());
+    if (parser.isSet(themeOption))
+        spwmw.setTheme(parser.value(themeOption));
     qmlRegisterSingletonInstance<WidgetWindow>("ScreenPlayWidget", 1, 0, "Widget", &spwmw);
     spwmw.start();
+
+    // The manager only passes --tester-port while it runs under chuck itself,
+    // so UI tests can drive the widget's own window (edit chrome, content).
+    std::unique_ptr<tester::TesterServer> testerServer;
+    if (parser.isSet(testerPortOption)) {
+        const int port = parser.value(testerPortOption).toInt();
+        if (port > 0 && port < 65536) {
+            testerServer = std::make_unique<tester::TesterServer>(
+                *quickView, tester::TesterServer::Config { .port = static_cast<quint16>(port), .engine = quickView->engine() });
+            if (!testerServer->start()) {
+                qWarning() << "tester: failed to start on port" << port;
+                testerServer.reset();
+            }
+        } else {
+            qWarning() << "Ignoring invalid --tester-port value:" << parser.value(testerPortOption);
+        }
+    }
 
 #if defined(Q_OS_MACOS)
     MacUtils::showDockIcon(false);

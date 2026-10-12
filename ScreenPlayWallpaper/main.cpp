@@ -14,6 +14,7 @@
 #include "ScreenPlayCore/graphicsapi.h"
 #include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
+#include <tester/TesterServer.h>
 
 #include <QQmlEngine>
 
@@ -94,6 +95,7 @@ int main(int argc, char* argv[])
     QCommandLineOption graphicsApiOption("graphicsapi", "Set the graphics API.", "graphicsapi");
     QCommandLineOption fpsLimitOption("fpslimit", "Limit rendering to the given frames per second. 0 disables the limit.", "fpslimit");
     QCommandLineOption anonymousTelemetryOption("anonymoustelemetry", "Enable anonymous telemetry.", "anonymoustelemetry");
+    QCommandLineOption testerPortOption("tester-port", "Enable the chuck_tester automation server on the given TCP port.", "port");
     QCommandLineOption reapplySpacesOption("reapplyspaces", "Reapply wallpaper window after Mission Control space changes (macOS only).", "reapplyspaces");
 
     // Add the options to the parser
@@ -109,6 +111,7 @@ int main(int argc, char* argv[])
     parser.addOption(fpsLimitOption);
     parser.addOption(anonymousTelemetryOption);
     parser.addOption(reapplySpacesOption);
+    parser.addOption(testerPortOption);
 
     // Process the actual command line arguments given by the user
     parser.process(argumentList);
@@ -326,6 +329,23 @@ int main(int argc, char* argv[])
     // on successful connection. At this time, the qml engine
     // must be ready to receive them in onQmlSceneValueReceived(key, value)
     window->connectToMainApp();
+
+    // The manager only passes --tester-port while it runs under chuck itself,
+    // so UI tests can drive the wallpaper's own window.
+    std::unique_ptr<tester::TesterServer> testerServer;
+    if (parser.isSet(testerPortOption)) {
+        const int port = parser.value(testerPortOption).toInt();
+        if (port > 0 && port < 65536) {
+            testerServer = std::make_unique<tester::TesterServer>(
+                *quickView, tester::TesterServer::Config { .port = static_cast<quint16>(port), .engine = quickView->engine() });
+            if (!testerServer->start()) {
+                qWarning() << "tester: failed to start on port" << port;
+                testerServer.reset();
+            }
+        } else {
+            qWarning() << "Ignoring invalid --tester-port value:" << parser.value(testerPortOption);
+        }
+    }
 
     const int status = app.exec();
 #if defined(Q_OS_WIN)

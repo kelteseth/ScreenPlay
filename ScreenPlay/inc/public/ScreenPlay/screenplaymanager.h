@@ -48,6 +48,8 @@ public:
 
     Q_INVOKABLE QCoro::QmlTask removeAllRunningWallpapers(bool saveToProfile = false);
     Q_INVOKABLE bool removeAllRunningWidgets(bool saveToProfile = false);
+    Q_INVOKABLE int widgetTesterPort(const QString& folderName) const;
+    Q_INVOKABLE int wallpaperTesterPort(const int monitorIndex);
     Q_INVOKABLE WallpaperData getWallpaperData(const int monitorIndex,
         const int timelineIndex,
         const QString sectionIdentifier);

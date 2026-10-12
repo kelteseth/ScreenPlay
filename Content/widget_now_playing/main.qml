@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Shapes
 import ScreenPlaySysInfo
@@ -41,12 +42,6 @@ Item {
         onTriggered: root.displayedPosition = Math.min(media.duration, root.displayedPosition + frameTime * 1000)
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     RowLayout {
         anchors.fill: parent
         anchors.margins: Math.round(18 * root.scaleFactor)
@@ -57,7 +52,7 @@ Item {
             Layout.preferredWidth: Math.round(144 * root.scaleFactor)
             Layout.preferredHeight: Layout.preferredWidth
             radius: Math.round(8 * root.scaleFactor)
-            color: "#1c2230"
+            color: Material.dividerColor
             clip: true
 
             Image {
@@ -72,7 +67,7 @@ Item {
                 anchors.centerIn: parent
                 visible: cover.status !== Image.Ready
                 text: "♪"
-                color: "#55ffffff"
+                color: Material.hintTextColor
                 font.pixelSize: Math.max(1, Math.round(56 * root.scaleFactor))
             }
         }
@@ -95,7 +90,7 @@ Item {
                 objectName: "nowPlayingTitle"
                 Layout.fillWidth: true
                 text: media.title !== "" ? media.title : "Unknown title"
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -103,7 +98,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: [media.artist, media.album].filter(s => s !== "").join(" — ")
-                color: "#99ffffff"
+                color: Material.secondaryTextColor
                 font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
                 elide: Text.ElideRight
             }
@@ -116,13 +111,13 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(2, Math.round(4 * root.scaleFactor))
                 radius: height / 2
-                color: "#2a303c"
+                color: Material.dividerColor
                 visible: media.duration > 0
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, root.displayedPosition / media.duration))
                     height: parent.height
                     radius: height / 2
-                    color: "white"
+                    color: Material.foreground
                 }
             }
 
@@ -132,7 +127,7 @@ Item {
 
                 Text {
                     text: root.timeText(media.duration > 0 ? root.displayedPosition : -1)
-                    color: "#88ffffff"
+                    color: Material.secondaryTextColor
                     font.pixelSize: Math.max(1, Math.round(11 * root.scaleFactor))
                     Layout.preferredWidth: Math.round(40 * root.scaleFactor)
                 }
@@ -156,7 +151,7 @@ Item {
                 }
                 Text {
                     text: root.timeText(media.duration)
-                    color: "#88ffffff"
+                    color: Material.secondaryTextColor
                     font.pixelSize: Math.max(1, Math.round(11 * root.scaleFactor))
                     horizontalAlignment: Text.AlignRight
                     Layout.preferredWidth: Math.round(40 * root.scaleFactor)
@@ -172,7 +167,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: Qt.platform.os === "osx" ? "Nothing playing in Music or Spotify" : "Nothing playing"
-        color: "#88ffffff"
+        color: Material.secondaryTextColor
         font.pixelSize: Math.max(1, Math.round(15 * root.scaleFactor))
     }
 
@@ -184,6 +179,8 @@ Item {
         signal clicked
 
         readonly property real s: Math.round(22 * root.scaleFactor)
+        // Read here: the ShapePath below is not an Item, so the theme does not reach it.
+        readonly property color glyphColor: Material.foreground
         Layout.preferredWidth: s
         Layout.preferredHeight: s
         enabled: media.canControl
@@ -195,7 +192,7 @@ Item {
 
             // Triangle: play points right, previous/next flank a bar.
             ShapePath {
-                fillColor: button.kind === "pause" ? "transparent" : "white"
+                fillColor: button.kind === "pause" ? "transparent" : button.glyphColor
                 strokeColor: "transparent"
                 PathPolyline {
                     path: {
@@ -220,7 +217,7 @@ Item {
             y: button.s * 0.1
             width: button.s * (button.kind === "pause" ? 0.25 : 0.18)
             height: button.s * 0.8
-            color: "white"
+            color: Material.foreground
         }
         Rectangle {
             visible: button.kind === "pause"
@@ -228,7 +225,7 @@ Item {
             y: button.s * 0.1
             width: button.s * 0.25
             height: button.s * 0.8
-            color: "white"
+            color: Material.foreground
         }
 
         MouseArea {

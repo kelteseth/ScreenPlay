@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
+import QtQuick.Controls.Material
 
 Item {
     id: clock
@@ -117,7 +118,7 @@ Item {
             id: cityLabel
             y: 210
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "white"
+            color: Material.foreground
             font.family: "Helvetica"
             font.bold: true
             font.pixelSize: 16

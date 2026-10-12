@@ -29,7 +29,6 @@ Item {
                 Layout.preferredHeight: Math.round(50 * root.scaleFactor)
                 valueRole: "rssurl"
                 textRole: "text"
-                Material.foreground: "white"
                 model: ListModel {
                     ListElement {
                         text: "Best"
@@ -54,7 +53,6 @@ Item {
             }
             ToolButton {
                 text: "Reload"
-                Material.foreground: "white"
                 onPressed: rssModel.load()
             }
         }

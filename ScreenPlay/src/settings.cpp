@@ -17,6 +17,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QOperatingSystemVersion>
 #include <QPair>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -29,6 +30,8 @@
 #include <QVector>
 #include <QtConcurrent/QtConcurrent>
 #include <QtGlobal>
+
+#include <algorithm>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -162,6 +165,13 @@ Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
     }
 
     setWallpaperFpsLimit(m_qSettings.value("WallpaperFpsLimit", 0).toInt());
+    // Windows 10 cannot round the blurred widget backdrop, so square corners
+    // keep its blur by default. Elsewhere 8 is the radius the native backdrop
+    // draws on every platform.
+    const bool legacyWindows = QOperatingSystemVersion::current().type() == QOperatingSystemVersion::Windows
+        && QOperatingSystemVersion::current() < QOperatingSystemVersion(QOperatingSystemVersion::Windows, 10, 0, 22621);
+    setWidgetCornerRadius(m_qSettings.value("WidgetCornerRadius", legacyWindows ? 0 : 8).toInt());
+    setWidgetTheme(QStringToEnum<Theme>(m_qSettings.value("WidgetTheme", "Dark").toString(), Theme::Dark));
 
     setAnonymousTelemetry(m_qSettings.value("AnonymousTelemetry", true).toBool());
     setAlwaysMinimize(m_qSettings.value("alwaysMinimize", false).toBool());
@@ -858,6 +868,37 @@ void Settings::setWallpaperFpsLimit(int wallpaperFpsLimit)
 
     m_wallpaperFpsLimit = wallpaperFpsLimit;
     emit wallpaperFpsLimitChanged(m_wallpaperFpsLimit);
+}
+
+/*!
+    \brief Corner radius of every widget window in logical pixels, 0 to 32.
+           Running widgets follow it live.
+*/
+void Settings::setWidgetCornerRadius(int widgetCornerRadius)
+{
+    widgetCornerRadius = std::clamp(widgetCornerRadius, 0, 32);
+    if (m_widgetCornerRadius == widgetCornerRadius)
+        return;
+
+    setqSetting("WidgetCornerRadius", widgetCornerRadius);
+
+    m_widgetCornerRadius = widgetCornerRadius;
+    emit widgetCornerRadiusChanged(m_widgetCornerRadius);
+}
+
+/*!
+    \brief Dark or light look of every widget, or System to follow the
+           operating system's colour scheme live. Separate from the app theme.
+*/
+void Settings::setWidgetTheme(ScreenPlay::Settings::Theme widgetTheme)
+{
+    if (m_widgetTheme == widgetTheme)
+        return;
+
+    setqSetting("WidgetTheme", QVariant::fromValue(widgetTheme).toString());
+
+    m_widgetTheme = widgetTheme;
+    emit widgetThemeChanged(m_widgetTheme);
 }
 }
 

@@ -58,7 +58,7 @@ Item {
             id: txtClock
             Layout.alignment: Qt.AlignHCenter
             font.pointSize: Math.max(1, Math.round(40 * root.scaleFactor))
-            color: "white"
+            color: Material.foreground
             font.weight: Font.Light
             font.family: "monospace"
             horizontalAlignment: Text.AlignHCenter

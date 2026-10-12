@@ -9,6 +9,8 @@ import ScreenPlayCore
 Rectangle {
     id: root
 
+    objectName: "wallpaperRoot"
+
     // Black, not the Rectangle default white: the white otherwise shows as a 1px
     // edge where the content does not perfectly cover the screen, and bleeds
     // through the crossfade cover before the wallpaper content is fully opaque -
@@ -209,6 +211,8 @@ Rectangle {
     }
     Loader {
         id: loader
+
+        objectName: "wallpaperLoader"
         anchors.fill: parent
         // QML Engine deadlocks in 5.15.2 when a loader cannot load
         // an item. QGuiApplication::quit(); waits for the destruction forever.

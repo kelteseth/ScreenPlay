@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Shapes
 import ScreenPlaySysInfo
@@ -31,12 +32,6 @@ Item {
         id: wifi
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(20 * root.scaleFactor)
@@ -59,9 +54,11 @@ Item {
                     // index 0 is the dot at the bottom, 3 the widest arc.
                     readonly property real r: fan.radius * (index + 1) / 4
                     readonly property bool lit: index < root.bars
+                    // Read on the Shape: ShapePath is not an Item, so the theme does not reach it.
+                    readonly property color trackColor: Material.dividerColor
 
                     ShapePath {
-                        strokeColor: arc.lit ? root.signalColor() : "#2a303c"
+                        strokeColor: arc.lit ? root.signalColor() : arc.trackColor
                         strokeWidth: arc.index === 0 ? 0 : Math.max(2, fan.radius * 0.11)
                         fillColor: arc.index === 0 ? strokeColor : "transparent"
                         capStyle: ShapePath.RoundCap
@@ -97,7 +94,7 @@ Item {
                     return wifi.ssid
                 return "Connected"
             }
-            color: "white"
+            color: Material.foreground
             font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
             font.weight: Font.DemiBold
         }
@@ -119,7 +116,7 @@ Item {
                     parts.push("allow location access to show the network name")
                 return parts.join(" · ")
             }
-            color: "#88ffffff"
+            color: Material.secondaryTextColor
             font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
         }
     }

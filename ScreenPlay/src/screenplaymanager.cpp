@@ -9,6 +9,7 @@
 #include "core/qcorothread.h"
 #include "qcorotask.h"
 
+#include <QDir>
 #include <QLoggingCategory>
 #include <QScopeGuard>
 
@@ -978,6 +979,35 @@ void ScreenPlayManager::setIsMuted(bool isMuted)
            which a widget shows its drag bar. Widgets started later pick the
            mode up when they connect.
 */
+/*!
+    \brief Port of the chuck server inside the running widget whose content
+           folder is \a folderName, so a UI test can connect to the widget's
+           own window. 0 when no such widget runs or the manager is not under
+           chuck.
+*/
+int ScreenPlayManager::widgetTesterPort(const QString& folderName) const
+{
+    for (const auto& widget : m_screenPlayWidgets) {
+        if (QDir(widget->absolutePath()).dirName() == folderName)
+            return widget->testerPort();
+    }
+    return 0;
+}
+
+/*!
+    \brief Port of the chuck server inside the wallpaper currently shown on
+           monitor \a monitorIndex. 0 when none runs there, it is a Godot
+           wallpaper, or the manager is not under chuck.
+*/
+int ScreenPlayManager::wallpaperTesterPort(const int monitorIndex)
+{
+    const auto section = m_screenPlayTimelineManager.findActiveWallpaperTimelineSection();
+    if (!section)
+        return 0;
+    const auto wallpaper = section->screenPlayWallpaperByMonitorIndex(monitorIndex);
+    return wallpaper ? (*wallpaper)->testerPort() : 0;
+}
+
 void ScreenPlayManager::setWidgetsEditMode(bool widgetsEditMode)
 {
     if (m_widgetsEditMode == widgetsEditMode)

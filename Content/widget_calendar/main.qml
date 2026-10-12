@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // Month calendar with ISO week numbers. Click the arrows to page through
@@ -68,12 +69,6 @@ Item {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(18 * root.scaleFactor)
@@ -91,7 +86,7 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: new Date(root.shownYear, root.shownMonth, 1).toLocaleDateString(Qt.locale(), "MMMM yyyy")
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
                 font.weight: Font.DemiBold
                 MouseArea {
@@ -130,7 +125,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: Qt.locale().dayName((root.firstWeekday + index) % 7, Locale.ShortFormat)
-                    color: "#88ffffff"
+                    color: Material.secondaryTextColor
                     font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
                 }
             }
@@ -145,7 +140,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: root.isoWeek(root.cellDate(index * 7))
-                    color: "#55ffffff"
+                    color: Material.hintTextColor
                     font.pixelSize: Math.max(1, Math.round(11 * root.scaleFactor))
                 }
             }
@@ -174,7 +169,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: cell.date.getDate()
-                        color: cell.isToday ? "#12151c" : (cell.date.getMonth() === root.shownMonth ? "white" : "#44ffffff")
+                        color: cell.isToday ? "#12151c" : (cell.date.getMonth() === root.shownMonth ? Material.foreground : Material.hintTextColor)
                         font.pixelSize: Math.max(1, Math.round(14 * root.scaleFactor))
                         font.weight: cell.isToday ? Font.Bold : Font.Normal
                     }
@@ -186,7 +181,7 @@ Item {
     component NavArrow: Text {
         signal clicked
 
-        color: "#cfd8e3"
+        color: Material.foreground
         font.pixelSize: Math.max(1, Math.round(26 * root.scaleFactor))
         Layout.preferredWidth: Math.round(28 * root.scaleFactor)
         horizontalAlignment: Text.AlignHCenter

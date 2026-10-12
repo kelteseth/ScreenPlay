@@ -1,0 +1,12 @@
+{
+    "description": "Which Twitch channels are live right now, with game, title and viewer count",
+    "file": "main.qml",
+    "tags": [
+        "twitch",
+        "stream",
+        "live",
+        "qml"
+    ],
+    "title": "Twitch Live",
+    "type": "qmlWidget"
+}

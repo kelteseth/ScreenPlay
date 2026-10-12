@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtCore
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Controls
 import ScreenPlayWeather
@@ -21,6 +22,8 @@ Item {
     readonly property bool located: geo.latitude !== 0 || geo.longtitude !== 0
     readonly property var sun: located ? sunTimes(now, geo.latitude, geo.longtitude) : null
     readonly property var moon: moonPhase(now)
+
+    readonly property bool dark: Material.theme === Material.Dark
 
     implicitWidth: designWidth
     implicitHeight: designHeight
@@ -116,12 +119,6 @@ Item {
         onTriggered: root.now = new Date()
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(20 * root.scaleFactor)
@@ -153,6 +150,8 @@ Item {
                 return (root.now - root.sun.sunrise) / (root.sun.sunset - root.sun.sunrise)
             }
             onProgressChanged: requestPaint()
+            readonly property bool dark: root.dark
+            onDarkChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
 
@@ -163,7 +162,7 @@ Item {
                 const cx = width / 2
                 const cy = height - 2
                 ctx.lineWidth = Math.max(1, 2 * root.scaleFactor)
-                ctx.strokeStyle = "#33ffffff"
+                ctx.strokeStyle = root.dark ? "#33ffffff" : "#33000000"
                 ctx.beginPath()
                 ctx.arc(cx, cy, radius, Math.PI, 2 * Math.PI)
                 ctx.stroke()
@@ -216,13 +215,15 @@ Item {
                 Layout.preferredHeight: Layout.preferredWidth
                 readonly property real phase: root.moon.phase
                 onPhaseChanged: requestPaint()
+                readonly property bool dark: root.dark
+                onDarkChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.reset()
                     const r = width / 2
                     ctx.translate(r, r)
-                    ctx.fillStyle = "#2a303c"
+                    ctx.fillStyle = root.dark ? "#2a303c" : "#d5d9e0"
                     ctx.beginPath()
                     ctx.arc(0, 0, r, 0, 2 * Math.PI)
                     ctx.fill()
@@ -230,7 +231,7 @@ Item {
                     if (phase >= 0.5)
                         ctx.scale(-1, 1)
                     const k = r * Math.cos(2 * Math.PI * phase)
-                    ctx.fillStyle = "#e8e4d8"
+                    ctx.fillStyle = root.dark ? "#e8e4d8" : "#f2c94c"
                     ctx.beginPath()
                     ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false)
                     const steps = 32
@@ -248,12 +249,12 @@ Item {
                 spacing: 0
                 Text {
                     text: root.moon.name
-                    color: "white"
+                    color: Material.foreground
                     font.pixelSize: Math.max(1, Math.round(15 * root.scaleFactor))
                 }
                 Text {
                     text: Math.round(root.moon.illumination * 100) + "% illuminated"
-                    color: "#88ffffff"
+                    color: Material.secondaryTextColor
                     font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
                 }
             }
@@ -261,7 +262,7 @@ Item {
             Text {
                 visible: root.located
                 text: root.dayLengthText()
-                color: "#88ffffff"
+                color: Material.secondaryTextColor
                 font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
             }
         }
@@ -273,13 +274,13 @@ Item {
         Text {
             id: valueText
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "white"
+            color: Material.foreground
             font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
         }
         Text {
             id: labelText
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "#88ffffff"
+            color: Material.secondaryTextColor
             font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
         }
     }

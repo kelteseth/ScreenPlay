@@ -44,6 +44,8 @@ class Settings : public QObject {
     Q_PROPERTY(ScreenPlay::Godot::RenderingDriver godotRenderingDriver READ godotRenderingDriver WRITE setGodotRenderingDriver NOTIFY godotRenderingDriverChanged FINAL)
     Q_PROPERTY(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi READ graphicsApi WRITE setGraphicsApi NOTIFY graphicsApiChanged FINAL)
     Q_PROPERTY(int wallpaperFpsLimit READ wallpaperFpsLimit WRITE setWallpaperFpsLimit NOTIFY wallpaperFpsLimitChanged FINAL)
+    Q_PROPERTY(int widgetCornerRadius READ widgetCornerRadius WRITE setWidgetCornerRadius NOTIFY widgetCornerRadiusChanged FINAL)
+    Q_PROPERTY(ScreenPlay::Settings::Theme widgetTheme READ widgetTheme WRITE setWidgetTheme NOTIFY widgetThemeChanged FINAL)
 
     Q_PROPERTY(QString buildInfos READ buildInfos WRITE setBuildInfos NOTIFY buildInfosChanged FINAL)
     Q_PROPERTY(QString font READ font WRITE setFont NOTIFY fontChanged FINAL)
@@ -110,6 +112,8 @@ public:
     ScreenPlay::Godot::RenderingDriver godotRenderingDriver() const { return m_godotRenderingDriver; }
     ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi() const { return m_graphicsApi; }
     int wallpaperFpsLimit() const { return m_wallpaperFpsLimit; }
+    int widgetCornerRadius() const { return m_widgetCornerRadius; }
+    ScreenPlay::Settings::Theme widgetTheme() const { return m_widgetTheme; }
     ScreenPlay::Settings::DesktopEnvironment desktopEnvironment() const { return m_desktopEnvironment; }
     const QString& buildInfos() const { return m_buildInfos; }
     bool startWallpaperMuted() const { return m_startWallpaperMuted; }
@@ -146,6 +150,8 @@ signals:
     void godotRenderingDriverChanged(ScreenPlay::Godot::RenderingDriver godotRenderingDriver);
     void graphicsApiChanged(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi);
     void wallpaperFpsLimitChanged(int wallpaperFpsLimit);
+    void widgetCornerRadiusChanged(int widgetCornerRadius);
+    void widgetThemeChanged(ScreenPlay::Settings::Theme widgetTheme);
     void alwaysMinimizeChanged(bool alwaysMinimize);
     void includeExampleContentChanged(bool includeExampleContent);
     void isDeployVersionChanged(bool isDeployVersion);
@@ -177,6 +183,8 @@ public slots:
     void setGodotRenderingDriver(ScreenPlay::Godot::RenderingDriver godotRenderingDriver);
     void setGraphicsApi(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi);
     void setWallpaperFpsLimit(int wallpaperFpsLimit);
+    void setWidgetCornerRadius(int widgetCornerRadius);
+    void setWidgetTheme(ScreenPlay::Settings::Theme widgetTheme);
     void setAlwaysMinimize(bool alwaysMinimize);
     void setIncludeExampleContent(bool includeExampleContent);
 
@@ -213,6 +221,8 @@ private:
     ScreenPlay::Godot::RenderingDriver m_godotRenderingDriver { Godot::RenderingDriver::Vulkan };
     ScreenPlay::ScreenPlayEnums::GraphicsApi m_graphicsApi { ScreenPlayEnums::GraphicsApi::Auto };
     int m_wallpaperFpsLimit { 0 };
+    int m_widgetCornerRadius { 8 };
+    ScreenPlay::Settings::Theme m_widgetTheme { Theme::Dark };
     ScreenPlay::Settings::DesktopEnvironment m_desktopEnvironment { DesktopEnvironment::Unknown };
     QString m_font { "Google Sans Flex" };
     QString m_buildInfos;

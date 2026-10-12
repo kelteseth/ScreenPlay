@@ -24,15 +24,11 @@ Qt::WindowFlags windowFlags();
 void applyNativeSetup(QWindow* window);
 
 /*!
- * Enable or disable the translucent backdrop drawn behind the widget content.
- * A no-op on platforms without a system backdrop.
+ * Enable or disable the translucent backdrop drawn behind the widget content,
+ * rounded to \a cornerRadius logical pixels like the QML around it. Call it
+ * again to change the radius of an enabled backdrop. Where the platform cannot
+ * round its backdrop to that radius, the backdrop is left off rather than
+ * showing square corners behind the rounded widget.
  */
-void setBackdropEnabled(QWindow* window, const bool enabled);
-
-/*!
- * Corner radius the QML chrome should draw with, in logical pixels. The
- * backdrop is rounded natively to the same value, so returning 0 keeps the
- * chrome square where the platform cannot round its own backdrop.
- */
-qreal cornerRadius();
+void setBackdropEnabled(QWindow* window, const bool enabled, const qreal cornerRadius);
 }

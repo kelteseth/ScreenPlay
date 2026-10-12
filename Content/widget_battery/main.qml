@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Shapes
 import ScreenPlaySysInfo
 
@@ -41,24 +42,23 @@ Item {
         return h + "h " + m + "m left"
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#101418"
-        radius: Math.round(16 * root.scaleFactor)
-    }
-
     Item {
         anchors.fill: parent
         visible: bat.hasBattery
 
         Shape {
+            id: ring
+
+            // Read here: ShapePath is not an Item, so the theme does not reach it.
+            readonly property color trackColor: Material.dividerColor
+
             anchors.centerIn: parent
             width: 180 * root.scaleFactor
             height: 180 * root.scaleFactor
 
             // Track
             ShapePath {
-                strokeColor: "#242b33"
+                strokeColor: ring.trackColor
                 strokeWidth: 14 * root.scaleFactor
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
@@ -100,7 +100,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: bat.percent < 0 ? "?" : bat.percent + "%"
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(44 * root.scaleFactor))
                 font.weight: Font.Light
             }
@@ -117,7 +117,7 @@ Item {
         visible: !bat.hasBattery
         anchors.centerIn: parent
         text: "No battery detected"
-        color: "#88ffffff"
+        color: Material.secondaryTextColor
         font.pixelSize: Math.max(1, Math.round(16 * root.scaleFactor))
     }
 }

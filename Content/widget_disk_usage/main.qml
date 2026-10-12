@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlaySysInfo
 
@@ -48,12 +49,6 @@ Item {
         onTriggered: storage.refresh()
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(22 * root.scaleFactor)
@@ -61,7 +56,7 @@ Item {
 
         Text {
             text: "Disks"
-            color: "white"
+            color: Material.foreground
             font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
             font.weight: Font.DemiBold
         }
@@ -89,14 +84,14 @@ Item {
                     Layout.fillWidth: true
                     Text {
                         text: drive.displayName !== "" ? drive.displayName : drive.name
-                        color: "#cfd8e3"
+                        color: Material.foreground
                         font.pixelSize: Math.max(1, Math.round(14 * root.scaleFactor))
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                     Text {
                         text: root.formatBytes(drive.bytesAvailable) + " free of " + root.formatBytes(drive.bytesTotal)
-                        color: "#88ffffff"
+                        color: Material.secondaryTextColor
                         font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
                     }
                 }
@@ -105,7 +100,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(12 * root.scaleFactor)
                     radius: height / 2
-                    color: "#1c2230"
+                    color: Material.dividerColor
 
                     Rectangle {
                         anchors.left: parent.left
@@ -129,7 +124,7 @@ Item {
             visible: driveList.count === 0
             Layout.alignment: Qt.AlignHCenter
             text: "No drives found"
-            color: "#88ffffff"
+            color: Material.secondaryTextColor
             font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
         }
     }

@@ -21,6 +21,7 @@ from helpers import (
     EXAMPLE_WIDGET_DISK_USAGE,
     EXAMPLE_WIDGET_NOW_PLAYING,
     EXAMPLE_WIDGET_SUN_MOON,
+    EXAMPLE_WIDGET_TWITCH_LIVE,
     EXAMPLE_WIDGET_WIFI,
     MANAGER,
     find_index_by_example,
@@ -56,16 +57,18 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
     if index is None:
         pytest.skip("example widget not present (is example content shipped/enabled?)")
     item = f"installedItem{index}"
-    # Start only shows while the item is hovered.
-    await app.click(item)
+    running = (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"]
+    # Start is only enabled while the item is hovered, so hover before every
+    # attempt instead of relying on where an earlier click left the pointer.
     for _ in range(25):
+        await app.hover(item)
         try:
             await app.click("btnStartWidget", root=item)
             return
         except Exception:
             # A click can land and still report a failure; retrying then
             # would start a second instance.
-            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
+            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > running:
                 return
             await asyncio.sleep(0.2)
     pytest.fail(f"Start button of {item} never became clickable")
@@ -80,6 +83,7 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
         pytest.param(EXAMPLE_WIDGET_SUN_MOON, id="sun_moon"),
         pytest.param(EXAMPLE_WIDGET_NOW_PLAYING, id="now_playing"),
         pytest.param(EXAMPLE_WIDGET_WIFI, id="wifi"),
+        pytest.param(EXAMPLE_WIDGET_TWITCH_LIVE, id="twitch_live"),
     ],
 )
 async def test_example_widget_starts_cleanly(harness_port: int, example: int) -> None:

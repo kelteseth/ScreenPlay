@@ -87,6 +87,7 @@ public:
         WidgetSunMoon,
         WidgetNowPlaying,
         WidgetWifi,
+        WidgetTwitchLive,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

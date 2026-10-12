@@ -160,6 +160,11 @@ closes it.
 | Timeline edit, delete, boundaries, scheduling | `test_timeline_*.py` | Covered |
 | **Profile restore after restart** (wallpapers + widgets come back) | — | **Gap**, needs a restart fixture that keeps `profiles.json` |
 | Widgets: start, edit mode, Finish saves, Close All | `test_widgets.py` | Covered, including Close All removing widgets from `profiles.json`. Move/resize/close-one happen in the widget's own process window, which chuck can't drive |
+| Example widgets start and load their QML without errors (disk, calendar, sun & moon, now playing, Wi-Fi) | `test_example_widgets.py` | Covered via each widget's log; what the widget shows is not asserted |
+| Widget corner radius setting: saved and applied live | `test_widget_corners.py` | Covered, inside the widget process |
+| Widget edit chrome concentric with the corner radius | `test_widget_chrome.py` | Covered, inside the widget process; saves screenshots |
+| Widget theme: shared background, live Dark/Light switch | `test_widget_theme.py` | Covered, inside the widget processes; saves screenshots of each theme |
+| Wallpaper window reachable, QML wallpaper loads | `test_wallpaper_tester.py` | Covered (QML wallpaper). Godot: none, it cannot link Qt |
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
 | Content edit popup: hidden for examples, Save writes title, Cancel changes nothing | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
 | Installed filter tabs | `test_installed_filters.py` | Covered. Search field: Gap |
@@ -167,6 +172,28 @@ closes it.
 | Create wizard: import a video → appears in Installed | — | Gap (slow, needs ffmpeg) |
 | Monitor selection with several monitors | — | Gap (use the mock monitor list in `monitorlistmodel.cpp`) |
 | Workshop, Community | — | Exempt (Steam / network) |
+
+### Driving widget and wallpaper windows
+
+Widgets and wallpapers run in their own processes. When the manager runs
+under chuck, it gives each one a tester server of its own, so a test can
+connect a second `ChuckClient` to that window:
+
+```python
+from helpers import child_client, wallpaper_tester_port, widget_tester_port
+
+port = await widget_tester_port(app, "widget_calendar")  # or wallpaper_tester_port(app, 0)
+async with child_client(port) as widget:
+    await widget.wait("widgetRoot", property="opacity", value=1)  # fade-in done
+    await widget.screenshot(save_to=tmp_path / "calendar.png")
+```
+
+Host items: `widgetRoot`, `widgetPlate`, `widgetContent`, `widgetChrome`,
+`widgetNav`, `widgetCloseButton`, `widgetResizeGrip` (widget);
+`wallpaperRoot`, `wallpaperLoader` (wallpaper). Wait for `widgetRoot` opacity
+1 before a screenshot, or it catches the fade-in. Godot wallpapers have no
+tester. If something is missing for this, fix it in `ThirdParty/chuck_tester`
+rather than working around it in the test.
 
 ## When a test fails: baseline before blame
 

@@ -48,6 +48,8 @@ protected:
 
 private:
     bool sendEditMode();
+    bool sendCornerRadius();
+    bool sendTheme();
 
 private:
     WidgetData m_widgetData;

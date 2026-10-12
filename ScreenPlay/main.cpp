@@ -136,7 +136,8 @@ int main(int argc, char* argv[])
     QQuickStyle::setStyle("Material");
     auto engine = std::make_shared<QQmlApplicationEngine>();
     // First access triggers App::create(), which attaches the engine internally.
-    (void)engine->singletonInstance<App*>("ScreenPlay", "App");
+    auto* app = engine->singletonInstance<App*>("ScreenPlay", "App");
+    app->globalVariables()->setChildTesterEnabled(testerPort != 0);
     engine->loadFromModule("ScreenPlay", "ScreenPlayMain");
 
     std::unique_ptr<tester::TesterServer> testerServer;

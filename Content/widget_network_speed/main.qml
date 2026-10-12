@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlaySysInfo
 
@@ -40,12 +41,6 @@ Item {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#0d1117"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(22 * root.scaleFactor)
@@ -55,7 +50,7 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: net.name !== "" ? net.name : "Network"
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(16 * root.scaleFactor))
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -65,7 +60,7 @@ Item {
                 width: Math.round(10 * root.scaleFactor)
                 height: width
                 radius: width / 2
-                color: net.isActive ? root.downColor : "#555b66"
+                color: net.isActive ? root.downColor : Material.hintTextColor
                 Layout.alignment: Qt.AlignVCenter
             }
         }
@@ -136,7 +131,7 @@ Item {
             }
             Text {
                 text: stat.value
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(26 * root.scaleFactor))
                 font.weight: Font.Light
             }

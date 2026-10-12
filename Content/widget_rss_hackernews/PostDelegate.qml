@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 Item {
@@ -60,7 +61,7 @@ Item {
                 wrapMode: Text.WordWrap
                 font.pointSize: Math.max(1, Math.round(14 * root.scaleFactor))
                 font.bold: true
-                color: "white"
+                color: Material.foreground
                 Layout.maximumWidth: wrapper.width * .9
                 MouseArea {
                     anchors.fill: parent
@@ -77,7 +78,7 @@ Item {
                 wrapMode: Text.WordWrap
                 font.pointSize: Math.max(1, Math.round(10 * root.scaleFactor))
                 opacity: .7
-                color: "white"
+                color: Material.foreground
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor

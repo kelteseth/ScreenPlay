@@ -17,7 +17,6 @@ Item {
     implicitWidth: designWidth
     implicitHeight: designHeight
 
-    Material.theme: Material.Dark
     Material.accent: Material.DeepOrange
 
     property color accentColor: Material.secondaryTextColor

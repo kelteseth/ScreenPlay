@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlaySysInfo
 
@@ -28,11 +29,6 @@ Item {
         gain: 1.2
         smoothing: 0.7
         onBeat: pulse.restart()
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: "#0a0e14"
     }
 
     // Subtle flash on detected beats.
@@ -123,7 +119,7 @@ Item {
         visible: !audio.available
         anchors.centerIn: parent
         text: "Waiting for system audio…"
-        color: "#88ffffff"
+        color: Material.secondaryTextColor
         font.pixelSize: Math.max(1, Math.round(20 * root.scaleFactor))
     }
 }

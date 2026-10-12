@@ -10,11 +10,6 @@ namespace ScreenPlay::WidgetIntegration {
 void applyNativeSetupImpl(void* cocoaWindowOrView);
 void setBackdropEnabledImpl(void* cocoaWindowOrView, const bool enabled, const double cornerRadius);
 
-qreal cornerRadius()
-{
-    return 8.0;
-}
-
 Qt::WindowFlags windowFlags()
 {
     // Qt::Tool would map to an NSPanel that hides whenever the widget loses
@@ -30,10 +25,10 @@ void applyNativeSetup(QWindow* window)
     applyNativeSetupImpl(reinterpret_cast<void*>(window->winId()));
 }
 
-void setBackdropEnabled(QWindow* window, const bool enabled)
+void setBackdropEnabled(QWindow* window, const bool enabled, const qreal cornerRadius)
 {
     if (!window)
         return;
-    setBackdropEnabledImpl(reinterpret_cast<void*>(window->winId()), enabled, cornerRadius());
+    setBackdropEnabledImpl(reinterpret_cast<void*>(window->winId()), enabled, cornerRadius);
 }
 }

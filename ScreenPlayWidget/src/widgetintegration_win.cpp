@@ -4,6 +4,8 @@
 #include <QOperatingSystemVersion>
 #include <QWindow>
 
+#include <optional>
+
 #include <dwmapi.h>
 #include <qt_windows.h>
 
@@ -14,6 +16,7 @@ namespace {
 constexpr DWORD kWindowCornerPreference = 33; // DWMWA_WINDOW_CORNER_PREFERENCE
 constexpr DWORD kSystemBackdropType = 38; // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr DWORD kCornerRound = 2; // DWMWCP_ROUND
+constexpr DWORD kCornerRoundSmall = 3; // DWMWCP_ROUNDSMALL
 constexpr DWORD kCornerDoNotRound = 1; // DWMWCP_DONOTROUND
 constexpr DWORD kBackdropTransientWindow = 3; // DWMSBT_TRANSIENTWINDOW (acrylic)
 constexpr DWORD kBackdropNone = 1; // DWMSBT_NONE
@@ -75,6 +78,22 @@ void setLegacyAccentBlur(HWND hwnd, const bool enabled)
 
     FreeLibrary(hModule);
 }
+
+/*!
+ * DWM rounds a window to exactly three shapes: square, small (4 px) and
+ * round (8 px), scaled with the DPI like Qt's logical pixels. Any other
+ * radius has no native equivalent.
+ */
+std::optional<DWORD> nativeCorner(const qreal cornerRadius)
+{
+    if (qFuzzyIsNull(cornerRadius))
+        return kCornerDoNotRound;
+    if (qFuzzyCompare(cornerRadius, 4.0))
+        return kCornerRoundSmall;
+    if (qFuzzyCompare(cornerRadius, 8.0))
+        return kCornerRound;
+    return std::nullopt;
+}
 }
 
 namespace ScreenPlay::WidgetIntegration {
@@ -87,44 +106,35 @@ Qt::WindowFlags windowFlags()
     return Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::SplashScreen;
 }
 
-qreal cornerRadius()
-{
-    // Matches DWMWCP_ROUND. The Windows 10 accent-blur fallback cannot round
-    // its backdrop, so the chrome stays square there to avoid a mismatch.
-    return hasSystemBackdrop() ? 8.0 : 0.0;
-}
-
 void applyNativeSetup(QWindow* window)
 {
-    HWND hwnd = handleOf(window);
-    if (!hwnd)
-        return;
-
-    if (hasSystemBackdrop()) {
-        DWORD corner = kCornerRound;
-        DwmSetWindowAttribute(hwnd, kWindowCornerPreference, &corner, sizeof(corner));
-    }
+    // The corner preference belongs to the backdrop, see setBackdropEnabled.
+    Q_UNUSED(window)
 }
 
-void setBackdropEnabled(QWindow* window, const bool enabled)
+void setBackdropEnabled(QWindow* window, const bool enabled, const qreal cornerRadius)
 {
     HWND hwnd = handleOf(window);
     if (!hwnd)
         return;
 
     if (!hasSystemBackdrop()) {
-        setLegacyAccentBlur(hwnd, enabled);
+        // The Windows 10 accent blur cannot be rounded at all.
+        setLegacyAccentBlur(hwnd, enabled && qFuzzyIsNull(cornerRadius));
         return;
     }
 
+    const std::optional<DWORD> corner = nativeCorner(cornerRadius);
+    const bool blur = enabled && corner.has_value();
+
     // Acrylic only reaches the client area once the frame is extended into it.
-    const MARGINS margins = enabled ? MARGINS { -1, -1, -1, -1 } : MARGINS { 0, 0, 0, 0 };
+    const MARGINS margins = blur ? MARGINS { -1, -1, -1, -1 } : MARGINS { 0, 0, 0, 0 };
     DwmExtendFrameIntoClientArea(hwnd, &margins);
 
-    DWORD backdrop = enabled ? kBackdropTransientWindow : kBackdropNone;
+    DWORD backdrop = blur ? kBackdropTransientWindow : kBackdropNone;
     DwmSetWindowAttribute(hwnd, kSystemBackdropType, &backdrop, sizeof(backdrop));
 
-    DWORD corner = enabled ? kCornerRound : kCornerDoNotRound;
-    DwmSetWindowAttribute(hwnd, kWindowCornerPreference, &corner, sizeof(corner));
+    DWORD cornerPreference = blur ? *corner : kCornerDoNotRound;
+    DwmSetWindowAttribute(hwnd, kWindowCornerPreference, &cornerPreference, sizeof(cornerPreference));
 }
 }

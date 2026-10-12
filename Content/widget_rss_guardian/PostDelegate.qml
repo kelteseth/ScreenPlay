@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 Item {
@@ -45,7 +46,7 @@ Item {
             wrapMode: Text.Wrap
             text: model.title
             height: Math.round(20 * root.scaleFactor)
-            color: "white"
+            color: Material.foreground
         }
     }
     MouseArea {

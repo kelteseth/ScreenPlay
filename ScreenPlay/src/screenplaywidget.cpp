@@ -44,13 +44,18 @@ ScreenPlayWidget::ScreenPlayWidget(
         "--posX", QString::number(m_widgetData.position().x()),
         "--posY", QString::number(m_widgetData.position().y()),
         "--mainapppid", QString::number(m_processManager.getCurrentPID()),
-        "--anonymoustelemetry", m_settings->anonymousTelemetry() ? "true" : "false"
+        "--anonymoustelemetry", m_settings->anonymousTelemetry() ? "true" : "false",
+        "--cornerradius", QString::number(m_settings->widgetCornerRadius()),
+        "--theme", QVariant::fromValue(m_settings->widgetTheme()).toString()
     };
+
+    QObject::connect(m_settings.get(), &Settings::widgetCornerRadiusChanged, this, &ScreenPlayWidget::sendCornerRadius);
+    QObject::connect(m_settings.get(), &Settings::widgetThemeChanged, this, &ScreenPlayWidget::sendTheme);
 }
 
 bool ScreenPlayWidget::start()
 {
-    m_process.setArguments(m_appArgumentsList);
+    m_process.setArguments(m_appArgumentsList + testerArguments());
     m_process.setProgram(m_globalVariables->widgetExecutablePath().toString());
 
     const bool success = m_process.startDetached(&m_processID);
@@ -112,6 +117,26 @@ bool ScreenPlayWidget::sendEditMode()
     return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
 }
 
+bool ScreenPlayWidget::sendCornerRadius()
+{
+    if (!m_connection)
+        return false;
+
+    QJsonObject obj;
+    obj.insert("cornerRadius", m_settings->widgetCornerRadius());
+    return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
+bool ScreenPlayWidget::sendTheme()
+{
+    if (!m_connection)
+        return false;
+
+    QJsonObject obj;
+    obj.insert("theme", QVariant::fromValue(m_settings->widgetTheme()).toString());
+    return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
 void ScreenPlayWidget::setupSDKConnection()
 {
     ScreenPlayExternalProcess::setupSDKConnection();
@@ -126,6 +151,10 @@ void ScreenPlayWidget::setupSDKConnection()
     // drag bar visible.
     if (m_editMode)
         sendEditMode();
+    // The start argument can be stale if the setting moved while the
+    // process was still starting up.
+    sendCornerRadius();
+    sendTheme();
 
     QObject::connect(m_connection.get(), &SDKConnection::jsonMessageReceived, this, [this](const QJsonObject obj) {
         if (obj.value("messageType") == "positionUpdate") {

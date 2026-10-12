@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "widgetwindow.h"
 
+#include <algorithm>
+
 #include <QDirIterator>
 #include <QGuiApplication>
 #include <QLoggingCategory>
@@ -116,6 +118,20 @@ void WidgetWindow::messageReceived(const QString& key, const QString& value)
 {
     // Edit mode is ours, not the widget's. Forwarding it would make the scene
     // try to assign an editMode property on the user's own root item.
+    if (key == "theme") {
+        setTheme(value);
+        return;
+    }
+    if (key == "cornerRadius") {
+        bool ok = false;
+        const qreal radius = value.toDouble(&ok);
+        if (!ok) {
+            qCWarning(widgetWindow) << "Invalid corner radius" << value;
+            return;
+        }
+        setCornerRadius(radius);
+        return;
+    }
     if (key == "editMode") {
         const bool enabled = value == "true";
         if (m_editMode != enabled) {
@@ -162,21 +178,29 @@ void WidgetWindow::setWidgetSize(const int with, const int height)
 }
 
 /*!
-  \brief Corner radius the QML chrome should draw with. Comes from the platform
-         so the chrome and the native backdrop stay in sync.
-*/
-qreal WidgetWindow::cornerRadius() const
-{
-    return WidgetIntegration::cornerRadius();
-}
-
-/*!
   \brief Turn the translucent backdrop behind the widget on or off. Does
          nothing on platforms without a system backdrop.
 */
 void WidgetWindow::setBackdropEnabled(const bool enabled)
 {
-    WidgetIntegration::setBackdropEnabled(m_quickView.get(), enabled);
+    m_backdropEnabled = enabled;
+    WidgetIntegration::setBackdropEnabled(m_quickView.get(), enabled, m_cornerRadius);
+}
+
+/*!
+  \brief Corner radius in logical pixels, shared by the QML (chrome and
+         content clip) and the native backdrop so they always match. Follows
+         the manager's widget corner setting while the widget runs.
+*/
+void WidgetWindow::setCornerRadius(qreal cornerRadius)
+{
+    cornerRadius = std::max<qreal>(0, cornerRadius);
+    if (qFuzzyCompare(1 + m_cornerRadius, 1 + cornerRadius))
+        return;
+    m_cornerRadius = cornerRadius;
+    if (m_backdropEnabled)
+        WidgetIntegration::setBackdropEnabled(m_quickView.get(), true, m_cornerRadius);
+    emit cornerRadiusChanged(m_cornerRadius);
 }
 
 /*!
@@ -231,6 +255,17 @@ void WidgetWindow::setupLiveReloading()
     }
 
     QObject::connect(&m_fileSystemWatcher, &QFileSystemWatcher::fileChanged, this, &WidgetWindow::clearComponentCache);
+}
+void WidgetWindow::setTheme(const QString& theme)
+{
+    if (theme != "Dark" && theme != "Light" && theme != "System") {
+        qCWarning(widgetWindow) << "Unknown widget theme" << theme;
+        return;
+    }
+    if (m_theme == theme)
+        return;
+    m_theme = theme;
+    emit themeChanged(m_theme);
 }
 }
 #include "moc_widgetwindow.cpp"

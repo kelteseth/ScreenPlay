@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import ScreenPlaySysInfo
 
 // GPU audio visualizer. All the heavy pixel work happens in the compiled
@@ -87,7 +88,7 @@ Item {
         visible: !audio.available
         anchors.centerIn: parent
         text: "Waiting for system audio…"
-        color: "#88ffffff"
+        color: Material.secondaryTextColor
         font.pixelSize: Math.max(1, Math.round(20 * root.scaleFactor))
     }
 }

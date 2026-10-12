@@ -9,6 +9,8 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
@@ -49,6 +51,7 @@ EXAMPLE_WIDGET_CALENDAR = 23
 EXAMPLE_WIDGET_SUN_MOON = 24
 EXAMPLE_WIDGET_NOW_PLAYING = 25
 EXAMPLE_WIDGET_WIFI = 26
+EXAMPLE_WIDGET_TWITCH_LIVE = 27
 
 
 def sandbox_appdata_dir() -> Path | None:
@@ -217,3 +220,49 @@ async def drag_handle_to_relative(app: ChuckClient, handle: str, target_rel: flo
     delta_px = round(target_rel * props["lineWidth"] - props["x"])
     await app.drag(handle, by=(delta_px, 0))
     await asyncio.sleep(0.3)
+
+
+async def widget_tester_port(app: ChuckClient, folder: str, timeout_s: float = 10) -> int:
+    """Port of the chuck server inside the running widget from Content/<folder>.
+
+    The manager gives every widget and wallpaper process its own tester
+    server while it runs under chuck itself, so a test can connect a second
+    ChuckClient to drive the widget's window (edit chrome, content)."""
+    for _ in range(int(timeout_s / 0.25)):
+        port = await app.invoke(MANAGER, "widgetTesterPort", folder)
+        if port:
+            return int(port)
+        await asyncio.sleep(0.25)
+    pytest.fail(f"no tester port for widget {folder}")
+
+
+async def wallpaper_tester_port(app: ChuckClient, monitor: int = 0, timeout_s: float = 10) -> int:
+    """Port of the chuck server inside the wallpaper on the given monitor.
+    Godot wallpapers have none."""
+    for _ in range(int(timeout_s / 0.25)):
+        port = await app.invoke(MANAGER, "wallpaperTesterPort", monitor)
+        if port:
+            return int(port)
+        await asyncio.sleep(0.25)
+    pytest.fail(f"no tester port for the wallpaper on monitor {monitor}")
+
+
+@asynccontextmanager
+async def child_client(port: int, timeout_s: float = 15) -> AsyncIterator[ChuckClient]:
+    """Connected ChuckClient for a child process's tester server, retrying
+    while the process is still starting up."""
+    last: Exception | None = None
+    for _ in range(int(timeout_s / 0.25)):
+        client = ChuckClient(port=port)
+        try:
+            await client.__aenter__()
+        except Exception as error:  # noqa: BLE001 - not listening yet
+            last = error
+            await asyncio.sleep(0.25)
+            continue
+        try:
+            yield client
+        finally:
+            await client.__aexit__(None, None, None)
+        return
+    pytest.fail(f"could not connect to the child tester on port {port}: {last}")

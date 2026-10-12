@@ -72,6 +72,8 @@ public:
     QString previewImage() const { return m_contentData.previewImage(); }
     ContentTypes::InstalledType type() const { return m_contentData.type(); }
     ScreenPlay::ScreenPlayEnums::AppState state() const { return m_state; }
+    // Port of the process's chuck server, 0 unless the manager runs under chuck.
+    quint16 testerPort() const { return m_testerPort; }
 
     // Access to content data for error reporting
     const InstalledContentData& contentData() const { return m_contentData; }
@@ -165,12 +167,16 @@ protected:
     */
     virtual bool attemptRestart();
 
+    // "--tester-port <free port>" while the manager runs under chuck, else empty.
+    QStringList testerArguments();
+
     const std::shared_ptr<GlobalVariables> m_globalVariables;
     std::unique_ptr<SDKConnection> m_connection;
     std::shared_ptr<ProjectSettingsListModel> m_projectSettingsListModel;
 
     ProcessManager m_processManager;
     QProcess m_process;
+    quint16 m_testerPort { 0 };
     QTimer m_pingAliveTimer;
     QTimer m_restartDelayTimer;
     QTimer m_stabilityTimer;

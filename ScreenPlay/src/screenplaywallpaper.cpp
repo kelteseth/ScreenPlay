@@ -259,7 +259,9 @@ bool ScreenPlayWallpaper::start()
         m_process.setProgram(m_globalVariables->wallpaperExecutablePath().toString());
     }
 
-    m_process.setArguments(m_appArgumentsList);
+    // The Godot wallpaper cannot link Qt and so has no tester server.
+    const bool isGodot = m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper;
+    m_process.setArguments(isGodot ? m_appArgumentsList : m_appArgumentsList + testerArguments());
     const bool success = m_process.startDetached(&m_processID);
     emit processIDChanged(m_processID);
 

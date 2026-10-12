@@ -141,7 +141,7 @@ endif()
 
 qt_add_executable(SPWallpaper main.cpp)
 target_compile_features(SPWallpaper PRIVATE cxx_std_23)
-target_link_libraries(SPWallpaper PRIVATE ScreenPlayWallpaperLib ScreenPlayWallpaperLibplugin)
+target_link_libraries(SPWallpaper PRIVATE ScreenPlayWallpaperLib ScreenPlayWallpaperLibplugin tester)
 
 if(WIN32)
     target_link_libraries(ScreenPlayWallpaperLib PUBLIC ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib sentry::sentry)

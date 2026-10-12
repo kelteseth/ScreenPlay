@@ -113,7 +113,7 @@ qt_add_resources(
 
 qt_add_executable(SPWidget main.cpp)
 target_compile_features(SPWidget PRIVATE cxx_std_23)
-target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin)
+target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin tester)
 
 if(WIN32)
     target_link_libraries(ScreenPlayWidgetLib PUBLIC sentry::sentry)

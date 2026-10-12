@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Effects
+import QtQuick.Shapes
 import QtWebEngine
 import ScreenPlayWidget
 import ScreenPlayCore as SPCore
@@ -8,11 +10,25 @@ import ScreenPlayCore as SPCore
 Item {
     id: root
 
+    objectName: "widgetRoot"
+
     // Height of the drag bar shown while ScreenPlay is in edit mode. It is
     // overlaid on the widget instead of adding to the window, so toggling edit
     // mode never resizes or moves the widget.
     readonly property int chromeHeight: 26
     readonly property real radius: Widget.cornerRadius
+
+    // Propagates to the widget content, so its text and controls follow the
+    // theme. System resolves to Light or Dark and tracks the OS live.
+    Material.theme: {
+        switch (Widget.theme) {
+        case "Light":
+            return Material.Light
+        case "System":
+            return Material.System
+        }
+        return Material.Dark
+    }
 
     // Smallest a widget can be dragged down to, so it can never be resized
     // into something that cannot be grabbed again.
@@ -74,54 +90,89 @@ Item {
         onFinished: Widget.destroyThis()
     }
 
-    Rectangle {
-        id: plate
+    // Clips the plate and the widget content to the corner radius, so content
+    // drawn to the window edge cannot show square corners over the rounded
+    // backdrop.
+    Item {
+        id: content
+
+        objectName: "widgetContent"
 
         anchors.fill: parent
-        radius: root.radius
-        color: Qt.rgba(0, 0, 0, 0.2)
+        layer.enabled: root.radius > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: contentMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
 
-        Image {
-            id: bgNoise
+        Rectangle {
+            id: plate
 
-            source: "qrc:/qt/qml/ScreenPlayWidget/assets/image/noisy-texture-3.png"
+            objectName: "widgetPlate"
+
             anchors.fill: parent
-            fillMode: Image.Tile
-            opacity: 0.05
+            radius: root.radius
+            color: root.Material.theme === Material.Dark ? "#12151c" : "#f4f5f7"
+
+            Image {
+                id: bgNoise
+
+                source: "qrc:/qt/qml/ScreenPlayWidget/assets/image/noisy-texture-3.png"
+                anchors.fill: parent
+                fillMode: Image.Tile
+                opacity: 0.05
+            }
+        }
+
+        Loader {
+            id: loader
+
+            anchors.fill: parent
+            asynchronous: true
+            Component.onCompleted: {
+                switch (Widget.type) {
+                case SPCore.ContentTypes.InstalledType.QMLWidget:
+                    loader.source = Qt.resolvedUrl(Widget.projectSourceFileAbsolute)
+                    break
+                case SPCore.ContentTypes.InstalledType.HTMLWidget:
+                    loader.sourceComponent = webViewComponent
+                    break
+                }
+            }
+            onStatusChanged: {
+                if (loader.status == Loader.Ready && loader.source !== "") {
+                    if (loader.item.implicitWidth === 0 || loader.item.implicitHeight === 0) {
+                        print("Implicit size is 0, using root size")
+                        loader.item.implicitWidth = root.width
+                        loader.item.implicitHeight = root.height
+                    }
+
+                    // Resize to loaded widget size
+                    // Note: We must use implicit* here to not
+                    // break the set values.
+                    root.width = loader.item.implicitWidth
+                    root.height = loader.item.implicitHeight
+                    Widget.show()
+                    root.state = "in"
+                }
+            }
         }
     }
 
-    Loader {
-        id: loader
+    Item {
+        id: contentMask
 
         anchors.fill: parent
-        asynchronous: true
-        Component.onCompleted: {
-            switch (Widget.type) {
-            case SPCore.ContentTypes.InstalledType.QMLWidget:
-                loader.source = Qt.resolvedUrl(Widget.projectSourceFileAbsolute)
-                break
-            case SPCore.ContentTypes.InstalledType.HTMLWidget:
-                loader.sourceComponent = webViewComponent
-                break
-            }
-        }
-        onStatusChanged: {
-            if (loader.status == Loader.Ready && loader.source !== "") {
-                if (loader.item.implicitWidth === 0 || loader.item.implicitHeight === 0) {
-                    print("Implicit size is 0, using root size")
-                    loader.item.implicitWidth = root.width
-                    loader.item.implicitHeight = root.height
-                }
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
 
-                // Resize to loaded widget size
-                // Note: We must use implicit* here to not
-                // break the set values.
-                root.width = loader.item.implicitWidth
-                root.height = loader.item.implicitHeight
-                Widget.show()
-                root.state = "in"
-            }
+        Rectangle {
+            anchors.fill: parent
+            radius: root.radius
+            color: "black"
         }
     }
 
@@ -175,8 +226,20 @@ Item {
         Item {
             id: chromeRoot
 
+            objectName: "widgetChrome"
+
+            // Corners nested inside the rounded window stay concentric with
+            // it: an element inset by d from the edge gets radius r - d. The
+            // bar can be at most a pill (half its height), so for larger
+            // window radii it moves further in instead.
+            readonly property real navRadius: Math.min(root.chromeHeight / 2, Math.max(0, root.radius - 4))
+            readonly property real navInset: Math.max(4, root.radius - navRadius)
+            readonly property real closeInset: 3
+
             Rectangle {
                 id: editOutline
+
+                objectName: "widgetEditOutline"
 
                 anchors.fill: parent
                 radius: root.radius
@@ -188,19 +251,22 @@ Item {
             Item {
                 id: nav
 
+                objectName: "widgetNav"
+
                 height: root.chromeHeight
 
                 anchors {
                     top: parent.top
                     right: parent.right
                     left: parent.left
+                    margins: chromeRoot.navInset
                 }
 
                 Rectangle {
+                    objectName: "widgetNavBackground"
                     anchors.fill: parent
                     color: Qt.rgba(0, 0, 0, 0.65)
-                    topLeftRadius: root.radius
-                    topRightRadius: root.radius
+                    radius: chromeRoot.navRadius
                 }
 
                 MouseArea {
@@ -222,7 +288,7 @@ Item {
                 Text {
                     anchors {
                         left: parent.left
-                        leftMargin: 8
+                        leftMargin: Math.max(8, chromeRoot.navRadius)
                         right: closeButton.left
                         rightMargin: 4
                         verticalCenter: parent.verticalCenter
@@ -237,14 +303,16 @@ Item {
                 Rectangle {
                     id: closeButton
 
-                    width: 22
-                    height: 22
-                    radius: 4
+                    objectName: "widgetCloseButton"
+
+                    width: root.chromeHeight - 2 * chromeRoot.closeInset
+                    height: width
+                    radius: Math.max(0, chromeRoot.navRadius - chromeRoot.closeInset)
                     color: closeArea.containsMouse ? Material.color(Material.Red) : Qt.rgba(1, 1, 1, 0.14)
 
                     anchors {
                         right: parent.right
-                        rightMargin: 3
+                        rightMargin: chromeRoot.closeInset
                         verticalCenter: parent.verticalCenter
                     }
 
@@ -280,14 +348,23 @@ Item {
             MouseArea {
                 id: resizeArea
 
+                objectName: "widgetResizeGrip"
+
                 // Cursor positions are global, so the widget can be resized
                 // past the edge of its own window without losing the grab.
                 property point startCursor
                 property real startWidth
                 property real startHeight
 
-                width: 18
-                height: 18
+                // A bracket hugging the bottom-right corner, concentric with
+                // the window's rounding (an L when the corners are square).
+                readonly property real inset: 4
+                readonly property real arcRadius: Math.max(0, root.radius - inset)
+                readonly property real armLength: 8
+
+                width: inset + arcRadius + armLength + 6
+                height: width
+                hoverEnabled: true
                 cursorShape: Qt.SizeFDiagCursor
 
                 anchors {
@@ -309,15 +386,38 @@ Item {
                     root.height = Math.max(root.minSize, resizeArea.startHeight + (cursor.y - resizeArea.startCursor.y))
                 }
 
-                // Mirrored so the resize glyph points into the bottom-right corner.
-                Image {
-                    anchors.centerIn: parent
-                    width: 15
-                    height: 15
-                    mirror: true
-                    opacity: 0.8
-                    source: "qrc:/qt/qml/ScreenPlayWidget/assets/icons/resize-window-24px.svg"
-                    sourceSize: Qt.size(width, height)
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    opacity: resizeArea.containsMouse || resizeArea.pressed ? 1 : 0.75
+
+                    ShapePath {
+                        id: grip
+
+                        readonly property real edge: resizeArea.width - resizeArea.inset
+
+                        strokeColor: "white"
+                        strokeWidth: 3
+                        fillColor: "transparent"
+                        capStyle: ShapePath.RoundCap
+                        startX: edge
+                        startY: edge - resizeArea.arcRadius - resizeArea.armLength
+
+                        PathLine {
+                            x: grip.edge
+                            y: grip.edge - resizeArea.arcRadius
+                        }
+                        PathArc {
+                            x: grip.edge - resizeArea.arcRadius
+                            y: grip.edge
+                            radiusX: resizeArea.arcRadius
+                            radiusY: resizeArea.arcRadius
+                        }
+                        PathLine {
+                            x: grip.edge - resizeArea.arcRadius - resizeArea.armLength
+                            y: grip.edge
+                        }
+                    }
                 }
             }
         }

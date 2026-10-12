@@ -429,6 +429,87 @@ Item {
                             }
                         }
                     }
+
+                    SettingsHorizontalSeperator {}
+
+                    SettingsComboBox {
+                        id: settingsWidgetTheme
+
+                        objectName: "cbWidgetTheme"
+                        headline: qsTr("Widget theme")
+                        description: qsTr("Dark or light widgets, applied live. Follow system switches with your operating system's dark mode.")
+                        comboBox {
+                            Component.onCompleted: comboBox.currentIndex = comboBox.indexOfValue(App.settings.widgetTheme)
+                            model: ListModel {
+                                ListElement {
+                                    value: Settings.Theme.Dark
+                                    text: qsTr("Dark")
+                                }
+                                ListElement {
+                                    value: Settings.Theme.Light
+                                    text: qsTr("Light")
+                                }
+                                ListElement {
+                                    value: Settings.Theme.System
+                                    text: qsTr("Follow system")
+                                }
+                            }
+                            onActivated: {
+                                App.settings.setWidgetTheme(settingsWidgetTheme.comboBox.currentValue)
+                            }
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 20
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 20
+                            spacing: 6
+
+                            Text {
+                                text: qsTr("Widget corner radius")
+                                color: Material.foreground
+                                font.family: App.settings.font
+                                font.pointSize: 12
+                            }
+
+                            Text {
+                                text: Qt.platform.os === "windows" ? qsTr("Rounds the corners of every widget, applied live. Windows only blurs the widget background at 0, 4 and 8 px; other values show it without blur.") : qsTr("Rounds the corners of every widget, applied live.")
+                                color: Material.theme === Material.Light ? Qt.lighter(Material.foreground) : Qt.darker(Material.foreground)
+                                font.family: App.settings.font
+                                font.pointSize: 10
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Slider {
+                            id: sliderWidgetCornerRadius
+                            objectName: "sliderWidgetCornerRadius"
+                            from: 0
+                            to: 32
+                            stepSize: 1
+                            snapMode: Slider.SnapAlways
+                            value: App.settings.widgetCornerRadius
+                            Layout.preferredWidth: 200
+                            onMoved: App.settings.setWidgetCornerRadius(value)
+                        }
+
+                        Text {
+                            text: qsTr("%1 px").arg(sliderWidgetCornerRadius.value)
+                            color: Material.foreground
+                            font.family: App.settings.font
+                            font.pointSize: 11
+                            horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 44
+                            Layout.rightMargin: 20
+                        }
+                    }
                 }
             }
 

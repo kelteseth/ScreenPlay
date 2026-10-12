@@ -63,6 +63,7 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "widget_sun_moon", ExampleContent::WidgetSunMoon },
         { "widget_now_playing", ExampleContent::WidgetNowPlaying },
         { "widget_wifi", ExampleContent::WidgetWifi },
+        { "widget_twitch_live", ExampleContent::WidgetTwitchLive },
     };
     return map.value(folderName, ExampleContent::ExampleOther);
 }

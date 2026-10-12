@@ -48,7 +48,9 @@ public:
     Q_PROPERTY(ScreenPlay::ContentTypes::InstalledType type READ type WRITE setType NOTIFY typeChanged)
     Q_PROPERTY(ScreenPlaySDK* sdk READ sdk WRITE setSdk NOTIFY sdkChanged)
     Q_PROPERTY(bool debugMode READ debugMode WRITE setDebugMode NOTIFY debugModeChanged)
-    Q_PROPERTY(qreal cornerRadius READ cornerRadius CONSTANT)
+    Q_PROPERTY(qreal cornerRadius READ cornerRadius WRITE setCornerRadius NOTIFY cornerRadiusChanged FINAL)
+    // "Dark", "Light" or "System", the names of Settings::Theme in the manager.
+    Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
     Q_PROPERTY(bool editMode READ editMode NOTIFY editModeChanged)
 
     QString appID() const { return m_appID; }
@@ -59,7 +61,8 @@ public:
     const QUrl& projectSourceFileAbsolute() const { return m_projectSourceFileAbsolute; }
     ScreenPlaySDK* sdk() const { return m_sdk.get(); }
     bool debugMode() const { return m_debugMode; }
-    qreal cornerRadius() const;
+    qreal cornerRadius() const { return m_cornerRadius; }
+    QString theme() const { return m_theme; }
     bool editMode() const { return m_editMode; }
 
     qint64 mainAppPID() const;
@@ -80,6 +83,8 @@ signals:
 
     void mainAppPIDChanged(qint64 mainAppPID);
     void editModeChanged(bool editMode);
+    void cornerRadiusChanged(qreal cornerRadius);
+    void themeChanged(const QString& theme);
 
 public slots:
     void setSize(QSize size);
@@ -104,6 +109,8 @@ public slots:
     QPointF cursorPos() { return QCursor::pos(); }
 
     void setBackdropEnabled(const bool enabled);
+    void setCornerRadius(qreal cornerRadius);
+    void setTheme(const QString& theme);
 
     void setPosition(QPoint position)
     {
@@ -184,5 +191,8 @@ private:
     QUrl m_projectSourceFileAbsolute;
     bool m_debugMode = false;
     bool m_editMode = false;
+    bool m_backdropEnabled = false;
+    qreal m_cornerRadius = 8.0;
+    QString m_theme = "Dark";
 };
 }

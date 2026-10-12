@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlaySysInfo
 
@@ -27,12 +28,6 @@ Item {
         id: sys
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#12151c"
-        radius: Math.round(12 * root.scaleFactor)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Math.round(22 * root.scaleFactor)
@@ -42,7 +37,7 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: sys.cpu.name !== "" ? sys.cpu.name : "CPU"
-                color: "white"
+                color: Material.foreground
                 font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -74,7 +69,7 @@ Item {
                     readonly property real usage: sys.cpu.perCoreUsage[index] ?? 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "#1c2230"
+                    color: Material.dividerColor
                     radius: Math.round(6 * root.scaleFactor)
 
                     Rectangle {
@@ -94,7 +89,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "C" + index
-                        color: "#cfd8e3"
+                        color: Material.foreground
                         font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
                     }
                 }
@@ -105,7 +100,7 @@ Item {
             visible: sys.cpu.perCoreUsage.length === 0
             Layout.alignment: Qt.AlignHCenter
             text: "Per-core data unavailable on this platform"
-            color: "#88ffffff"
+            color: Material.secondaryTextColor
             font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
         }
     }
