@@ -20,16 +20,14 @@
   interruptible: true
   dependencies: []
   # Registry image with the distro packages baked in, built by linux_ci_images
-  # from Tools/docker/Dockerfile.ubuntu2604. The setup_linux.sh call below builds the
-  # source deps (ECM + layer-shell-qt).
+  # from Tools/docker/Dockerfile.ubuntu2604. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
   before_script:
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - df -h .
     - uv sync
-    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
-    # replace any copy a previous job left in the shared builds volume.
-    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
+    - bash Tools/docker/link_baked_deps.sh
     # --no-debug-symbols drops Qt's debug symbols (~1.2 GB compressed, several GB
     # unpacked) and the Qt sources. Nothing in CI reads either; downloading them is
     # what filled the runner disk and wedged the job mid-install.
@@ -37,7 +35,7 @@
     - df -h .
     - git submodule sync --recursive
     - git submodule update --init --recursive
-    - bash Tools/setup_linux.sh
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
   image:
     name: $CI_REGISTRY_IMAGE/ci-ubuntu2604:latest
   tags:
@@ -52,19 +50,17 @@
   interruptible: true
   dependencies: []
   # Registry image with the distro packages baked in, built by linux_ci_images
-  # from Tools/docker/Dockerfile.fedora44. The setup_linux.sh call below builds the
-  # source deps (ECM + layer-shell-qt).
+  # from Tools/docker/Dockerfile.fedora44. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
   before_script:
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
-    # replace any copy a previous job left in the shared builds volume.
-    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
+    - bash Tools/docker/link_baked_deps.sh
     - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
-    - bash Tools/setup_linux.sh
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
   image:
     name: $CI_REGISTRY_IMAGE/ci-fedora44:latest
   tags:
@@ -79,19 +75,17 @@
   interruptible: true
   dependencies: []
   # Registry image with the distro packages baked in, built by linux_ci_images
-  # from Tools/docker/Dockerfile.arch. The setup_linux.sh call below builds the
-  # source deps (ECM + layer-shell-qt).
+  # from Tools/docker/Dockerfile.arch. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
   before_script:
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    # vcpkg and Qt are prebuilt in the image (Tools/docker/bake_toolchain.sh). Links
-    # replace any copy a previous job left in the shared builds volume.
-    - for dep in vcpkg aqt; do [ -d "/opt/screenplay/$dep" ] || continue; [ -L "../$dep" ] || rm -rf "../$dep"; ln -sfn "/opt/screenplay/$dep" "../$dep"; done
+    - bash Tools/docker/link_baked_deps.sh
     - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
-    - bash Tools/setup_linux.sh
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
   image:
     name: $CI_REGISTRY_IMAGE/ci-arch:latest
   tags:

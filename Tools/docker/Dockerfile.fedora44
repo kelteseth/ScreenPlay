@@ -9,16 +9,18 @@
 #   ./Tools/docker/build_images.sh fedora44
 #   docker run --rm -it -v "$PWD":/src -w /src <image> bash
 #
-# The vcpkg packages and Qt are baked in too (bake_toolchain.sh).
+# The dependencies setup.py and setup_linux.sh install are baked in too
+# (bake_toolchain.sh).
 FROM fedora:44
 
 COPY Tools/setup_linux.sh /tmp/setup_linux.sh
 RUN bash /tmp/setup_linux.sh --system-deps && rm -f /tmp/setup_linux.sh
 
-# vcpkg packages and Qt, see bake_toolchain.sh.
+# vcpkg packages, Qt, Godot, FFmpeg, ECM and layer-shell-qt, see bake_toolchain.sh.
 COPY pyproject.toml uv.lock /opt/screenplay/src/
 COPY Tools/docker/bake_toolchain.sh Tools/setup.py Tools/defines.py Tools/util.py \
      Tools/execute_util.py Tools/rich_console.py Tools/download_util.py \
      Tools/download_ffmpeg.py Tools/setup_godot.py Tools/macos_make_universal.py \
+     Tools/setup_linux.sh \
      /opt/screenplay/src/Tools/
 RUN bash /opt/screenplay/src/Tools/bake_toolchain.sh

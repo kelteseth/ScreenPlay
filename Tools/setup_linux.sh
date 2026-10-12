@@ -144,9 +144,9 @@ setup_repo() {
     fi
 }
 
-# Build the source dependencies (extra-cmake-modules, layer-shell-qt). These are
-# built per checkout because they link against the repo-pinned Qt from aqt, so
-# they cannot be baked into the CI base image.
+# Build the source dependencies (extra-cmake-modules, layer-shell-qt). They link
+# against the Qt from aqt, so they must be built after setup.py installed it; the
+# CI images do both in Tools/docker/bake_toolchain.sh.
 build_source_deps() {
     # Get project root and validate directory structure
     local project_root=$(get_project_root)
