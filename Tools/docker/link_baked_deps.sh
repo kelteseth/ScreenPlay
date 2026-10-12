@@ -9,7 +9,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-for pair in vcpkg:../vcpkg aqt:../aqt godot:ThirdParty/Godot ffmpeg:ThirdParty/ffmpeg; do
+for pair in vcpkg:../vcpkg aqt:../aqt godot:ThirdParty/Godot ffmpeg:ThirdParty/ffmpeg \
+    layer-shell-qt:ThirdParty/layer-shell-qt; do
     src="/opt/screenplay/${pair%%:*}"
     dst="${pair#*:}"
     [ -d "$src" ] || continue

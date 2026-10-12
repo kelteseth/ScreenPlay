@@ -23,6 +23,9 @@ touch /opt/screenplay/.source-deps-installed
 
 mv ThirdParty/Godot /opt/screenplay/godot
 mv ThirdParty/ffmpeg /opt/screenplay/ffmpeg
+# The build compiles layer-shell-qt from this source tree (ThirdParty/CMakeLists.txt),
+# so the job needs it in its checkout, not only the installed copy.
+mv ThirdParty/layer-shell-qt /opt/screenplay/layer-shell-qt
 # The export templates cover every platform (over 1 GB); CI only exports for Linux.
 find "$HOME/.local/share/godot/export_templates" -type f ! -name 'linux_*' ! -name version.txt -delete
 
