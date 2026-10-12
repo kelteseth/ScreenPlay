@@ -2,6 +2,7 @@
 
 #include "wifibackend.h"
 
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
