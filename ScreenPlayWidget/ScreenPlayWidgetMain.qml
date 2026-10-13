@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Effects
 import QtQuick.Shapes
-import QtWebEngine
 import ScreenPlayWidget
 import ScreenPlayCore as SPCore
 
@@ -137,7 +136,7 @@ Item {
                     loader.source = Qt.resolvedUrl(Widget.projectSourceFileAbsolute)
                     break
                 case SPCore.ContentTypes.InstalledType.HTMLWidget:
-                    loader.sourceComponent = webViewComponent
+                    loader.source = Qt.resolvedUrl("qml/HtmlWidget.qml")
                     break
                 }
             }
@@ -192,21 +191,6 @@ Item {
             if (root.userResized)
                 return
             root.height = loader.item.implicitHeight
-        }
-    }
-
-    Component {
-        id: webViewComponent
-
-        WebEngineView {
-            id: webView
-
-            backgroundColor: "transparent"
-            anchors.fill: parent
-            onJavaScriptConsoleMessage: print(lineNumber, message)
-            Component.onCompleted: {
-                webView.url = Qt.resolvedUrl(Widget.sourcePath)
-            }
         }
     }
 

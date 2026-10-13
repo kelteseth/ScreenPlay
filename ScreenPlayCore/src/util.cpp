@@ -292,22 +292,24 @@ QString Util::bundledExampleContentPath()
 
 /*!
   \brief Registers the fonts bundled with the manager (assets/fonts, or
-         Contents/Resources/fonts on macOS) with QFontDatabase. The manager,
-         wallpaper and widget processes all call it so their QML renders in the
-         font requested by qtquickcontrols2.conf instead of the system default.
+         Contents/Resources/fonts on macOS) with QFontDatabase, so its QML
+         renders in the font requested by qtquickcontrols2.conf instead of the
+         system default.
+
+  On Windows this costs about 110 MB of private memory per process: the
+  DirectWrite font database copies a font's data once per face
+  (QTBUG-140447), and Google Sans Flex has 18 named instances. The wallpaper
+  and widget processes therefore do not call it, since one runs per
+  wallpaper and widget.
 */
 void Util::loadBundledFonts()
 {
     const QString appDir = QGuiApplication::applicationDirPath();
-    // Deploy builds put every executable next to assets/fonts. Dev builds put
-    // SPWallpaper and SPWidget in their own build folders beside the manager's
-    // (see Settings::setupWidgetAndWindowPaths), and only the manager's has the fonts.
     const QStringList candidates {
 #if defined(Q_OS_MACOS)
         appDir + "/../Resources/fonts/",
 #endif
         appDir + "/assets/fonts/",
-        appDir + "/../ScreenPlay/assets/fonts/",
     };
     const auto found = std::ranges::find_if(candidates, [](const QString& path) {
         const QDir dir(path);

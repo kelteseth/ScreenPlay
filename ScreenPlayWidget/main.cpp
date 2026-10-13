@@ -11,7 +11,6 @@
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/logginghandler.h"
-#include "ScreenPlayCore/util.h"
 #include "src/widgetwindow.h"
 #include <tester/TesterServer.h>
 
@@ -26,45 +25,55 @@ int main(int argc, char* argv[])
 {
 
     using namespace ScreenPlay;
+
+    // If we start with only one argument (path, appID, type),
+    // it means we want to test a single widget
+    const bool standalone = argc == 1;
+    const QList<QPair<QString, ContentTypes::InstalledType>> contentFolder = {
+        { "/widget_weather", ContentTypes::InstalledType::QMLWidget }, // 0
+        { "/widget_system_stats", ContentTypes::InstalledType::QMLWidget }, // 1 (Note: CPU load Windows only)
+        { "/widget_hello_world", ContentTypes::InstalledType::QMLWidget }, // 2
+        { "/widget_year_countdown", ContentTypes::InstalledType::QMLWidget }, // 3
+        { "/widget_analog_clock", ContentTypes::InstalledType::QMLWidget }, // 4
+        { "/widget_digital_clock", ContentTypes::InstalledType::QMLWidget }, // 5
+        { "/widget_rss_hackernews", ContentTypes::InstalledType::QMLWidget }, // 6
+        { "/widget_rss_guardian", ContentTypes::InstalledType::QMLWidget }, // 7
+        { "/widget_xkcd", ContentTypes::InstalledType::QMLWidget }, // 8
+        { "/widget_audio_bars", ContentTypes::InstalledType::QMLWidget }, // 9
+        { "/widget_audio_shader", ContentTypes::InstalledType::QMLWidget }, // 10
+        { "/widget_cpu_cores", ContentTypes::InstalledType::QMLWidget }, // 11 (Note: per-core Windows only)
+        { "/widget_network_speed", ContentTypes::InstalledType::QMLWidget }, // 12
+        { "/widget_battery", ContentTypes::InstalledType::QMLWidget }, // 13
+        { "/widget_disk_usage", ContentTypes::InstalledType::QMLWidget }, // 14
+        { "/widget_calendar", ContentTypes::InstalledType::QMLWidget }, // 15
+        { "/widget_sun_moon", ContentTypes::InstalledType::QMLWidget }, // 16
+        { "/widget_now_playing", ContentTypes::InstalledType::QMLWidget }, // 17
+        { "/widget_wifi", ContentTypes::InstalledType::QMLWidget }, // 18
+        { "/widget_twitch_live", ContentTypes::InstalledType::QMLWidget }, // 19
+    };
+    const int index = 17;
+
     // Lets keep using it until: https://bugreports.qt.io/browse/QTBUG-109401
-    QtWebEngineQuick::initialize();
+    // QtWebEngineQuick::initialize() must run before QGuiApplication exists,
+    // so the type comes from the raw arguments. QML widgets never set up
+    // Chromium.
+    QStringList rawArguments;
+    for (int i = 0; i < argc; ++i)
+        rawArguments.append(QString::fromLocal8Bit(argv[i]));
+    const bool htmlWidget = standalone
+        ? contentFolder.at(index).second == ContentTypes::InstalledType::HTMLWidget
+        : rawArguments.contains(QVariant::fromValue(ContentTypes::InstalledType::HTMLWidget).toString());
+    if (htmlWidget)
+        QtWebEngineQuick::initialize();
 
     QGuiApplication app(argc, argv);
-
-    Util::loadBundledFonts();
 
     std::unique_ptr<const ScreenPlayCore::LoggingHandler> logging;
 
     QStringList argumentList;
 
-    // If we start with only one argument (path, appID, type),
-    // it means we want to test a single widget
-    if (app.arguments().length() == 1) {
+    if (standalone) {
         QString exampleContentPath = QString(SCREENPLAY_SOURCE_DIR) + "/Content";
-        using namespace ScreenPlay;
-        QList<QPair<QString, ContentTypes::InstalledType>> contentFolder = {
-            { "/widget_weather", ContentTypes::InstalledType::QMLWidget }, // 0
-            { "/widget_system_stats", ContentTypes::InstalledType::QMLWidget }, // 1 (Note: CPU load Windows only)
-            { "/widget_hello_world", ContentTypes::InstalledType::QMLWidget }, // 2
-            { "/widget_year_countdown", ContentTypes::InstalledType::QMLWidget }, // 3
-            { "/widget_analog_clock", ContentTypes::InstalledType::QMLWidget }, // 4
-            { "/widget_digital_clock", ContentTypes::InstalledType::QMLWidget }, // 5
-            { "/widget_rss_hackernews", ContentTypes::InstalledType::QMLWidget }, // 6
-            { "/widget_rss_guardian", ContentTypes::InstalledType::QMLWidget }, // 7
-            { "/widget_xkcd", ContentTypes::InstalledType::QMLWidget }, // 8
-            { "/widget_audio_bars", ContentTypes::InstalledType::QMLWidget }, // 9
-            { "/widget_audio_shader", ContentTypes::InstalledType::QMLWidget }, // 10
-            { "/widget_cpu_cores", ContentTypes::InstalledType::QMLWidget }, // 11 (Note: per-core Windows only)
-            { "/widget_network_speed", ContentTypes::InstalledType::QMLWidget }, // 12
-            { "/widget_battery", ContentTypes::InstalledType::QMLWidget }, // 13
-            { "/widget_disk_usage", ContentTypes::InstalledType::QMLWidget }, // 14
-            { "/widget_calendar", ContentTypes::InstalledType::QMLWidget }, // 15
-            { "/widget_sun_moon", ContentTypes::InstalledType::QMLWidget }, // 16
-            { "/widget_now_playing", ContentTypes::InstalledType::QMLWidget }, // 17
-            { "/widget_wifi", ContentTypes::InstalledType::QMLWidget }, // 18
-            { "/widget_twitch_live", ContentTypes::InstalledType::QMLWidget }, // 19
-        };
-        const int index = 9;
         QString projectPath = exampleContentPath + contentFolder.at(index).first;
 
         // Lets center the widget
@@ -83,7 +92,9 @@ int main(int argc, char* argv[])
                 "--posX", QString::number(center.x()),
                 "--posY", QString::number(center.y()),
                 "--mainapppid", "1",
-                "--anonymoustelemetry", "true" });
+                "--anonymoustelemetry", "true",
+                "--cornerradius", "8",
+                "--theme", "Dark" });
     } else {
         argumentList = app.arguments();
     }

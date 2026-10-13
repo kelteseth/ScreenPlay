@@ -18,7 +18,7 @@ elseif(UNIX)
     set(INTEGRATION_SOURCES src/widgetintegration_linux.cpp)
 endif()
 
-set(QML qml/Test.qml ScreenPlayWidgetMain.qml)
+set(QML qml/HtmlWidget.qml qml/Test.qml ScreenPlayWidgetMain.qml)
 
 set(RESOURCES
     # cmake-format: sort

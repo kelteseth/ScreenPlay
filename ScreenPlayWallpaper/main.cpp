@@ -38,8 +38,6 @@ int main(int argc, char* argv[])
 
     QGuiApplication app(argc, argv);
 
-    Util::loadBundledFonts();
-
     QCoreApplication::setApplicationName("ScreenPlayWallpaper");
     QCoreApplication::setApplicationVersion("1.0.0");
     std::unique_ptr<const ScreenPlayCore::LoggingHandler> logging;
