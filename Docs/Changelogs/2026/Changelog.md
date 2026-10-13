@@ -332,7 +332,7 @@ Period: 2026-01-01 – present
 - **`Storage` reported `isReadOnly` as `isReady`**, so every mounted drive looked read-only, and announced one row too many when it loaded.
 
 **Widgets**
-- **Widgets on macOS sat at the normal window level.** Only `FramelessWindowHint` was set, so a widget dropped behind whatever you focused, appeared in Mission Control and Cmd-Tab, and did not follow you across Spaces. Widgets now use a floating window level with the same collection behaviour the wallpaper already used, and stay visible when another app takes focus.
+- **Widgets on macOS sat at the normal window level.** Only `FramelessWindowHint` was set, so a widget dropped behind whatever you focused, appeared in Mission Control and Cmd-Tab, and did not follow you across Spaces. Widgets now sit on the desktop like the macOS widgets: above the wallpaper and the Finder icons, so they can still be clicked, but below every app window. They follow you across Spaces, stay out of Mission Control and Cmd-Tab, and stay visible when another app takes focus.
 - **Widgets had no window setup at all on Linux** — the platform branch only covered Windows and macOS, so a widget was a normal decorated window with a title bar underneath its own chrome. It is now a frameless utility window that stays out of the taskbar and window switcher.
 - `widget_year_countdown` never declared an `implicitHeight`, so it was laid out at the 100 px fallback height instead of its intended size.
 - **Analog clock had no second hand and showed wrong times.** Two of its images were never shipped. Cities with a half-hour offset (Mumbai) showed the wrong hour, and daylight saving time was ignored.

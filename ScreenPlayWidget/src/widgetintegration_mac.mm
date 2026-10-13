@@ -11,12 +11,17 @@ id gSpaceObserver = nil;
 id gFrameObserver = nil;
 
 // Follows the user across Spaces, stays put during Mission Control and keeps
-// the widget out of Cmd-Tab and the window cycle. FullScreenAuxiliary lets it
-// stay visible over another app's fullscreen window.
+// the widget out of Cmd-Tab and the window cycle.
 constexpr NSUInteger kWidgetCollectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces
     | NSWindowCollectionBehaviorStationary
-    | NSWindowCollectionBehaviorIgnoresCycle
-    | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    | NSWindowCollectionBehaviorIgnoresCycle;
+
+// On the desktop like the macOS widgets: above the wallpaper (desktop level + 1)
+// and the Finder icons, so it still gets clicks, but below every app window.
+NSInteger widgetWindowLevel()
+{
+    return CGWindowLevelForKey(kCGDesktopIconWindowLevelKey) + 1;
+}
 
 NSWindow* resolveWindow(void* cocoaWindowOrView)
 {
@@ -41,8 +46,7 @@ void applyWindowLevel(NSWindow* window)
         return;
     }
 
-    // Above ordinary application windows but below screen savers and alerts.
-    [window setLevel:NSFloatingWindowLevel];
+    [window setLevel:widgetWindowLevel()];
     [window setCollectionBehavior:kWidgetCollectionBehavior];
 
     // Without this the widget disappears as soon as another app is focused.
@@ -145,6 +149,7 @@ void setBackdropEnabledImpl(void* cocoaWindowOrView, const bool enabled, const d
     [backdrop setBackgroundColor:[NSColor clearColor]];
     [backdrop setHasShadow:NO];
     [backdrop setIgnoresMouseEvents:YES];
+    [backdrop setLevel:widgetWindowLevel()];
     [backdrop setCollectionBehavior:kWidgetCollectionBehavior];
     [backdrop setAnimationBehavior:NSWindowAnimationBehaviorNone];
 
