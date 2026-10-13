@@ -197,9 +197,16 @@ ScreenPlay is a **multi-process** app, and most real bugs live at its seams.
   `tst_sdk` covers them.
 - All framing goes through `ScreenPlay::IpcFrameBuffer`. Never parse `readAll()`
   directly — local sockets coalesce and split frames.
-- Platform guards use Qt's macros only: `Q_OS_WIN`, `Q_OS_MACOS`, `Q_OS_LINUX`
-  (`Q_OS_MAC` / `Q_OS_WINDOWS` also occur; prefer the first three in new code).
-  Never `_WIN32`, `__APPLE__` or `__linux__`.
+- **Prefer a runtime platform check to `#ifdef`** when the code compiles on every
+  platform anyway: `QOperatingSystemVersion::currentType() ==
+  QOperatingSystemVersion::Windows` / `MacOS` (as `util.cpp` does). Every branch
+  then gets compiled, and with it type-checked, on every platform, so a typo in
+  the macOS branch can't hide until the macOS build. Keep `#ifdef` for code that
+  only compiles on one platform: platform headers (`qt_windows.h`, Cocoa),
+  platform-only APIs or symbols, and `.mm` files.
+- Where an `#ifdef` is needed, use Qt's macros only: `Q_OS_WIN`, `Q_OS_MACOS`,
+  `Q_OS_LINUX` (`Q_OS_MAC` / `Q_OS_WINDOWS` also occur; prefer the first three
+  in new code). Never `_WIN32`, `__APPLE__` or `__linux__`.
 - Centralised platform helpers already exist — `Util::ffmpegExecutable()`,
   `Util::isFFmpegBundled()`, `Util::bundledExampleContentPath()`,
   `applyGraphicsApi()`. Use them instead of adding another `#ifdef` block.

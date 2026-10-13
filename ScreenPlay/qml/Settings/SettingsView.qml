@@ -119,7 +119,7 @@ Item {
                             id: folderDialogSaveLocation
                             currentFolder: App.globalVariables.localStoragePath
                             onAccepted: {
-                                App.settings.setLocalStoragePath(folderDialogSaveLocation.currentFolder)
+                                App.settings.setLocalStoragePath(folderDialogSaveLocation.selectedFolder)
                             }
                         }
                     }
@@ -128,11 +128,10 @@ Item {
                         id: txtDirChangesInfo
 
                         text: {
-                            let text = qsTr("Important: Changing this directory has no effect on the workshop download path. ScreenPlay only supports having one content folder! Example Steam paths:\n")
-                            if (App.globalVariables.isSteamVersion()) {
-                                text += "\n    C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\672870\\"
-                                text += "\n    F:\\SteamLibrary\\steamapps\\\workshop\\content\\672870\\"
-                            }
+                            let text = qsTr("Important: Changing this directory has no effect on the workshop download path. ScreenPlay only supports having one content folder!")
+                            if (App.globalVariables.isSteamVersion())
+                                text += qsTr("\nSteam Workshop folder:") + "\n    " + App.settings.typicalSteamWorkshopPath()
+                            return text
                         }
 
                         color: Qt.darker(Material.foreground)

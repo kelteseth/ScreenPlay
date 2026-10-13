@@ -499,63 +499,87 @@ Item {
     Pane {
         id: invalidStoragePathView
         anchors.centerIn: parent
+        width: Math.min(parent.width - 80, 640)
         visible: !isValid && root.installedLoadingFinished
         enabled: visible
+        padding: 24
         property bool isValid: (App.globalVariables.localStoragePath + "") !== ""
+        property bool isSteam: App.globalVariables.isSteamVersion()
+        property bool searchFailed: false
 
         contentItem: ColumnLayout {
-            anchors.centerIn: parent
-            width: parent.width
-            spacing: 16
+            spacing: 12
 
             Label {
                 Layout.fillWidth: true
-                Layout.bottomMargin: 8
                 horizontalAlignment: Text.AlignHCenter
                 color: Material.accentColor
                 font.pixelSize: 18
-                text: qsTr("⚠️ Storage Path Issue")
+                text: invalidStoragePathView.isSteam ? qsTr("Steam Workshop folder not found") : qsTr("Content folder not found")
                 wrapMode: Text.WordWrap
             }
 
             Label {
                 Layout.fillWidth: true
                 color: Material.secondaryTextColor
-                text: App.globalVariables.isStandaloneVersion() ? qsTr("Unable to access content storage location") : qsTr("Unable to access Steam Workshop folder")
-                wrapMode: Text.WordWrap
-            }
-
-            Label {
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                color: Material.secondaryTextColor
-                text: {
-                    if (App.globalVariables.isStandaloneVersion()) {
-                        qsTr("This could be due to:\n• Missing write permissions\n• Antivirus blocking access\n• Storage path no longer exists\n\nTry:\n• Running ScreenPlay as administrator\n• Checking your antivirus settings\n• Reinstalling ScreenPlay")
-                    } else {
-                        qsTr("This could be due to:\n• Steam is not installed\n• Steam Workshop folder is inaccessible\n• Missing write permissions\n\nTry:\n• Starting Steam first\n• Running ScreenPlay through Steam\n• Verifying game files in Steam\n• Reinstalling ScreenPlay through Steam")
-                    }
-                }
-
+                text: invalidStoragePathView.isSteam ? qsTr("ScreenPlay stores your wallpapers and widgets in the Steam Workshop folder, but could not find a Steam library on this computer. Start Steam and search again, or choose the folder yourself. It is usually here:") : qsTr("Choose a folder where ScreenPlay stores your wallpapers and widgets.")
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
             }
 
-            RowLayout {
-                Layout.topMargin: 20
+            TextField {
                 Layout.fillWidth: true
+                visible: invalidStoragePathView.isSteam
+                readOnly: true
+                selectByMouse: true
+                text: App.settings.typicalSteamWorkshopPath()
+            }
+
+            Label {
+                Layout.fillWidth: true
+                visible: invalidStoragePathView.isSteam
+                color: Material.secondaryTextColor
+                text: qsTr("If you keep games in another Steam library, choose the \"steamapps/workshop/content/672870\" folder inside it. Create the folder if it does not exist yet.")
+                wrapMode: Text.WordWrap
+                lineHeight: 1.2
+            }
+
+            Label {
+                Layout.fillWidth: true
+                visible: invalidStoragePathView.searchFailed
+                color: Material.color(Material.Orange)
+                text: qsTr("Still no Steam library found. Please choose the folder yourself.")
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.topMargin: 12
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
 
                 Button {
-                    text: qsTr("Set content folder path")
-                    onClicked: App.uiAppStateSignals.setNavigation("Settings")
+                    visible: invalidStoragePathView.isSteam
+                    text: qsTr("Search again")
+                    onClicked: invalidStoragePathView.searchFailed = !App.settings.initSteamInstalledPath()
                     icon {
-                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_settings.svg"
+                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_search.svg"
                         width: 20
                         height: 20
                     }
                 }
                 Button {
-                    text: qsTr("Get help in the forums")
+                    text: qsTr("Choose folder")
+                    highlighted: true
+                    onClicked: storagePathFolderDialog.open()
+                    icon {
+                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_folder_open.svg"
+                        width: 20
+                        height: 20
+                    }
+                }
+                Button {
+                    text: qsTr("Get help")
+                    flat: true
                     onClicked: Qt.openUrlExternally("https://forum.screen-play.app/")
                     icon {
                         source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_open_in_new_black.svg"
@@ -564,6 +588,11 @@ Item {
                     }
                 }
             }
+        }
+
+        FolderDialog {
+            id: storagePathFolderDialog
+            onAccepted: App.settings.setLocalStoragePath(storagePathFolderDialog.selectedFolder)
         }
     }
 

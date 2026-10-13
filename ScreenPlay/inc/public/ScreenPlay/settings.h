@@ -121,6 +121,8 @@ public:
     bool includeExampleContent() const { return m_includeExampleContent; }
     bool isDeployVersion() const { return m_isDeployVersion; }
     void writeDefaultProfiles();
+    Q_INVOKABLE bool initSteamInstalledPath();
+    Q_INVOKABLE QString typicalSteamWorkshopPath() const;
 
     QVersionNumber getProfilesVersion() const;
 
@@ -190,9 +192,6 @@ public slots:
 
 private:
     void setupInstalledPath();
-    void initSteamInstalledPath();
-    QString findSteamPath();
-    void initStandaloneStoragePath();
     QString fixLanguageCode(const QString& languageCode);
 
 private:
