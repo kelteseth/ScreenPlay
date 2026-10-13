@@ -1,5 +1,5 @@
 {
-    "description": "Simple widget with interactive slider and animated rectangle",
+    "description": "Starter example: a slider bound to a square, with theme colours and scaling",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [
@@ -10,6 +10,6 @@
         "animation",
         "qml"
     ],
-    "title": "widget_hello_world",
+    "title": "Hello World",
     "type": "qmlWidget"
 }

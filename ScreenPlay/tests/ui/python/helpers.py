@@ -40,7 +40,15 @@ EXAMPLE_HTML = 4
 EXAMPLE_QML = 5
 EXAMPLE_QML_PARTICLES = 6
 EXAMPLE_GODOT = 7
+EXAMPLE_WIDGET_ANALOG_CLOCK = 8
+EXAMPLE_WIDGET_DIGITAL_CLOCK = 9
 EXAMPLE_WIDGET_HELLO_WORLD = 10
+EXAMPLE_WIDGET_RSS_GUARDIAN = 11
+EXAMPLE_WIDGET_RSS_HACKERNEWS = 12
+EXAMPLE_WIDGET_SYSTEM_STATS = 13
+EXAMPLE_WIDGET_WEATHER = 14
+EXAMPLE_WIDGET_XKCD = 15
+EXAMPLE_WIDGET_YEAR_COUNTDOWN = 16
 EXAMPLE_WIDGET_AUDIO_BARS = 17
 EXAMPLE_WIDGET_AUDIO_SHADER = 18
 EXAMPLE_WIDGET_CPU_CORES = 19
@@ -56,7 +64,11 @@ EXAMPLE_WIDGET_TWITCH_LIVE = 27
 
 def sandbox_appdata_dir() -> Path | None:
     """The app's --isolated-appdata dir (Qt test-mode AppLocalDataLocation),
-    holding the sandboxed profiles.json and settings.ini. Windows only."""
+    holding the sandboxed profiles.json and settings.ini. None on Linux, where
+    the path is not wired up yet."""
+    if sys.platform == "darwin":
+        # Qt's test mode moves the whole home-relative path under ~/.qttest.
+        return Path.home() / ".qttest" / "Library" / "Application Support" / "ScreenPlay" / "ScreenPlay"
     if sys.platform != "win32":
         return None
     local = os.environ.get("LOCALAPPDATA")

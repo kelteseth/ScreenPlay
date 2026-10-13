@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import ScreenPlaySysInfo
@@ -12,8 +13,8 @@ Item {
     // Design size this widget was laid out for. Every hard-coded dimension
     // below is multiplied by scaleFactor so the widget stays proportional
     // when the user resizes it.
-    readonly property real designWidth: 800
-    readonly property real designHeight: 800
+    readonly property real designWidth: 300
+    readonly property real designHeight: 300
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
     implicitWidth: designWidth
@@ -84,11 +85,17 @@ Item {
         }
     }
 
+    // Sits below the ring rather than across it, so the idle ring stays clean.
     Text {
         visible: !audio.available
-        anchors.centerIn: parent
-        text: "Waiting for system audio…"
-        color: Material.secondaryTextColor
-        font.pixelSize: Math.max(1, Math.round(20 * root.scaleFactor))
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Math.round(16 * root.scaleFactor)
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
+        text: qsTr("Waiting for system audio…")
+        color: Qt.alpha(Material.foreground, 0.55)
+        font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
     }
 }

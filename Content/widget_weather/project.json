@@ -1,5 +1,5 @@
 {
-    "description": "Weather widget displaying current conditions and forecast",
+    "description": "Today's weather and a six-day forecast for your city",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [
@@ -9,6 +9,6 @@
         "api",
         "qml"
     ],
-    "title": "weather",
+    "title": "Weather",
     "type": "qmlWidget"
 }

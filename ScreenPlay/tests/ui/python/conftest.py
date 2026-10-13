@@ -69,6 +69,8 @@ def _find_app() -> Path:
         REPO_ROOT / "build" / "ScreenPlay" / exe_name,
     ]
     candidates.extend(REPO_ROOT.glob(f"Build/**/{exe_name}"))
+    # On macOS the app is a bundle named ScreenPlay.app.
+    candidates.extend(REPO_ROOT.glob("Build/*/ScreenPlay.app/Contents/MacOS/ScreenPlay"))
     for c in candidates:
         if c.is_file():
             return c

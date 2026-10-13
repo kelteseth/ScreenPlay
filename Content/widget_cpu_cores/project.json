@@ -1,5 +1,5 @@
 {
-    "description": "Live per-core CPU load meters with a color-coded heat scale",
+    "description": "Live per-core CPU load as slim bars with the overall usage and CPU model",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [

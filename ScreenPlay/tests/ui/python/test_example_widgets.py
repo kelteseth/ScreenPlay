@@ -1,39 +1,62 @@
 # SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 """Shipped example widgets start and load their QML without errors.
 
-Each widget runs in its own SPWidget process, out of chuck's reach, so the
-test checks what the manager sees (the widget counted as running) and what
-the widget process logged: a missing import, a type the module does not
-export or a script error in main.qml all end up in its log file.
+Each widget runs in its own SPWidget process with its own tester server
+(helpers.widget_tester_port). The widget host only fades in once its content
+Loader is Ready, so a widget whose main.qml fails to load never reaches
+opacity 1. A screenshot of every widget is saved for review. Script errors
+after loading do not stop the fade-in; those are caught from the widget's
+log file where it is known for the platform.
 """
 from __future__ import annotations
 
 import asyncio
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
 import pytest
 from chuck import ChuckClient
 from helpers import (
+    EXAMPLE_WIDGET_ANALOG_CLOCK,
+    EXAMPLE_WIDGET_AUDIO_BARS,
+    EXAMPLE_WIDGET_AUDIO_SHADER,
+    EXAMPLE_WIDGET_BATTERY,
     EXAMPLE_WIDGET_CALENDAR,
+    EXAMPLE_WIDGET_CPU_CORES,
+    EXAMPLE_WIDGET_DIGITAL_CLOCK,
     EXAMPLE_WIDGET_DISK_USAGE,
+    EXAMPLE_WIDGET_HELLO_WORLD,
+    EXAMPLE_WIDGET_NETWORK_SPEED,
     EXAMPLE_WIDGET_NOW_PLAYING,
+    EXAMPLE_WIDGET_RSS_GUARDIAN,
+    EXAMPLE_WIDGET_RSS_HACKERNEWS,
     EXAMPLE_WIDGET_SUN_MOON,
+    EXAMPLE_WIDGET_SYSTEM_STATS,
     EXAMPLE_WIDGET_TWITCH_LIVE,
+    EXAMPLE_WIDGET_WEATHER,
     EXAMPLE_WIDGET_WIFI,
+    EXAMPLE_WIDGET_XKCD,
+    EXAMPLE_WIDGET_YEAR_COUNTDOWN,
     MANAGER,
+    child_client,
     find_index_by_example,
+    widget_tester_port,
 )
 
 _QML_ERROR = re.compile(
-    r"main\.qml.*(error|is not a type|is not installed|TypeError|ReferenceError|Cannot assign|Unable to assign)",
+    r"\.qml:\d+.*(error|is not a type|is not installed|TypeError|ReferenceError|Cannot assign|Unable to assign|Cannot open)",
     re.IGNORECASE,
 )
 
 
 def _log_dir() -> Path | None:
+    if sys.platform == "darwin":
+        # Widget processes do not get --isolated-appdata, so they log to the
+        # real cache dir.
+        return Path.home() / "Library" / "Caches" / "ScreenPlay" / "Logs"
     temp = os.environ.get("TEMP") or os.environ.get("TMP")
     return Path(temp) / "ScreenPlay" / "Logs" if temp else None
 
@@ -41,7 +64,7 @@ def _log_dir() -> Path | None:
 def _widget_log_errors(since: float) -> list[str]:
     log_dir = _log_dir()
     if log_dir is None or not log_dir.is_dir():
-        pytest.skip("widget log directory not found")
+        return []
     errors: list[str] = []
     for log in log_dir.glob("*ScreenPlayWidget_*.log"):
         if log.stat().st_mtime < since:
@@ -76,27 +99,50 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "example",
+    ("example", "folder"),
     [
-        pytest.param(EXAMPLE_WIDGET_DISK_USAGE, id="disk_usage"),
-        pytest.param(EXAMPLE_WIDGET_CALENDAR, id="calendar"),
-        pytest.param(EXAMPLE_WIDGET_SUN_MOON, id="sun_moon"),
-        pytest.param(EXAMPLE_WIDGET_NOW_PLAYING, id="now_playing"),
-        pytest.param(EXAMPLE_WIDGET_WIFI, id="wifi"),
-        pytest.param(EXAMPLE_WIDGET_TWITCH_LIVE, id="twitch_live"),
+        pytest.param(EXAMPLE_WIDGET_ANALOG_CLOCK, "widget_analog_clock", id="analog_clock"),
+        pytest.param(EXAMPLE_WIDGET_DIGITAL_CLOCK, "widget_digital_clock", id="digital_clock"),
+        pytest.param(EXAMPLE_WIDGET_HELLO_WORLD, "widget_hello_world", id="hello_world"),
+        pytest.param(EXAMPLE_WIDGET_RSS_GUARDIAN, "widget_rss_guardian", id="rss_guardian"),
+        pytest.param(EXAMPLE_WIDGET_RSS_HACKERNEWS, "widget_rss_hackernews", id="rss_hackernews"),
+        pytest.param(EXAMPLE_WIDGET_SYSTEM_STATS, "widget_system_stats", id="system_stats"),
+        pytest.param(EXAMPLE_WIDGET_WEATHER, "widget_weather", id="weather"),
+        pytest.param(EXAMPLE_WIDGET_XKCD, "widget_xkcd", id="xkcd"),
+        pytest.param(EXAMPLE_WIDGET_YEAR_COUNTDOWN, "widget_year_countdown", id="year_countdown"),
+        pytest.param(EXAMPLE_WIDGET_AUDIO_BARS, "widget_audio_bars", id="audio_bars"),
+        pytest.param(EXAMPLE_WIDGET_AUDIO_SHADER, "widget_audio_shader", id="audio_shader"),
+        pytest.param(EXAMPLE_WIDGET_CPU_CORES, "widget_cpu_cores", id="cpu_cores"),
+        pytest.param(EXAMPLE_WIDGET_NETWORK_SPEED, "widget_network_speed", id="network_speed"),
+        pytest.param(EXAMPLE_WIDGET_BATTERY, "widget_battery", id="battery"),
+        pytest.param(EXAMPLE_WIDGET_DISK_USAGE, "widget_disk_usage", id="disk_usage"),
+        pytest.param(EXAMPLE_WIDGET_CALENDAR, "widget_calendar", id="calendar"),
+        pytest.param(EXAMPLE_WIDGET_SUN_MOON, "widget_sun_moon", id="sun_moon"),
+        pytest.param(EXAMPLE_WIDGET_NOW_PLAYING, "widget_now_playing", id="now_playing"),
+        pytest.param(EXAMPLE_WIDGET_WIFI, "widget_wifi", id="wifi"),
+        pytest.param(EXAMPLE_WIDGET_TWITCH_LIVE, "widget_twitch_live", id="twitch_live"),
     ],
 )
-async def test_example_widget_starts_cleanly(harness_port: int, example: int) -> None:
+async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, example: int, folder: str) -> None:
     async with ChuckClient(port=harness_port) as app:
         await app.wait("gridView", property="visible", value=True, timeout=10000)
         started = time.time() - 1
         try:
             await _start_widget(app, example)
             await app.wait(MANAGER, property="activeWidgetsCounter", value=1, timeout=20000)
-            # Let the widget load its QML and run its first backend poll.
-            await asyncio.sleep(4)
+            port = await widget_tester_port(app, folder)
+            async with child_client(port) as widget:
+                # Opacity 1 is only reached once main.qml loaded.
+                await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+                size = await widget.get("widgetRoot", props="width,height")
+                assert size["width"] > 0 and size["height"] > 0, size
+                # Let the widget run its first backend poll before the shot.
+                await asyncio.sleep(3)
+                shot = tmp_path / f"{folder}.png"
+                await widget.screenshot(save_to=shot)
+                print(f"widget screenshot: {shot}")
             assert (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] >= 1, (
-                "widget process exited right after starting"
+                "widget process exited after starting"
             )
         finally:
             if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:

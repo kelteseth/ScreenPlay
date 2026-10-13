@@ -1,1 +1,1 @@
-Widget that shows the latest xkcd comic with zoom support using mouse wheel and double-click to toggle between fit-to-widget and actual size. 
+Widget that shows the latest xkcd comic with its title and number. Hover the comic for its alt text, click it to open it on xkcd.com, and use the header controls to go to the previous, next or a random comic. The widget sizes itself to the comic's aspect ratio.

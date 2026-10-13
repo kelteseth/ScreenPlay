@@ -2,7 +2,8 @@
 
 A GPU-driven audio visualizer. The smoothed spectrum summary (bass / mid /
 treble / level) from `ScreenPlaySysInfo.AudioVisualizer` is fed as uniforms into a
-compiled fragment shader that renders a pulsing, flowing energy field. `time`
+compiled fragment shader that draws a ring whose outline waves with the
+spectrum. `time`
 advances once per frame through `FrameAnimation`, so it stays smooth at
 wallpaper resolution.
 

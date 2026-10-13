@@ -1,5 +1,5 @@
 {
-    "description": "Battery charge ring with charging state and estimated time remaining",
+    "description": "Battery level with charging state and estimated time remaining",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [

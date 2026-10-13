@@ -1,32 +1,45 @@
 // SPDX-License-Identifier: BSD-3-Clause
+pragma ComponentBehavior: Bound
 import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import QtQuick.Controls
+import QtQuick.Shapes
 import ScreenPlayWeather
 
 // Sunrise, sunset, day length and the moon phase. ScreenPlayWeather is only
 // used to turn the city name into coordinates; everything else is computed
 // locally with the standard sunrise equation, so nothing is fetched per day.
+// The moon phase needs no location and is shown even without a city.
 Item {
     id: root
     // Design size this widget was laid out for. Every hard-coded dimension
     // below is multiplied by scaleFactor so the widget stays proportional
     // when the user resizes it.
-    readonly property real designWidth: 420
-    readonly property real designHeight: 300
+    readonly property real designWidth: 360
+    readonly property real designHeight: 240
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
     property date now: new Date()
     readonly property bool located: geo.latitude !== 0 || geo.longtitude !== 0
     readonly property var sun: located ? sunTimes(now, geo.latitude, geo.longtitude) : null
     readonly property var moon: moonPhase(now)
+    property bool editingCity: false
+    property bool notFound: false
 
-    readonly property bool dark: Material.theme === Material.Dark
+    // Follows the host's theme, including the System setting.
+    readonly property bool dark: Material.foreground.hslLightness > 0.5
 
     implicitWidth: designWidth
     implicitHeight: designHeight
+
+    function px(value) {
+        return Math.round(value * root.scaleFactor)
+    }
+
+    function fontPx(value) {
+        return Math.max(1, Math.round(value * root.scaleFactor))
+    }
 
     function toJulian(date) {
         return date.getTime() / 86400000 + 2440587.5
@@ -75,7 +88,7 @@ Item {
         // Reference new moon: 2000-01-06 18:14 UTC.
         const age = ((toJulian(date) - 2451550.26) % synodicMonth + synodicMonth) % synodicMonth
         const phase = age / synodicMonth
-        const names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"]
+        const names = [qsTr("New moon"), qsTr("Waxing crescent"), qsTr("First quarter"), qsTr("Waxing gibbous"), qsTr("Full moon"), qsTr("Waning gibbous"), qsTr("Last quarter"), qsTr("Waning crescent")]
         return {
             "phase": phase,
             "illumination": (1 - Math.cos(2 * Math.PI * phase)) / 2,
@@ -91,11 +104,34 @@ Item {
         if (!sun)
             return ""
         if (sun.polarDay)
-            return "Sun does not set today"
+            return qsTr("24h")
         if (sun.polarNight)
-            return "Sun does not rise today"
+            return qsTr("0h")
         const minutes = Math.round((sun.sunset - sun.sunrise) / 60000)
-        return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m of daylight"
+        return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m"
+    }
+
+    function loadCity(city) {
+        root.notFound = false
+        // Drop the previous city's coordinates so its times are not shown
+        // while the new name is being looked up.
+        geo.latitude = 0
+        geo.longtitude = 0
+        if (city === "")
+            return
+        if (geo.city === city)
+            geo.city = ""
+        geo.city = city
+        lookupTimeout.restart()
+    }
+
+    function commitCity(text) {
+        root.editingCity = false
+        const city = text.trim()
+        if (city === "" || city === settings.city)
+            return
+        settings.city = city
+        root.loadCity(city)
     }
 
     Settings {
@@ -106,10 +142,14 @@ Item {
 
     ScreenPlayWeather {
         id: geo
-        Component.onCompleted: {
-            if (settings.city !== "")
-                city = settings.city
-        }
+    }
+
+    // The geocoder reports nothing for an unknown city, it just never
+    // delivers coordinates.
+    Timer {
+        id: lookupTimeout
+        interval: 15000
+        onTriggered: root.notFound = !root.located
     }
 
     Timer {
@@ -119,28 +159,158 @@ Item {
         onTriggered: root.now = new Date()
     }
 
+    Component.onCompleted: loadCity(settings.city)
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Math.round(20 * root.scaleFactor)
-        spacing: Math.round(10 * root.scaleFactor)
+        anchors.margins: root.px(16)
+        spacing: root.px(12)
 
-        TextField {
-            objectName: "sunMoonCity"
+        // City (click to edit) and today's date.
+        Item {
             Layout.fillWidth: true
-            placeholderText: "Enter your city"
-            text: settings.city
-            font.pixelSize: Math.max(1, Math.round(14 * root.scaleFactor))
-            onEditingFinished: {
-                settings.city = text
-                geo.city = text
+            Layout.preferredHeight: root.px(20)
+
+            Text {
+                objectName: "sunMoonCityLabel"
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - dateText.width - root.px(12))
+                visible: !root.editingCity
+                text: settings.city !== "" ? settings.city : qsTr("Sun & Moon")
+                elide: Text.ElideRight
+                color: Material.foreground
+                opacity: cityArea.containsMouse ? 0.9 : 0.6
+                font.pixelSize: root.fontPx(13)
+                font.weight: Font.DemiBold
+                font.underline: cityArea.containsMouse
+
+                MouseArea {
+                    id: cityArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.editingCity = true
+                }
+            }
+
+            CityInput {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width - dateText.width - root.px(12)
+                visible: root.editingCity
+            }
+
+            Text {
+                id: dateText
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM")
+                color: Material.foreground
+                opacity: 0.55
+                font.pixelSize: root.fontPx(12)
             }
         }
 
-        // The sun's path from sunrise to sunset, with its current position.
-        Canvas {
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.located
+            spacing: root.px(16)
+
+            // Sun: the arc once located, otherwise a short status. The
+            // preferred widths split the row 60 / 40 with the moon; a plain
+            // Item has no implicit width and would otherwise get nothing.
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 3
+
+                SunPath {
+                    anchors.fill: parent
+                    visible: root.located
+                }
+
+                StateMessage {
+                    anchors.fill: parent
+                    visible: !root.located && settings.city === ""
+                    title: qsTr("Sunrise & sunset")
+                    hint: qsTr("Set your city to see them")
+                    actionText: root.editingCity ? "" : qsTr("Set city")
+                    actionObjectName: "sunMoonSetCity"
+                    onActionTriggered: root.editingCity = true
+                }
+
+                StateMessage {
+                    anchors.fill: parent
+                    visible: !root.located && settings.city !== ""
+                    busy: !root.notFound
+                    title: root.notFound ? qsTr("City not found") : qsTr("Finding city…")
+                    hint: root.notFound ? qsTr("Check the name or your connection") : ""
+                    actionText: root.notFound ? qsTr("Try again") : ""
+                    actionObjectName: "sunMoonRetry"
+                    onActionTriggered: root.loadCity(settings.city)
+                }
+            }
+
+            Rectangle {
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.max(1, root.px(1))
+                color: Qt.alpha(Material.foreground, 0.1)
+            }
+
+            // Moon.
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 2
+                spacing: root.px(4)
+
+                Item {
+                    Layout.fillHeight: true
+                }
+                MoonDisc {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: root.px(52)
+                    Layout.preferredHeight: root.px(52)
+                    Layout.bottomMargin: root.px(8)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.moon.name
+                    wrapMode: Text.WordWrap
+                    color: Material.foreground
+                    font.pixelSize: root.fontPx(13)
+                    font.weight: Font.Medium
+                }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("%1% lit").arg(Math.round(root.moon.illumination * 100))
+                    color: Material.foreground
+                    opacity: 0.55
+                    font.pixelSize: root.fontPx(12)
+                    font.features: {
+                        "tnum": 1
+                    }
+                }
+                Item {
+                    Layout.fillHeight: true
+                }
+            }
+        }
+    }
+
+    // The sun's path from sunrise to sunset with its current position, and
+    // sunrise / day length / sunset underneath.
+    component SunPath: ColumnLayout {
+        spacing: root.px(8)
+
+        Item {
+            id: arcArea
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
             readonly property real progress: {
                 if (!root.sun)
@@ -149,139 +319,296 @@ Item {
                     return root.sun.polarDay ? 0.5 : -1
                 return (root.now - root.sun.sunrise) / (root.sun.sunset - root.sun.sunrise)
             }
-            onProgressChanged: requestPaint()
-            readonly property bool dark: root.dark
-            onDarkChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
+            readonly property real dotRadius: root.px(6)
+            readonly property real radius: Math.max(1, Math.min(width / 2 - dotRadius * 2, height - dotRadius * 2))
+            readonly property real cx: width / 2
+            readonly property real cy: height - Math.max(1, root.px(1))
+            readonly property real lineWidth: Math.max(1, root.px(2))
 
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                const radius = Math.min(width / 2, height) * 0.9
-                const cx = width / 2
-                const cy = height - 2
-                ctx.lineWidth = Math.max(1, 2 * root.scaleFactor)
-                ctx.strokeStyle = root.dark ? "#33ffffff" : "#33000000"
-                ctx.beginPath()
-                ctx.arc(cx, cy, radius, Math.PI, 2 * Math.PI)
-                ctx.stroke()
-                if (progress > 0) {
-                    ctx.strokeStyle = "#ff8f00"
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, radius, Math.PI, Math.PI + Math.PI * Math.min(progress, 1))
-                    ctx.stroke()
-                }
-                if (progress >= 0 && progress <= 1) {
-                    const angle = Math.PI + Math.PI * progress
-                    ctx.fillStyle = "#ffc947"
-                    ctx.beginPath()
-                    ctx.arc(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), Math.max(3, 8 * root.scaleFactor), 0, 2 * Math.PI)
-                    ctx.fill()
-                }
-            }
-        }
+            Shape {
+                id: arcShape
 
-        Row {
-            id: sunValues
-            Layout.fillWidth: true
-            visible: root.located
-            SunValue {
-                width: sunValues.width / 3
-                label: "Sunrise"
-                value: root.timeText(root.sun ? root.sun.sunrise : null)
+                // ShapePath is not an Item, so Material's attached theme does
+                // not reach it; read the colours here instead.
+                readonly property color foreground: Material.foreground
+                readonly property color accent: Material.accent
+
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                // Horizon.
+                ShapePath {
+                    strokeColor: Qt.alpha(arcShape.foreground, 0.1)
+                    strokeWidth: Math.max(1, root.px(1))
+                    fillColor: "transparent"
+                    startX: 0
+                    startY: arcArea.cy
+                    PathLine {
+                        x: arcArea.width
+                        y: arcArea.cy
+                    }
+                }
+                ShapePath {
+                    strokeColor: Qt.alpha(arcShape.foreground, 0.15)
+                    strokeWidth: arcArea.lineWidth
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [2, 3]
+                    fillColor: "transparent"
+                    PathAngleArc {
+                        centerX: arcArea.cx
+                        centerY: arcArea.cy
+                        radiusX: arcArea.radius
+                        radiusY: arcArea.radius
+                        startAngle: 180
+                        sweepAngle: 180
+                    }
+                }
+                // The part of the day already passed.
+                ShapePath {
+                    strokeColor: arcArea.progress > 0 ? arcShape.accent : "transparent"
+                    strokeWidth: arcArea.lineWidth
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc {
+                        centerX: arcArea.cx
+                        centerY: arcArea.cy
+                        radiusX: arcArea.radius
+                        radiusY: arcArea.radius
+                        startAngle: 180
+                        sweepAngle: 180 * Math.max(0, Math.min(arcArea.progress, 1))
+                    }
+                }
             }
-            SunValue {
-                width: sunValues.width / 3
-                label: "Noon"
-                value: root.timeText(root.sun ? root.sun.noon : null)
+
+            Rectangle {
+                readonly property real angle: Math.PI + Math.PI * arcArea.progress
+                visible: arcArea.progress >= 0 && arcArea.progress <= 1
+                x: arcArea.cx + arcArea.radius * Math.cos(angle) - width / 2
+                y: arcArea.cy + arcArea.radius * Math.sin(angle) - height / 2
+                width: arcArea.dotRadius * 2
+                height: width
+                radius: width / 2
+                color: Material.accent
+                border.width: root.px(3)
+                border.color: Qt.alpha(Material.accent, 0.3)
             }
-            SunValue {
-                width: sunValues.width / 3
-                label: "Sunset"
-                value: root.timeText(root.sun ? root.sun.sunset : null)
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: root.px(6)
+                text: qsTr("Noon %1").arg(root.timeText(root.sun ? root.sun.noon : null))
+                color: Material.foreground
+                opacity: 0.55
+                font.pixelSize: root.fontPx(11)
+                font.features: {
+                    "tnum": 1
+                }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Math.round(12 * root.scaleFactor)
-
-            // Lit half of the disc (right while waxing, left while waning),
-            // closed by the terminator: a half ellipse whose x radius runs from
-            // r (new moon, nothing lit) through 0 (quarter) to -r (full moon).
-            Canvas {
-                Layout.preferredWidth: Math.round(34 * root.scaleFactor)
-                Layout.preferredHeight: Layout.preferredWidth
-                readonly property real phase: root.moon.phase
-                onPhaseChanged: requestPaint()
-                readonly property bool dark: root.dark
-                onDarkChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.reset()
-                    const r = width / 2
-                    ctx.translate(r, r)
-                    ctx.fillStyle = root.dark ? "#2a303c" : "#d5d9e0"
-                    ctx.beginPath()
-                    ctx.arc(0, 0, r, 0, 2 * Math.PI)
-                    ctx.fill()
-
-                    if (phase >= 0.5)
-                        ctx.scale(-1, 1)
-                    const k = r * Math.cos(2 * Math.PI * phase)
-                    ctx.fillStyle = root.dark ? "#e8e4d8" : "#f2c94c"
-                    ctx.beginPath()
-                    ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false)
-                    const steps = 32
-                    for (let i = 0; i <= steps; ++i) {
-                        const t = Math.PI / 2 - Math.PI * i / steps
-                        ctx.lineTo(k * Math.cos(t), r * Math.sin(t))
-                    }
-                    ctx.closePath()
-                    ctx.fill()
-                }
-            }
-
-            ColumnLayout {
+            spacing: 0
+            SunValue {
                 Layout.fillWidth: true
-                spacing: 0
-                Text {
-                    text: root.moon.name
-                    color: Material.foreground
-                    font.pixelSize: Math.max(1, Math.round(15 * root.scaleFactor))
-                }
-                Text {
-                    text: Math.round(root.moon.illumination * 100) + "% illuminated"
-                    color: Material.secondaryTextColor
-                    font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
-                }
+                Layout.preferredWidth: 1
+                alignment: Text.AlignLeft
+                label: qsTr("Sunrise")
+                value: root.timeText(root.sun ? root.sun.sunrise : null)
             }
-
-            Text {
-                visible: root.located
-                text: root.dayLengthText()
-                color: Material.secondaryTextColor
-                font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
+            SunValue {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                alignment: Text.AlignHCenter
+                label: root.sun && root.sun.polarDay ? qsTr("Polar day") : root.sun && root.sun.polarNight ? qsTr("Polar night") : qsTr("Daylight")
+                value: root.dayLengthText()
+            }
+            SunValue {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                alignment: Text.AlignRight
+                label: qsTr("Sunset")
+                value: root.timeText(root.sun ? root.sun.sunset : null)
             }
         }
     }
 
-    component SunValue: Column {
+    component SunValue: ColumnLayout {
+        id: sunValue
         property alias label: labelText.text
         property alias value: valueText.text
+        property int alignment: Text.AlignHCenter
+        spacing: 0
         Text {
             id: valueText
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.fillWidth: true
+            horizontalAlignment: sunValue.alignment
             color: Material.foreground
-            font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
+            font.pixelSize: root.fontPx(15)
+            font.weight: Font.Medium
+            font.features: {
+                "tnum": 1
+            }
         }
         Text {
             id: labelText
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Material.secondaryTextColor
-            font.pixelSize: Math.max(1, Math.round(12 * root.scaleFactor))
+            Layout.fillWidth: true
+            horizontalAlignment: sunValue.alignment
+            color: Material.foreground
+            opacity: 0.55
+            font.pixelSize: root.fontPx(11)
+        }
+    }
+
+    // Lit half of the disc (right while waxing, left while waning), closed by
+    // the terminator: a half ellipse whose x radius runs from r (new moon,
+    // nothing lit) through 0 (quarter) to -r (full moon).
+    component MoonDisc: Canvas {
+        readonly property real phase: root.moon.phase
+        readonly property bool dark: root.dark
+        onPhaseChanged: requestPaint()
+        onDarkChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.reset()
+            const r = width / 2
+            ctx.translate(r, r)
+            ctx.fillStyle = dark ? "#2a303c" : "#d5d9e0"
+            ctx.beginPath()
+            ctx.arc(0, 0, r, 0, 2 * Math.PI)
+            ctx.fill()
+
+            if (phase >= 0.5)
+                ctx.scale(-1, 1)
+            const k = r * Math.cos(2 * Math.PI * phase)
+            ctx.fillStyle = dark ? "#e8e4d8" : "#f2c94c"
+            ctx.beginPath()
+            ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false)
+            const steps = 32
+            for (let i = 0; i <= steps; ++i) {
+                const t = Math.PI / 2 - Math.PI * i / steps
+                ctx.lineTo(k * Math.cos(t), r * Math.sin(t))
+            }
+            ctx.closePath()
+            ctx.fill()
+        }
+    }
+
+    // Compact inline editor: Enter or leaving the field saves, Escape cancels.
+    component CityInput: Item {
+        onVisibleChanged: {
+            if (visible) {
+                input.cancelled = false
+                input.text = settings.city
+                input.selectAll()
+                input.forceActiveFocus()
+            }
+        }
+
+        TextInput {
+            id: input
+            objectName: "sunMoonCity"
+            property bool cancelled: false
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            color: Material.foreground
+            selectionColor: Qt.alpha(Material.accent, 0.4)
+            selectedTextColor: Material.foreground
+            font.pixelSize: root.fontPx(13)
+            font.weight: Font.DemiBold
+            clip: true
+            Keys.onEscapePressed: {
+                cancelled = true
+                root.editingCity = false
+            }
+            onEditingFinished: {
+                if (!cancelled && root.editingCity)
+                    root.commitCity(text)
+            }
+
+            Text {
+                anchors.fill: parent
+                visible: input.text === ""
+                text: qsTr("Your city")
+                color: Material.foreground
+                opacity: 0.4
+                font: input.font
+            }
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Math.max(1, root.px(1))
+            color: Material.accent
+        }
+    }
+
+    // Centred status line with an optional hint and a text action.
+    component StateMessage: ColumnLayout {
+        id: message
+        property alias title: titleText.text
+        property alias hint: hintText.text
+        property alias actionText: actionLabel.text
+        property alias actionObjectName: actionLabel.objectName
+        property bool busy: false
+        signal actionTriggered
+
+        spacing: root.px(4)
+
+        Item {
+            Layout.fillHeight: true
+        }
+        BusyIndicator {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: root.px(28)
+            Layout.preferredHeight: root.px(28)
+            visible: message.busy
+            running: visible
+        }
+        Text {
+            id: titleText
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            color: Material.foreground
+            font.pixelSize: root.fontPx(14)
+            font.weight: Font.Medium
+        }
+        Text {
+            id: hintText
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            visible: text !== ""
+            wrapMode: Text.WordWrap
+            color: Material.foreground
+            opacity: 0.55
+            font.pixelSize: root.fontPx(12)
+        }
+        Text {
+            id: actionLabel
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: root.px(4)
+            visible: text !== ""
+            color: Material.accent
+            font.pixelSize: root.fontPx(13)
+            font.weight: Font.DemiBold
+            font.underline: actionArea.containsMouse
+
+            MouseArea {
+                id: actionArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: message.actionTriggered()
+            }
+        }
+        Item {
+            Layout.fillHeight: true
         }
     }
 }

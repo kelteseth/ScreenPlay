@@ -1,7 +1,8 @@
 # Now Playing
 
 Shows the track that is playing, with cover art, a progress bar and
-previous / play-pause / next buttons.
+previous / play-pause / next buttons. When nothing plays it shows a compact
+idle state with a hint where to start music.
 
 Uses `ScreenPlaySysInfo` (`NowPlaying`):
 

@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import QtQuick // Base types like Item, Rectangle and Text
+import QtQuick.Layouts // RowLayout, ColumnLayout, ...
+import QtQuick.Controls // Controls like Slider and Button
+import QtQuick.Controls.Material // Material style; the theme comes from ScreenPlay
 
-import QtQuick // Base include for basic types like Item and Rectangle
-import QtQuick.Layouts // Include for all layout types
-import QtQuick.Controls // Include for all controls types like Slider
-import QtQuick.Controls.Material // This includes tells qml to use Material style
-
+// A starting point for your own widget. It shows three things:
+//  1. Property binding: the square's opacity follows the slider, no code needed.
+//  2. Theming: colours come from Material.foreground / Material.accent, which
+//     ScreenPlay sets to match the user's dark or light widget theme. The
+//     rounded background is drawn by ScreenPlay too, so the widget does not
+//     draw its own.
+//  3. Scaling: sizes are multiplied by scaleFactor, so the widget stays in
+//     proportion when the user resizes it.
 Item {
     id: root
-    // Design size this widget was laid out for. Every hard-coded dimension
-    // below is multiplied by scaleFactor so the widget stays proportional
-    // when the user resizes it.
-    readonly property real designWidth: 350
-    readonly property real designHeight: 180
+    // Design size this widget was laid out for. ScreenPlay opens the widget
+    // at this size (implicitWidth/implicitHeight).
+    readonly property real designWidth: 320
+    readonly property real designHeight: 160
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
     implicitWidth: designWidth
@@ -19,23 +25,23 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Math.round(20 * root.scaleFactor)
+        anchors.margins: Math.round(16 * root.scaleFactor)
+        spacing: Math.round(8 * root.scaleFactor)
+
         RowLayout {
-            spacing: Math.round(20 * root.scaleFactor)
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.alignment: Qt.AlignHCenter
+            spacing: Math.round(16 * root.scaleFactor)
 
             Rectangle {
-                implicitWidth: Math.round(100 * root.scaleFactor)
-                implicitHeight: Math.round(100 * root.scaleFactor)
-                Layout.alignment: Qt.AlignHCenter
-                radius: Math.round(10 * root.scaleFactor)
-                color: Material.color(Material.Orange)
-                // Bind the value of the slider
-                // to the opacity of the rectangle
-                opacity: sizeSlider.value
-                // Animate the opacity change to make it smooth
+                Layout.preferredWidth: Math.round(64 * root.scaleFactor)
+                Layout.preferredHeight: Layout.preferredWidth
+                Layout.alignment: Qt.AlignVCenter
+                radius: Math.round(12 * root.scaleFactor)
+                color: Material.accent
+                // Bound to the slider: whenever its value changes, this follows.
+                opacity: slider.value
+                // Smooths each change instead of jumping.
                 Behavior on opacity {
                     NumberAnimation {
                         duration: 100
@@ -43,22 +49,37 @@ Item {
                 }
             }
 
-            Label {
-                text: "Slider value: " + Math.floor(sizeSlider.value * 100) + "%"
-                font.pointSize: Math.max(1, Math.round(11 * root.scaleFactor))
-                Layout.alignment: Qt.AlignHCenter
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Math.round(4 * root.scaleFactor)
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Hello, World!")
+                    color: Material.foreground
+                    font.pixelSize: Math.max(1, Math.round(18 * root.scaleFactor))
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Opacity %1%").arg(Math.round(slider.value * 100))
+                    color: Qt.alpha(Material.foreground, 0.6)
+                    font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
+                    elide: Text.ElideRight
+                }
             }
         }
 
-        // See all available controls like Buttons, TextFields, etc. here:
-        // https://doc.qt.io/qt-6/qtquick-controls2-qmlmodule.html
+        // All available controls: https://doc.qt.io/qt-6/qtquick-controls-qmlmodule.html
         Slider {
-            id: sizeSlider
-            Layout.alignment: Qt.AlignHCenter
+            id: slider
+            Layout.fillWidth: true
             from: 0
-            value: 0.8
-            stepSize: 0.1
             to: 1
+            stepSize: 0.05
+            value: 0.8
         }
     }
 }

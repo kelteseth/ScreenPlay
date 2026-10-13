@@ -1,6 +1,6 @@
 {
-    "title": "Digital Clock",
-    "description": "World time zone widget with analog clocks for multiple cities",
+    "title": "World Clock",
+    "description": "Analog clocks for cities around the world, with daylight saving time",
     "file": "main.qml",
     "preview": "preview.png",
     "type": "qmlWidget",

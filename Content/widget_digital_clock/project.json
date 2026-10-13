@@ -1,5 +1,5 @@
 {
-    "description": "Digital clock widget displaying current time and date",
+    "description": "Digital clock with seconds and the date in your locale",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [

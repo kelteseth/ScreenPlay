@@ -160,7 +160,7 @@ closes it.
 | Timeline edit, delete, boundaries, scheduling | `test_timeline_*.py` | Covered |
 | **Profile restore after restart** (wallpapers + widgets come back) | — | **Gap**, needs a restart fixture that keeps `profiles.json` |
 | Widgets: start, edit mode, Finish saves, Close All | `test_widgets.py` | Covered, including Close All removing widgets from `profiles.json`. Move/resize/close-one happen in the widget's own process window, which chuck can't drive |
-| Example widgets start and load their QML without errors (disk, calendar, sun & moon, now playing, Wi-Fi) | `test_example_widgets.py` | Covered via each widget's log; what the widget shows is not asserted |
+| Example widgets start and load their QML without errors (all 20 shipped widgets) | `test_example_widgets.py` | Covered inside each widget process (fade-in only happens once main.qml loaded), plus a screenshot per widget and a log scan. What the widget shows is not asserted |
 | Widget corner radius setting: saved and applied live | `test_widget_corners.py` | Covered, inside the widget process |
 | Widget edit chrome concentric with the corner radius | `test_widget_chrome.py` | Covered, inside the widget process; saves screenshots |
 | Widget theme: shared background, live Dark/Light switch | `test_widget_theme.py` | Covered, inside the widget processes; saves screenshots of each theme |
