@@ -103,7 +103,10 @@ Qt::WindowFlags windowFlags()
     // Qt::SplashScreen keeps the widget out of the taskbar without stealing
     // focus. Qt::BypassWindowManagerHint used to be set here as well, but it
     // disables DWM composition effects and per-monitor DPI handling.
-    return Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::SplashScreen;
+    // WindowStaysOnBottomHint keeps it under every app window, even when
+    // clicked: Qt forces HWND_BOTTOM on every WM_WINDOWPOSCHANGING.
+    return Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::SplashScreen
+        | Qt::WindowStaysOnBottomHint;
 }
 
 void applyNativeSetup(QWindow* window)
