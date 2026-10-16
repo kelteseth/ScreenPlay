@@ -1,0 +1,14 @@
+{
+    "description": "Alerts you when a Twitch channel on your list goes live",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "twitch",
+        "stream",
+        "live",
+        "alert",
+        "qml"
+    ],
+    "title": "Twitch Alert",
+    "type": "qmlWidget"
+}

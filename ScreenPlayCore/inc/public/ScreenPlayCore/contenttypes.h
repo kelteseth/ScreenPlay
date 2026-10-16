@@ -88,6 +88,7 @@ public:
         WidgetNowPlaying,
         WidgetWifi,
         WidgetTwitchLive,
+        WidgetTwitchAlert,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

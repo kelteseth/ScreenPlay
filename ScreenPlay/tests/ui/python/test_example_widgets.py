@@ -35,6 +35,7 @@ from helpers import (
     EXAMPLE_WIDGET_RSS_HACKERNEWS,
     EXAMPLE_WIDGET_SUN_MOON,
     EXAMPLE_WIDGET_SYSTEM_STATS,
+    EXAMPLE_WIDGET_TWITCH_ALERT,
     EXAMPLE_WIDGET_TWITCH_LIVE,
     EXAMPLE_WIDGET_WEATHER,
     EXAMPLE_WIDGET_WIFI,
@@ -121,6 +122,7 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
         pytest.param(EXAMPLE_WIDGET_NOW_PLAYING, "widget_now_playing", id="now_playing"),
         pytest.param(EXAMPLE_WIDGET_WIFI, "widget_wifi", id="wifi"),
         pytest.param(EXAMPLE_WIDGET_TWITCH_LIVE, "widget_twitch_live", id="twitch_live"),
+        pytest.param(EXAMPLE_WIDGET_TWITCH_ALERT, "widget_twitch_alert", id="twitch_alert"),
     ],
 )
 async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, example: int, folder: str) -> None:
@@ -151,3 +153,58 @@ async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, 
 
         errors = _widget_log_errors(started)
         assert not errors, "widget logged QML errors:\n" + "\n".join(errors)
+
+
+@pytest.mark.asyncio
+async def test_twitch_alert_shows_and_dismisses(harness_port: int, tmp_path: Path) -> None:
+    """A channel added to the list raises an alert card when it goes live,
+    and the card goes away on dismiss or when the channel goes offline.
+    wentLive is fired directly, so no channel has to actually go live."""
+    login = "screenplay_alert_test"
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", property="visible", value=True, timeout=10000)
+        try:
+            await _start_widget(app, EXAMPLE_WIDGET_TWITCH_ALERT)
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=1, timeout=20000)
+            port = await widget_tester_port(app, "widget_twitch_alert")
+            async with child_client(port) as widget:
+                await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+                if not (await widget.get("twitchAlert", props="loggedIn"))["loggedIn"]:
+                    pytest.skip("needs a Twitch login (log in once with a Twitch widget)")
+                # Widget processes do not get --isolated-appdata, so this edits
+                # the real widget_twitch_alert.ini and must be undone.
+                try:
+                    await widget.click("twitchAlertAdd")
+                    await widget.keys("twitchAlertAdd", text=login.upper())
+                    await widget.keys("twitchAlertAdd", key="Return")
+                    channels = (await widget.get("twitchAlert", props="channels"))["channels"]
+                    assert login in channels, channels
+
+                    await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
+                    await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
+                    name = await widget.get("twitchAlertName", props="text")
+                    assert name["text"] == "Alert Test", name
+                    # Mid-ripple, so the shot shows the rings.
+                    await asyncio.sleep(0.6)
+                    await widget.screenshot(save_to=tmp_path / "widget_twitch_alert_card.png")
+                    print(f"alert screenshot: {tmp_path / 'widget_twitch_alert_card.png'}")
+                    # The sound is loaded on the first alert, in its own file,
+                    # so a missing QtMultimedia shows up only here.
+                    if (await widget.get("twitchAlertSound", props="checked"))["checked"]:
+                        await widget.wait("twitchAlertSoundEffect", property="status", value="Ready", timeout=5000)
+
+                    await widget.click("twitchAlertDismiss")
+                    await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
+
+                    await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
+                    await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
+                    await widget.invoke("twitchAlertSource", "wentOffline", login)
+                    await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
+                finally:
+                    await widget.invoke("twitchAlert", "removeChannel", login)
+                channels = (await widget.get("twitchAlert", props="channels"))["channels"]
+                assert login not in channels, channels
+        finally:
+            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
+                await app.click("miCloseAll")
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=0, timeout=20000)

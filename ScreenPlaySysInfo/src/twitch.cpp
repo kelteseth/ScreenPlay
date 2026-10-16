@@ -54,6 +54,7 @@ void Twitch::setChannels(const QStringList& channels)
     if (m_channels == logins)
         return;
     m_channels = logins;
+    restartBaseline();
     emit channelsChanged();
     refresh();
 }
@@ -63,6 +64,7 @@ void Twitch::setIncludeFollowed(bool includeFollowed)
     if (m_includeFollowed == includeFollowed)
         return;
     m_includeFollowed = includeFollowed;
+    restartBaseline();
     emit includeFollowedChanged();
     refresh();
 }
@@ -286,6 +288,15 @@ void Twitch::setErrorString(const QString& errorString)
     emit errorStringChanged();
 }
 
+// A channel that was already live when it was added is not news either. The
+// version check keeps a poll that was sent before the change, and so does not
+// cover the new channels, from becoming the baseline.
+void Twitch::restartBaseline()
+{
+    m_firstPollDone = false;
+    ++m_settingsVersion;
+}
+
 void Twitch::poll()
 {
     if (m_loginState == LoginState::LoggedOut) {
@@ -311,6 +322,7 @@ void Twitch::poll()
         url.setQuery(QUrlQuery { { "user_id", m_userId }, { "first", "100" } });
         urls.append(url);
     }
+    m_polledSettingsVersion = m_settingsVersion;
     if (urls.isEmpty()) {
         apply({ });
         return;
@@ -369,7 +381,7 @@ void Twitch::apply(QList<QVariantMap> streams)
                 emit wentOffline(login);
         }
     }
-    m_firstPollDone = m_loginState == LoginState::LoggedIn;
+    m_firstPollDone = m_loginState == LoginState::LoggedIn && m_polledSettingsVersion == m_settingsVersion;
     m_liveLogins = logins;
     if (m_liveStreams == liveStreams)
         return;

@@ -86,6 +86,7 @@ private:
     bool adoptStoredTokens();
     void setLoginState(LoginState state);
     void setErrorString(const QString& errorString);
+    void restartBaseline();
     void poll();
     void collectStreams(int status, const QJsonObject& json);
     void apply(QList<QVariantMap> streams);
@@ -113,4 +114,6 @@ private:
     QVariantList m_liveStreams;
     QSet<QString> m_liveLogins;
     bool m_firstPollDone = false;
+    quint32 m_settingsVersion = 0;
+    quint32 m_polledSettingsVersion = 0;
 };
