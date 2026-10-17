@@ -250,11 +250,11 @@ Item {
                 }
                 GradientStop {
                     position: 0.5
-                    color: Qt.rgba(Material.backgroundColor.r, Material.backgroundColor.g, Material.backgroundColor.b, 0.85)
+                    color: Qt.rgba(root.Material.backgroundColor.r, root.Material.backgroundColor.g, root.Material.backgroundColor.b, 0.85)
                 }
                 GradientStop {
                     position: 1.0
-                    color: Material.backgroundColor
+                    color: root.Material.backgroundColor
                 }
             }
         }

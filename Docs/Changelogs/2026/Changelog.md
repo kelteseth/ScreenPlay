@@ -376,6 +376,9 @@ Period: 2026-01-01 – present
 - Wizard pages tall enough to scroll now show their scrollbar whenever they are scrollable, with a reserved gutter so it no longer overlaps the content; the oversized left preview is capped so most wizards fit without scrolling at all, and the GIF import drop area matches the image preview height. `FileSelector` and `ImageSelector` gained an implicit size so they lay out correctly inside a `Layout`. ([`9fa16fd8`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9fa16fd8), [`05c4dc7b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/05c4dc7b))
 - Tags, the add-tag button and the tag close button are now vertically centred in the tag selector row. ([`15ab52f1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/15ab52f1))
 
+**Workshop**
+- **Your Workshop item pages and your Steam profile faded to white** below the preview image, even in the dark theme. The fade now uses the app's theme colour.
+
 #### Removed
 - **The "Configure Content" button in the top bar**, and with it `UiAppStateSignals.setToggleWallpaperConfiguration()` / `requestToggleWallpaperConfiguration`. The Configure tab replaces it (see Changed).
 - **`ContentTypes.SearchType.Scene`.** Replaced by `QML`, `HTML` and `Godot` (see the filter split under Changed); QML that filtered on `Scene` must switch to one of them.
