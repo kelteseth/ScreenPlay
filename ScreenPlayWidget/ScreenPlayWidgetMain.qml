@@ -45,6 +45,36 @@ Item {
     opacity: 0
     Material.accent: Material.color(Material.Orange)
 
+    // The manager sends the saved settings as soon as the SDK connects, which
+    // is usually before the asynchronous loader is done, so they wait here.
+    property var pendingValues: ({})
+
+    // Values arrive as strings over IPC; the widget's own property decides
+    // what they become.
+    function applyPendingValues() {
+        const item = loader.status === Loader.Ready ? loader.item : null
+        if (!item)
+            return
+        for (const key in root.pendingValues) {
+            const value = root.pendingValues[key]
+            if (!(key in item)) {
+                console.warn("Widget has no property", key)
+                continue
+            }
+            switch (typeof item[key]) {
+            case "number":
+                item[key] = Number(value)
+                break
+            case "boolean":
+                item[key] = value === "true"
+                break
+            default:
+                item[key] = value
+            }
+        }
+        root.pendingValues = {}
+    }
+
     function closeWidget() {
         // Send close message before starting the exit animation
         Widget.sendCloseMessage()
@@ -64,9 +94,8 @@ Item {
         }
 
         function onQmlSceneValueReceived(key, value) {
-            var obj2 = 'import QtQuick; Item {Component.onCompleted: loader.item.' + key + ' = ' + value + '; }'
-            var newObject = Qt.createQmlObject(obj2.toString(), root, "err")
-            newObject.destroy(10000)
+            root.pendingValues[key] = value
+            root.applyPendingValues()
         }
 
         // Replace wallpaper with QML Scene
@@ -153,6 +182,7 @@ Item {
                     // break the set values.
                     root.width = loader.item.implicitWidth
                     root.height = loader.item.implicitHeight
+                    root.applyPendingValues()
                     Widget.show()
                     root.state = "in"
                 }

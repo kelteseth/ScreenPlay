@@ -14,10 +14,9 @@
 #include <QVariantMap>
 #include <QWebSocket>
 
-// Live entity states from a Home Assistant server over its WebSocket API.
-// Logs in with a long-lived access token, which the user creates on their
-// Home Assistant profile page. The server URL and token are shared by every
-// widget process through QSettings.
+// Live entity states from a Home Assistant server over its WebSocket API. The
+// server and its access token come from an account in AccountStore (Settings ▸
+// Accounts in ScreenPlay); this class never logs in itself.
 //
 // An area is listed as "area.<area_id>". Its state is "on" while any of its
 // lights, switches, fans or input booleans is on, and toggle() switches all of
@@ -26,6 +25,7 @@ class HomeAssistant : public QObject {
     Q_OBJECT
     QML_ELEMENT
     Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
+    Q_PROPERTY(QString accountId READ accountId WRITE setAccountId NOTIFY accountIdChanged FINAL)
     Q_PROPERTY(ConnectionState connectionState READ connectionState NOTIFY connectionStateChanged FINAL)
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged FINAL)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged FINAL)
@@ -35,6 +35,8 @@ class HomeAssistant : public QObject {
 
 public:
     enum class ConnectionState {
+        // No account, or several and none picked in the widget's settings.
+        NoAccount,
         Disconnected,
         Connecting,
         Connected,
@@ -43,6 +45,7 @@ public:
 
     explicit HomeAssistant(QObject* parent = nullptr);
 
+    QString accountId() const { return m_accountId; }
     ConnectionState connectionState() const { return m_connectionState; }
     QString serverUrl() const { return m_serverUrl; }
     QString errorString() const { return m_errorString; }
@@ -50,14 +53,14 @@ public:
     QVariantList states() const { return m_states; }
     QVariantList availableEntities() const { return m_availableEntities; }
 
+    void setAccountId(const QString& accountId);
     void setEntities(const QStringList& entities);
 
-    Q_INVOKABLE void connectToServer(const QString& serverUrl, const QString& accessToken);
-    Q_INVOKABLE void logout();
     Q_INVOKABLE void callService(const QString& domain, const QString& service, const QString& entityId, const QVariantMap& data = { });
     Q_INVOKABLE void toggle(const QString& entityId);
 
 signals:
+    void accountIdChanged();
     void connectionStateChanged();
     void serverUrlChanged();
     void errorStringChanged();
@@ -67,6 +70,8 @@ signals:
     void entityStateChanged(const QString& entityId, const QString& state, const QString& previousState);
 
 private:
+    void useAccount();
+    void closeConnection();
     void open();
     void reconnect();
     void onTextMessage(const QString& message);
@@ -88,7 +93,9 @@ private:
     QWebSocket m_socket;
     QTimer m_reconnectTimer;
     QTimer m_pingTimer;
-    ConnectionState m_connectionState = ConnectionState::Disconnected;
+    ConnectionState m_connectionState = ConnectionState::NoAccount;
+    QString m_accountId;
+    QString m_resolvedAccount;
     QString m_serverUrl;
     QString m_accessToken;
     QString m_errorString;

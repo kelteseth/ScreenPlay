@@ -117,6 +117,46 @@ bool ScreenPlayWidget::sendEditMode()
     return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
 }
 
+/*!
+    \brief Sets the widget property \a key from the \c properties of its
+           project.json, sends it to the running widget and keeps it for
+           profiles.json. Returns \c false if the widget has no such setting.
+*/
+bool ScreenPlayWidget::setWidgetValue(const QString& key, const QVariant& value, const QString& category)
+{
+    if (!m_projectSettingsListModel) {
+        qCWarning(screenPlayWidget) << "Widget" << m_appID << "has no settings";
+        return false;
+    }
+    const QJsonValue jsonValue = QJsonValue::fromVariant(value);
+    if (!m_projectSettingsListModel->setValue(category, key, jsonValue))
+        return false;
+    sendValue(key, jsonValue);
+    return true;
+}
+
+bool ScreenPlayWidget::sendValue(const QString& key, const QJsonValue& value)
+{
+    if (!m_connection)
+        return false;
+
+    QJsonObject obj;
+    obj.insert(key, value);
+    return m_connection->sendMessage(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
+void ScreenPlayWidget::syncAllProperties()
+{
+    if (!m_projectSettingsListModel)
+        return;
+    const QJsonObject properties = m_projectSettingsListModel->getActiveSettingsJson();
+    for (auto category = properties.constBegin(); category != properties.constEnd(); ++category) {
+        const QJsonObject settings = category.value().toObject();
+        for (auto setting = settings.constBegin(); setting != settings.constEnd(); ++setting)
+            sendValue(setting.key(), setting.value().toObject().value("value"));
+    }
+}
+
 bool ScreenPlayWidget::sendCornerRadius()
 {
     if (!m_connection)
@@ -155,10 +195,14 @@ void ScreenPlayWidget::setupSDKConnection()
     // process was still starting up.
     sendCornerRadius();
     sendTheme();
+    syncAllProperties();
 
     QObject::connect(m_connection.get(), &SDKConnection::jsonMessageReceived, this, [this](const QJsonObject obj) {
         if (obj.value("messageType") == "positionUpdate") {
             setPosition({ obj.value("positionX").toInt(0), obj.value("positionY").toInt(0) });
+            const QSize size { obj.value("width").toInt(0), obj.value("height").toInt(0) };
+            if (!size.isEmpty())
+                m_widgetData.setSize(size);
             emit requestSave();
             return;
         }
@@ -216,6 +260,21 @@ QJsonObject ScreenPlayWidget::getActiveSettingsJson()
     obj.insert("positionX", m_widgetData.position().x());
     obj.insert("positionY", m_widgetData.position().y());
     obj.insert("type", QVariant::fromValue(m_widgetData.type()).toString());
+    return obj;
+}
+
+/*!
+    \brief The saved settings plus what the Widgets page needs to find and draw
+           the running widget. Not written to profiles.json.
+*/
+QJsonObject ScreenPlayWidget::overviewJson()
+{
+    QJsonObject obj = getActiveSettingsJson();
+    obj.insert("appID", appID());
+    obj.insert("title", m_widgetData.title());
+    obj.insert("width", m_widgetData.size().width());
+    obj.insert("height", m_widgetData.size().height());
+    obj.insert("hasSettings", m_projectSettingsListModel != nullptr);
     return obj;
 }
 

@@ -20,18 +20,12 @@ public:
         emit requestNavigationActive(isActive);
     }
 
-    Q_INVOKABLE void setToggleWallpaperConfiguration()
-    {
-        emit requestToggleWallpaperConfiguration();
-    }
-
     Q_INVOKABLE void hideInstalledDrawer()
     {
         emit requestHideInstalledDrawer();
     }
 
 signals:
-    void requestToggleWallpaperConfiguration();
     void requestHideInstalledDrawer();
     void requestNavigation(QString nav);
     void requestNavigationActive(bool isActive);

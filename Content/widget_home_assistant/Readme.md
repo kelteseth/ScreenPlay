@@ -4,10 +4,11 @@ Shows the Home Assistant entities on your list and their live state. Lights,
 switches, fans, covers, locks and media players get a toggle, scenes, scripts
 and buttons a run button, and sensors show their value with its unit.
 
-On first start enter the address of your server (for example
-`http://homeassistant.local:8123`, or your Nabu Casa URL) and a long-lived
-access token. Create the token on your Home Assistant profile page, under
-Security. The login is shared by every Home Assistant widget.
+Add your server in ScreenPlay ▸ Settings ▸ Accounts: its address (for
+example `http://homeassistant.local:8123`, or your Nabu Casa URL) and a
+long-lived access token, which you create on your Home Assistant profile page
+under Security. With several servers, pick one in the widget's settings on
+the Configure page.
 
 Add an entity or a whole area (like "Living room") by typing part of its
 name and pressing Enter, or click one of the matches. An area switches all of

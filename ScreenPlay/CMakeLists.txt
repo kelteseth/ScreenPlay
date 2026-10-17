@@ -85,7 +85,12 @@ set(QML
     qml/ContentSettings/MonitorSelectionItem.qml
     qml/ContentSettings/MonitorsProjectSettingItem.qml
     qml/ContentSettings/SaveNotification.qml
+    qml/ContentSettings/SectionLabel.qml
     qml/ContentSettings/WallpaperFpsControl.qml
+    qml/ContentSettings/WallpaperSettingsPage.qml
+    qml/ContentSettings/WidgetDetailsPanel.qml
+    qml/ContentSettings/WidgetMinimap.qml
+    qml/ContentSettings/WidgetsSettingsPage.qml
     qml/Create/CreateSidebar.qml
     qml/Create/CreateView.qml
     qml/Create/StartInfo.qml
@@ -115,6 +120,7 @@ set(QML
     qml/Navigation/ExitPopup.qml
     qml/Navigation/Navigation.qml
     qml/ScreenPlayMain.qml
+    qml/Settings/SettingsAccounts.qml
     qml/Settings/SettingsButton.qml
     qml/Settings/SettingsCheckbox.qml
     qml/Settings/SettingsComboBox.qml
@@ -283,6 +289,8 @@ target_link_libraries(
            ScreenPlayCoreLibplugin
            ScreenPlaySysInfoLib
            ScreenPlaySysInfoLibplugin
+           ScreenPlayIntegrationsLib
+           ScreenPlayIntegrationsLibplugin
            QArchive
            Threads::Threads
            QCoro6::Qml

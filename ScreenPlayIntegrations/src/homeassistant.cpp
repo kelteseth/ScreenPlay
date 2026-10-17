@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "homeassistant.h"
+#include "accountstore.h"
+#include "homeassistantapi.h"
 
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QLoggingCategory>
-#include <QSettings>
 
 #include <algorithm>
 
@@ -13,37 +14,12 @@ Q_LOGGING_CATEGORY(integrationsHomeAssistant, "screenplay.integrations.homeassis
 
 namespace {
 constexpr int pingInterval = 30000;
-constexpr int settingsPollInterval = 5000;
 constexpr int maxReconnectDelay = 60000;
 const QString areaPrefix = "area.";
 
 bool isAreaMemberDomain(const QString& domain)
 {
     return domain == "light" || domain == "switch" || domain == "fan" || domain == "input_boolean";
-}
-
-QSettings connectionSettings()
-{
-    return QSettings(QSettings::IniFormat, QSettings::UserScope, "ScreenPlay", "HomeAssistant");
-}
-
-// Accepts what users copy from the browser, "homeassistant.local:8123" or
-// "https://example.ui.nabu.casa/lovelace/0", and turns it into the
-// WebSocket endpoint.
-QUrl websocketUrl(const QString& serverUrl)
-{
-    QString text = serverUrl.trimmed();
-    if (!text.contains("://"))
-        text.prepend("http://");
-    QUrl url(text);
-    if (url.scheme() == "https" || url.scheme() == "wss")
-        url.setScheme("wss");
-    else
-        url.setScheme("ws");
-    url.setPath("/api/websocket");
-    url.setQuery(QString());
-    url.setFragment(QString());
-    return url;
 }
 
 QDateTime fromTimestamp(const QJsonValue& value)
@@ -68,7 +44,7 @@ HomeAssistant::HomeAssistant(QObject* parent)
         m_areaRegistryId = 0;
         m_deviceRegistryId = 0;
         m_entityRegistryId = 0;
-        // connectToServer() aborts the old socket right before opening the new one.
+        // Switching accounts aborts the old socket right before opening the new one.
         if (m_closing || m_socket.state() != QAbstractSocket::UnconnectedState)
             return;
         setConnectionState(ConnectionState::Connecting);
@@ -80,7 +56,17 @@ HomeAssistant::HomeAssistant(QObject* parent)
         if (!m_closing && m_socket.state() == QAbstractSocket::UnconnectedState)
             reconnect();
     });
-    open();
+    connect(AccountStore::instance(), &AccountStore::accountsChanged, this, &HomeAssistant::useAccount);
+    useAccount();
+}
+
+void HomeAssistant::setAccountId(const QString& accountId)
+{
+    if (m_accountId == accountId)
+        return;
+    m_accountId = accountId;
+    emit accountIdChanged();
+    useAccount();
 }
 
 void HomeAssistant::setEntities(const QStringList& entities)
@@ -101,49 +87,54 @@ void HomeAssistant::setEntities(const QStringList& entities)
         rebuildStates();
 }
 
-void HomeAssistant::connectToServer(const QString& serverUrl, const QString& accessToken)
+// Picks up the account named in the widget's settings, or the only one there
+// is, and follows it when accounts are added or removed in ScreenPlay. A
+// rejected token keeps its account id, so adding the server again with a new
+// token has to be picked up as well.
+void HomeAssistant::useAccount()
 {
-    const QString url = serverUrl.trimmed();
-    const QString token = accessToken.trimmed();
-    if (url.isEmpty() || websocketUrl(url).host().isEmpty()) {
-        setErrorString("Enter the address of your Home Assistant server");
+    const QString resolved = AccountStore::instance()->resolve(HomeAssistantApi::service, m_accountId);
+    if (resolved == m_resolvedAccount && m_connectionState != ConnectionState::NoAccount && m_connectionState != ConnectionState::Disconnected)
+        return;
+    closeConnection();
+    m_resolvedAccount = resolved;
+    if (resolved.isEmpty()) {
+        setConnectionState(ConnectionState::NoAccount);
         return;
     }
-    if (token.isEmpty()) {
-        setErrorString("Enter a long-lived access token");
-        return;
-    }
-    QSettings settings = connectionSettings();
-    settings.setValue("serverUrl", url);
-    settings.setValue("accessToken", token);
-    settings.sync();
-
-    m_closing = true;
-    m_socket.abort();
-    m_reconnectDelay = 0;
-    setErrorString({ });
-    open();
-}
-
-void HomeAssistant::logout()
-{
-    connectionSettings().clear();
-    m_closing = true;
-    m_reconnectTimer.stop();
-    m_socket.close();
-    m_accessToken.clear();
-    if (!m_serverUrl.isEmpty()) {
-        m_serverUrl.clear();
+    const QString serverUrl = AccountStore::instance()->account(resolved).value("details").toMap().value("serverUrl").toString();
+    if (m_serverUrl != serverUrl) {
+        m_serverUrl = serverUrl;
         emit serverUrlChanged();
     }
-    setConnectionState(ConnectionState::Disconnected);
+    setConnectionState(ConnectionState::Connecting);
+    AccountStore::instance()->readSecret(resolved, this, [this, resolved](std::optional<QJsonObject> secret) {
+        if (resolved != m_resolvedAccount)
+            return;
+        if (!secret) {
+            setErrorString("Could not read the Home Assistant access token");
+            setConnectionState(ConnectionState::Disconnected);
+            return;
+        }
+        m_accessToken = secret->value("accessToken").toString();
+        m_reconnectDelay = 0;
+        open();
+    });
+}
+
+void HomeAssistant::closeConnection()
+{
+    m_closing = true;
+    m_reconnectTimer.stop();
+    m_socket.abort();
+    m_accessToken.clear();
+    setErrorString({ });
     m_entityStates.clear();
     m_allStates = { };
     m_areaRegistry = { };
     m_deviceRegistry = { };
     m_entityRegistry = { };
     rebuildAreas();
-    m_reconnectTimer.start(settingsPollInterval);
 }
 
 void HomeAssistant::callService(const QString& domain, const QString& service, const QString& entityId, const QVariantMap& data)
@@ -176,27 +167,15 @@ void HomeAssistant::toggle(const QString& entityId)
     }
 }
 
-// Re-reads the shared settings every time, so a login or logout in another
-// widget process is picked up on the next attempt.
 void HomeAssistant::open()
 {
-    const QSettings settings = connectionSettings();
-    const QString serverUrl = settings.value("serverUrl").toString();
-    m_accessToken = settings.value("accessToken").toString();
-    if (m_serverUrl != serverUrl) {
-        m_serverUrl = serverUrl;
-        emit serverUrlChanged();
-    }
-    if (m_serverUrl.isEmpty() || m_accessToken.isEmpty()) {
-        setConnectionState(ConnectionState::Disconnected);
-        m_reconnectTimer.start(settingsPollInterval);
+    if (m_serverUrl.isEmpty() || m_accessToken.isEmpty())
         return;
-    }
     m_reconnectTimer.stop();
     m_closing = false;
     m_nextId = 1;
     setConnectionState(ConnectionState::Connecting);
-    m_socket.open(websocketUrl(m_serverUrl));
+    m_socket.open(HomeAssistantApi::websocketUrl(m_serverUrl));
 }
 
 void HomeAssistant::reconnect()
@@ -220,7 +199,7 @@ void HomeAssistant::onTextMessage(const QString& text)
         qCWarning(integrationsHomeAssistant) << "Access token rejected:" << message.value("message").toString();
         m_closing = true;
         m_socket.close();
-        setErrorString(message.value("message").toString("The access token was rejected"));
+        setErrorString("Home Assistant did not accept the access token. Add the server again in ScreenPlay ▸ Settings ▸ Accounts.");
         setConnectionState(ConnectionState::Disconnected);
     } else if (type == "result") {
         onResult(message);

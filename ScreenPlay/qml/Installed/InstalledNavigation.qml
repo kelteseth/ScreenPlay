@@ -44,9 +44,34 @@ Item {
         }
 
         TabBar {
+            id: tabBar
             height: parent.height
 
             background: Item {}
+
+            // The filter outlives this page, e.g. Configure ▸ Browse widgets
+            // sets it before switching here.
+            Component.onCompleted: {
+                switch (App.installedListFilter.searchType) {
+                case SPCore.ContentTypes.SearchType.Wallpaper:
+                    tabBar.currentIndex = 1
+                    break
+                case SPCore.ContentTypes.SearchType.QML:
+                    tabBar.currentIndex = 2
+                    break
+                case SPCore.ContentTypes.SearchType.HTML:
+                    tabBar.currentIndex = 3
+                    break
+                case SPCore.ContentTypes.SearchType.Godot:
+                    tabBar.currentIndex = 4
+                    break
+                case SPCore.ContentTypes.SearchType.Widget:
+                    tabBar.currentIndex = 6
+                    break
+                default:
+                    tabBar.currentIndex = 0
+                }
+            }
             anchors {
                 top: parent.top
                 topMargin: 5

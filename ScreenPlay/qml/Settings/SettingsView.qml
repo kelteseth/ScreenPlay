@@ -16,6 +16,7 @@ Item {
 
     Flickable {
         id: flickableWrapper
+        objectName: "settingsFlickable"
 
         width: 800
         height: parent.height
@@ -510,6 +511,10 @@ Item {
                         }
                     }
                 }
+            }
+
+            SettingsAccounts {
+                modalSource: root.modalSource
             }
 
             SettingsPage {

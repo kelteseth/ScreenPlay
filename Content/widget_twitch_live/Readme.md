@@ -5,5 +5,6 @@ count: the channels named in `channels` in `main.qml` plus every channel the
 logged-in account follows. Click a stream to open it.
 
 Uses `ScreenPlayIntegrations` (`Twitch`), which polls the Twitch Helix API
-once a minute. The first start asks you to log in: open the link, confirm the
-code, done. The login is shared by every Twitch widget.
+once a minute. Add your Twitch account in ScreenPlay ▸ Settings ▸ Accounts;
+with several accounts, pick one in the widget's settings on the Configure
+page.

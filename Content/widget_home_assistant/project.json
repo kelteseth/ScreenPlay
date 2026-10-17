@@ -2,6 +2,16 @@
     "description": "Shows and switches your Home Assistant lights, switches, scenes and sensors",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Home Assistant": {
+            "account": {
+                "type": "account",
+                "service": "homeassistant",
+                "text": "Server",
+                "value": ""
+            }
+        }
+    },
     "tags": [
         "home assistant",
         "smart home",

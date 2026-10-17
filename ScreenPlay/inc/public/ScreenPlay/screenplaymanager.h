@@ -31,6 +31,7 @@ class ScreenPlayManager : public QObject {
     Q_PROPERTY(int activeTimelineIndex READ activeTimelineIndex WRITE setActiveTimelineIndex NOTIFY activeTimelineIndexChanged FINAL)
     Q_PROPERTY(int timelineSectionCount READ timelineSectionCount NOTIFY timelineSectionCountChanged FINAL)
     Q_PROPERTY(QJsonArray runningWallpapers READ runningWallpapers NOTIFY runningWallpapersChanged FINAL)
+    Q_PROPERTY(QJsonArray runningWidgets READ runningWidgets NOTIFY runningWidgetsChanged FINAL)
     Q_PROPERTY(bool isMuted READ isMuted WRITE setIsMuted NOTIFY isMutedChanged FINAL)
     Q_PROPERTY(bool widgetsEditMode READ widgetsEditMode WRITE setWidgetsEditMode NOTIFY widgetsEditModeChanged FINAL)
     Q_PROPERTY(bool isPaused READ isPaused WRITE setIsPaused NOTIFY isPausedChanged FINAL)
@@ -68,6 +69,11 @@ public:
     Q_INVOKABLE void setWallpaperFrameStats(const bool visible);
     Q_INVOKABLE void setWallpaperFpsLimit(const int fps);
     QJsonArray runningWallpapers() const;
+    QJsonArray runningWidgets() const;
+    Q_INVOKABLE bool closeWidget(const QString& appID);
+    Q_INVOKABLE QPoint nextWidgetPosition() const;
+    Q_INVOKABLE bool projectSettingsForWidget(const QString& appID);
+    Q_INVOKABLE bool setWidgetValue(const QString& appID, const QString& key, const QVariant& value, const QString& category);
     Q_INVOKABLE QCoro::QmlTask removeAllTimlineSections();
     Q_INVOKABLE QCoro::QmlTask removeWallpaperAt(
         const int timelineIndex,
@@ -130,6 +136,7 @@ signals:
     void activeTimelineIndexChanged(int activeTimelineIndex);
     void timelineSectionCountChanged(int count);
     void runningWallpapersChanged();
+    void runningWidgetsChanged();
     void isMutedChanged(bool isMuted);
     void widgetsEditModeChanged(bool widgetsEditMode);
     void isPausedChanged(bool isPaused);

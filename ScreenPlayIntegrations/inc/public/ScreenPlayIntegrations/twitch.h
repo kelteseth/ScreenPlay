@@ -2,32 +2,26 @@
 
 #pragma once
 
-#include <QJsonObject>
+#include <QHash>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QQmlEngine>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
-#include <QUrlQuery>
 #include <QVariantList>
-
-#include <functional>
-
-class QNetworkReply;
+#include <QVariantMap>
 
 // Which Twitch channels are live: the ones named in channels plus, with
-// includeFollowed, every channel the logged-in user follows. Logs in with the
-// OAuth device code flow, so no client secret ships and no redirect server is
-// needed. The token is shared by every widget process through QSettings.
+// includeFollowed, every channel the account follows. The account comes from
+// AccountStore (Settings ▸ Accounts in ScreenPlay); this class never logs in.
 class Twitch : public QObject {
     Q_OBJECT
     QML_ELEMENT
     Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
+    Q_PROPERTY(QString accountId READ accountId WRITE setAccountId NOTIFY accountIdChanged FINAL)
     Q_PROPERTY(LoginState loginState READ loginState NOTIFY loginStateChanged FINAL)
     Q_PROPERTY(QString userLogin READ userLogin NOTIFY loginStateChanged FINAL)
-    Q_PROPERTY(QString verificationUri READ verificationUri NOTIFY loginStateChanged FINAL)
-    Q_PROPERTY(QString userCode READ userCode NOTIFY loginStateChanged FINAL)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged FINAL)
     Q_PROPERTY(QStringList channels READ channels WRITE setChannels NOTIFY channelsChanged FINAL)
     Q_PROPERTY(bool includeFollowed READ includeFollowed WRITE setIncludeFollowed NOTIFY includeFollowedChanged FINAL)
@@ -36,33 +30,33 @@ class Twitch : public QObject {
 
 public:
     enum class LoginState {
-        LoggedOut,
-        WaitingForUser,
+        // No account, or several and none picked in the widget's settings.
+        NoAccount,
+        LoggingIn,
         LoggedIn,
     };
     Q_ENUM(LoginState)
 
     explicit Twitch(QObject* parent = nullptr);
 
+    QString accountId() const { return m_accountId; }
     LoginState loginState() const { return m_loginState; }
     QString userLogin() const { return m_userLogin; }
-    QString verificationUri() const { return m_verificationUri; }
-    QString userCode() const { return m_userCode; }
     QString errorString() const { return m_errorString; }
     QStringList channels() const { return m_channels; }
     bool includeFollowed() const { return m_includeFollowed; }
     QVariantList liveStreams() const { return m_liveStreams; }
     int tickRate() const { return m_tickRate; }
 
+    void setAccountId(const QString& accountId);
     void setChannels(const QStringList& channels);
     void setIncludeFollowed(bool includeFollowed);
     void setTickRate(int tickRate);
 
-    Q_INVOKABLE void login();
-    Q_INVOKABLE void logout();
     Q_INVOKABLE void refresh();
 
 signals:
+    void accountIdChanged();
     void loginStateChanged();
     void errorStringChanged();
     void channelsChanged();
@@ -73,17 +67,9 @@ signals:
     void wentOffline(const QString& login);
 
 private:
-    using JsonHandler = std::function<void(int status, const QJsonObject& json)>;
-
-    void get(const QUrl& url, JsonHandler handler);
-    void post(const QUrl& url, const QUrlQuery& form, JsonHandler handler);
-    void finish(QNetworkReply* reply, const JsonHandler& handler);
-
-    void pollDeviceToken();
+    void useAccount();
     void refreshAccessToken();
     void validateToken();
-    void storeTokens(const QJsonObject& json);
-    bool adoptStoredTokens();
     void setLoginState(LoginState state);
     void setErrorString(const QString& errorString);
     void restartBaseline();
@@ -94,15 +80,13 @@ private:
 private:
     QNetworkAccessManager m_network;
     QTimer m_pollTimer;
-    QTimer m_deviceTimer;
-    LoginState m_loginState = LoginState::LoggedOut;
+    QString m_accountId;
+    QString m_resolvedAccount;
+    LoginState m_loginState = LoginState::NoAccount;
     QString m_accessToken;
     QString m_refreshToken;
     QString m_userId;
     QString m_userLogin;
-    QString m_deviceCode;
-    QString m_userCode;
-    QString m_verificationUri;
     QString m_errorString;
     QStringList m_channels;
     bool m_includeFollowed = true;

@@ -2,6 +2,25 @@
     "description": "Digital clock with seconds and the date in your locale",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Clock": {
+            "showSeconds": {
+                "type": "bool",
+                "text": "Show seconds",
+                "value": true
+            },
+            "showDate": {
+                "type": "bool",
+                "text": "Show the date",
+                "value": true
+            },
+            "twelveHour": {
+                "type": "bool",
+                "text": "12-hour clock",
+                "value": false
+            }
+        }
+    },
     "tags": [
         "clock",
         "digital",

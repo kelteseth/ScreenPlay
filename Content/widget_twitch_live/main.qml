@@ -11,6 +11,9 @@ Item {
     id: root
 
     readonly property bool loggedIn: twitch.loginState === Twitch.LoginState.LoggedIn
+    // Set from the widget's settings in ScreenPlay; empty uses the only account.
+    property string account: ""
+    readonly property int twitchAccounts: AccountStore.accounts.filter(account => account.service === "twitch").length
     readonly property int liveCount: twitch.liveStreams.length
 
     readonly property real pad: 16
@@ -46,6 +49,7 @@ Item {
 
     Twitch {
         id: twitch
+        accountId: root.account
         channels: root.channels
     }
 
@@ -102,38 +106,20 @@ Item {
                 Layout.fillHeight: true
             }
             Text {
+                objectName: "twitchAccountNote"
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: twitch.loginState === Twitch.LoginState.WaitingForUser ? "Confirm this code on Twitch" : "Log in to see who is live"
+                text: {
+                    if (twitch.loginState === Twitch.LoginState.LoggingIn)
+                        return qsTr("Connecting to Twitch…")
+                    if (root.twitchAccounts > 1)
+                        return qsTr("Pick a Twitch account in this widget's settings in ScreenPlay ▸ Configure.")
+                    return qsTr("Add a Twitch account in ScreenPlay ▸ Settings ▸ Accounts.")
+                }
                 color: Material.foreground
                 opacity: 0.55
                 font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
-            }
-            Text {
-                objectName: "twitchUserCode"
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                visible: twitch.userCode !== ""
-                text: twitch.userCode
-                color: Material.foreground
-                font.pixelSize: Math.max(1, Math.round(26 * root.scaleFactor))
-                font.weight: Font.Bold
-                font.letterSpacing: Math.round(3 * root.scaleFactor)
-            }
-            Button {
-                objectName: "twitchLoginButton"
-                Layout.alignment: Qt.AlignHCenter
-                highlighted: true
-                Material.accent: "#9146ff"
-                font.pixelSize: Math.max(1, Math.round(13 * root.scaleFactor))
-                text: twitch.loginState === Twitch.LoginState.WaitingForUser ? "Open twitch.tv/activate" : "Log in with Twitch"
-                onClicked: {
-                    if (twitch.loginState === Twitch.LoginState.WaitingForUser)
-                        Qt.openUrlExternally(twitch.verificationUri)
-                    else
-                        twitch.login()
-                }
             }
             Text {
                 Layout.fillWidth: true

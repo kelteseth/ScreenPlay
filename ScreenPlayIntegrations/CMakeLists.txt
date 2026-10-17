@@ -22,14 +22,26 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 set(QML qml/TestMain.qml)
 
-set(QML_PLUGIN_SOURCES # cmake-format: sort
-                       src/homeassistant.cpp src/twitch.cpp src/weather.cpp)
+set(QML_PLUGIN_SOURCES
+    # cmake-format: sort
+    src/accountstore.cpp
+    src/homeassistant.cpp
+    src/homeassistantaccountlogin.cpp
+    src/homeassistantapi.h
+    src/twitch.cpp
+    src/twitchaccountlogin.cpp
+    src/twitchapi.cpp
+    src/twitchapi.h
+    src/weather.cpp)
 
 set(QML_PLUGIN_HEADER
     # cmake-format: sort
+    inc/public/ScreenPlayIntegrations/accountstore.h
     inc/public/ScreenPlayIntegrations/day.h
     inc/public/ScreenPlayIntegrations/homeassistant.h
+    inc/public/ScreenPlayIntegrations/homeassistantaccountlogin.h
     inc/public/ScreenPlayIntegrations/twitch.h
+    inc/public/ScreenPlayIntegrations/twitchaccountlogin.h
     inc/public/ScreenPlayIntegrations/weather.h)
 
 set(RESOURCES
@@ -259,7 +271,7 @@ target_compile_features(ScreenPlayIntegrationsLib PRIVATE cxx_std_23)
 target_link_libraries(
     ScreenPlayIntegrationsLib
     PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin
-    PRIVATE Qt6::Network Qt6::WebSockets)
+    PRIVATE Qt6::Network Qt6::WebSockets qt6keychain)
 target_include_directories(ScreenPlayIntegrationsLib PUBLIC inc/public)
 # Add full inc/public/ScreenPlayIntegrations path for moc includes
 target_include_directories(ScreenPlayIntegrationsLib PRIVATE inc/public/ScreenPlayIntegrations)

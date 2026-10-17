@@ -83,6 +83,7 @@ CMakeLists.txt.user
 # FetchContent downloaded dependencies
 ThirdParty/qqcoro/
 ThirdParty/QArchive/
+ThirdParty/qtkeychain/
 CMakeCache.txt
 CMakeFiles
 CMakeScripts

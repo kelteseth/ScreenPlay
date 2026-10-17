@@ -2,6 +2,16 @@
     "description": "Which Twitch channels are live right now, with game, title and viewer count",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Twitch": {
+            "account": {
+                "type": "account",
+                "service": "twitch",
+                "text": "Twitch account",
+                "value": ""
+            }
+        }
+    },
     "tags": [
         "twitch",
         "stream",

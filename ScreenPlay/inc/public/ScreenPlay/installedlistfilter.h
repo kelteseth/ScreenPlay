@@ -12,9 +12,12 @@ namespace ScreenPlay {
 class InstalledListFilter : public QSortFilterProxyModel {
     Q_OBJECT
     QML_UNCREATABLE("")
+    Q_PROPERTY(ScreenPlay::ContentTypes::SearchType searchType READ searchType NOTIFY sortChanged FINAL)
 
 public:
     InstalledListFilter(const std::shared_ptr<InstalledListModel>& ilm);
+
+    ScreenPlay::ContentTypes::SearchType searchType() const { return m_searchType; }
 
 public slots:
     void sortBySearchType(const ScreenPlay::ContentTypes::SearchType searchType);

@@ -255,7 +255,7 @@ Item {
             }
 
             onClicked: {
-                App.screenPlayManager.startWidget(root.absoluteStoragePath, Qt.point(0, 0), {}, true)
+                App.screenPlayManager.startWidget(root.absoluteStoragePath, App.screenPlayManager.nextWidgetPosition(), {}, true)
             }
         }
         HoverHandler {

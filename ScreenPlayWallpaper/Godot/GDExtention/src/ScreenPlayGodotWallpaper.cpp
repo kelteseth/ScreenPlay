@@ -10,6 +10,7 @@
 #include "godot_cpp/variant/vector2i.hpp"
 
 #include "ScreenPlayCore/desktopbackground.h"
+#include "ScreenPlayCore/ipcservername.h"
 
 //// ScreenPlayWallpaper
 using namespace godot;
@@ -252,7 +253,7 @@ bool ScreenPlayGodotWallpaper::init(int activeScreen)
 
 bool ScreenPlayGodotWallpaper::connect_to_named_pipe()
 {
-    m_localSocket.setEndpoint("ScreenPlayIPC");
+    m_localSocket.setEndpoint(ScreenPlay::ipcServerName());
     m_pipeConnected = m_localSocket.connect();
     return m_pipeConnected;
 }

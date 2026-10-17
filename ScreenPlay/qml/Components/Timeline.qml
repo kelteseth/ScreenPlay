@@ -460,7 +460,7 @@ Control {
         Rectangle {
             id: addHandleWrapper
             objectName: root.objectNamePrefix + "AddArea"
-            color: Material.theme === Material.Dark ? Material.color(Material.Grey, Material.Shade900) : Material.color(Material.Grey, Material.Shade100)
+            color: "transparent"
             height: 30
             anchors {
                 left: parent.left

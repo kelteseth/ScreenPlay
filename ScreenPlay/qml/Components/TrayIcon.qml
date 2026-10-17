@@ -54,8 +54,7 @@ SystemTrayIcon {
             icon.mask: true
             onTriggered: {
                 root.open()
-                App.uiAppStateSignals.setNavigation("Installed")
-                App.uiAppStateSignals.setToggleWallpaperConfiguration()
+                App.uiAppStateSignals.setNavigation("ContentSettings")
             }
         }
         MenuItem {

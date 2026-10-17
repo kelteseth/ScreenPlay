@@ -17,4 +17,5 @@ keeps its own list instead.
 Uses `ScreenPlayIntegrations` (`Twitch`), which polls the Twitch Helix API
 once a minute, so an alert can come up to a minute late. Channels that are
 already live when the widget starts, or when you add them, don't trigger an
-alert. The login is shared with the Twitch Live widget.
+alert. The Twitch account comes from ScreenPlay ▸ Settings ▸ Accounts; with
+several accounts, pick one in the widget's settings on the Configure page.

@@ -63,15 +63,20 @@ Legend:
 | 2.3 | Pause all toggles playback (`miStopAll`) | P1 | — | |
 | 2.4 | Close all → buttons disabled again, no orphan wallpaper processes | P0 | ✅ (button state) / — (process check) | `test_app_basic.py::test_wallpaper_starts_and_close_all_stops_it` |
 
-## 3. Configure Content (ContentSettingsView)
+## 3. Configure page (ContentSettingsView)
 
 | # | Test | Prio | Status | Test |
 |---|------|------|--------|------|
-| 3.1 | `miConfig` opens the view when content is active | P0 | — | |
+| 3.1 | The Configure nav tab opens the page, Wallpaper tab shows | P0 | ✅ | `test_configure_page.py::test_wallpaper_tab_opens` |
 | 3.2 | Per-monitor wallpaper listed with preview/name | P1 | — | |
 | 3.3 | Video controls: volume / fill mode apply to running wallpaper | P1 | — | |
 | 3.4 | Second Timeline instance works (settings `objectNamePrefix`) | P1 | — | same helpers, different prefix |
 | 3.5 | Remove single wallpaper from one monitor | P1 | — | |
+| 3.6 | Widgets tab without widgets shows the empty state, Browse widgets opens Installed on the Widgets tab | P1 | ✅ | `test_configure_page.py::test_widgets_tab_empty_state_links_to_installed` |
+| 3.7 | A widget setting changed on the Widgets tab reaches the widget process and profiles.json; Close widget closes it | P0 | ✅ | `test_configure_page.py::test_widget_setting_reaches_widget_and_is_saved` |
+| 3.8 | A widget started with saved settings gets them before it shows | P1 | ✅ | `test_configure_page.py::test_saved_widget_setting_survives_restart` |
+| 3.9 | Close all on the Widgets tab asks first; Cancel keeps the widgets | P1 | ✅ | `test_configure_page.py::test_close_all_asks_first` |
+| 3.10 | Widgets started one after another get their own spot instead of 0, 0 | P1 | ✅ | `test_configure_page.py::test_new_widgets_do_not_overlap` |
 
 ## 4. Create
 
@@ -110,6 +115,8 @@ Legend:
 | 7.6 | Godot FPS / scaling settings persist | P2 | — | |
 | 7.7 | License section shows version + feature level | P0 | — | CI needs Pro `license.json` |
 | 7.8 | Language combo changes a known label | P2 | — | |
+| 7.9 | Accounts: a Home Assistant server with a wrong token is refused, a valid one is listed, Remove asks first | P1 | ✅ | `test_accounts.py::test_add_and_remove_home_assistant_server` |
+| 7.10 | A running widget connects to the only server without a pick and shows its note once the account is removed | P1 | ✅ | `test_accounts.py::test_widget_uses_the_only_server` |
 
 ## 8. Wallpaper runtime & process hygiene (cross-cutting)
 

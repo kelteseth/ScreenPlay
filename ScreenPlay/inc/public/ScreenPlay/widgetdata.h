@@ -5,6 +5,7 @@
 #include "ScreenPlay/installedcontentdata.h"
 #include <QJsonObject>
 #include <QPoint>
+#include <QSize>
 #include <expected>
 
 namespace ScreenPlay {
@@ -35,6 +36,10 @@ public:
     // Widget-specific properties
     QPoint position() const { return m_position; }
     void setPosition(const QPoint& position) { m_position = position; }
+    // Reported by the running widget, which sizes itself to its content.
+    // Not saved to profiles.json.
+    QSize size() const { return m_size; }
+    void setSize(const QSize& size) { m_size = size; }
 
     Q_INVOKABLE QString toString() const;
     Q_INVOKABLE bool hasContent();
@@ -44,6 +49,7 @@ public:
 
 private:
     QPoint m_position;
+    QSize m_size;
 };
 
 }

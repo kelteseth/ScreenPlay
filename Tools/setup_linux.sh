@@ -79,7 +79,7 @@ install_system_packages() {
             python3 python3-pip build-essential cmake libgl1-mesa-dev \
             mesa-common-dev lld ninja-build 'libxkbcommon-*' libx11-dev \
             xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 \
-            libnspr4 libasound2-dev libpulse-dev libpipewire-0.3-dev
+            libnspr4 libasound2-dev libpulse-dev libpipewire-0.3-dev libsecret-1-dev
     elif command -v dnf &> /dev/null; then
         echo "Installing system packages via dnf..."
         $SUDO dnf install -y \
@@ -92,7 +92,7 @@ install_system_packages() {
             libXi-devel libXext-devel libXfixes-devel libXcursor-devel \
             libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel \
             fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs \
-            pipewire-devel
+            pipewire-devel libsecret-devel
         $SUDO dnf clean all
     elif command -v pacman &> /dev/null; then
         echo "Installing system packages via pacman..."
@@ -104,7 +104,7 @@ install_system_packages() {
             xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm \
             libx11 libxkbfile libxrender libxi libxext libxfixes libxcursor \
             libxrandr libxcomposite libxtst libxdamage fontconfig freetype2 \
-            nss nspr alsa-lib libpulse pipewire
+            nss nspr alsa-lib libpulse pipewire libsecret
         $SUDO pacman -Scc --noconfirm
     else
         echo "Error: unsupported distro (none of apt-get, dnf or pacman found)."

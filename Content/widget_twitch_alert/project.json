@@ -2,6 +2,16 @@
     "description": "Alerts you when a Twitch channel on your list goes live",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Twitch": {
+            "account": {
+                "type": "account",
+                "service": "twitch",
+                "text": "Twitch account",
+                "value": ""
+            }
+        }
+    },
     "tags": [
         "twitch",
         "stream",

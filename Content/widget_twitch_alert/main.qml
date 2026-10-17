@@ -14,6 +14,9 @@ Item {
     objectName: "twitchAlert"
 
     readonly property bool loggedIn: twitch.loginState === Twitch.LoginState.LoggedIn
+    // Set from the widget's settings in ScreenPlay; empty uses the only account.
+    property string account: ""
+    readonly property int twitchAccounts: AccountStore.accounts.filter(account => account.service === "twitch").length
     readonly property list<string> channels: settings.channels.split(",").filter(login => login !== "")
     // Newest first: { login, name, title }.
     property var alerts: []
@@ -167,6 +170,7 @@ Item {
 
     Twitch {
         id: twitch
+        accountId: root.account
         objectName: "twitchAlertSource"
         channels: root.channels
         includeFollowed: settings.includeFollowed
@@ -234,38 +238,20 @@ Item {
                 Layout.fillHeight: true
             }
             Text {
+                objectName: "twitchAlertAccountNote"
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: twitch.loginState === Twitch.LoginState.WaitingForUser ? qsTr("Confirm this code on Twitch") : qsTr("Log in to get live alerts")
+                text: {
+                    if (twitch.loginState === Twitch.LoginState.LoggingIn)
+                        return qsTr("Connecting to Twitch…")
+                    if (root.twitchAccounts > 1)
+                        return qsTr("Pick a Twitch account in this widget's settings in ScreenPlay ▸ Configure.")
+                    return qsTr("Add a Twitch account in ScreenPlay ▸ Settings ▸ Accounts.")
+                }
                 color: Material.foreground
                 opacity: 0.55
                 font.pixelSize: root.fontPx(13)
-            }
-            Text {
-                objectName: "twitchAlertUserCode"
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                visible: twitch.userCode !== ""
-                text: twitch.userCode
-                color: Material.foreground
-                font.pixelSize: root.fontPx(26)
-                font.weight: Font.Bold
-                font.letterSpacing: root.px(3)
-            }
-            Button {
-                objectName: "twitchAlertLoginButton"
-                Layout.alignment: Qt.AlignHCenter
-                highlighted: true
-                Material.accent: "#9146ff"
-                font.pixelSize: root.fontPx(13)
-                text: twitch.loginState === Twitch.LoginState.WaitingForUser ? qsTr("Open twitch.tv/activate") : qsTr("Log in with Twitch")
-                onClicked: {
-                    if (twitch.loginState === Twitch.LoginState.WaitingForUser)
-                        Qt.openUrlExternally(twitch.verificationUri)
-                    else
-                        twitch.login()
-                }
             }
             Text {
                 Layout.fillWidth: true

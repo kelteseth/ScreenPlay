@@ -3,8 +3,10 @@
 #include "CMakeVariables.h"
 #include "ScreenPlay/app.h"
 #include "ScreenPlayCore/graphicsapi.h"
+#include "ScreenPlayCore/ipcservername.h"
 #include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
+#include "ScreenPlayIntegrations/accountstore.h"
 #include "qml/qcoroqml.h"
 #include <QCommandLineParser>
 #include <QDebug>
@@ -30,11 +32,7 @@
 bool isAnotherScreenPlayInstanceRunning()
 {
     QLocalSocket socket;
-    // IPC channel name. Must stay in sync with ScreenPlayManager's QLocalServer
-    // and ScreenPlaySDK's QLocalSocket. It must NOT be "ScreenPlay": on Linux Qt
-    // resolves the name to <temp>/ScreenPlay, which is the app's log directory,
-    // so the server could never bind there and IPC silently failed.
-    socket.connectToServer("ScreenPlayIPC", QIODeviceBase::ExistingOnly);
+    socket.connectToServer(QString::fromStdString(ScreenPlay::ipcServerName()), QIODeviceBase::ExistingOnly);
     // If we cannot connect to a running ScreenPlay
     // pipe we are alone
     if (!socket.isOpen()) {
@@ -92,6 +90,9 @@ int main(int argc, char* argv[])
         // including the default content-storage path.
         const QString realDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         QStandardPaths::setTestModeEnabled(true);
+        const QByteArray isolatedName = QByteArray::number(QCoreApplication::applicationPid());
+        qputenv(ScreenPlay::ipcServerNameVariable, "ScreenPlayIPC-" + isolatedName);
+        qputenv(AccountStore::scopeVariable, "Test-" + isolatedName);
         const QString testDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         QDir().mkpath(testDataPath);
         // Mirror this machine's license into the sandbox - without it the app

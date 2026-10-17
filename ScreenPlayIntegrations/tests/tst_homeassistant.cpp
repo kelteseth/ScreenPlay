@@ -11,7 +11,9 @@
 #include <QWebSocketServer>
 #include <QtTest>
 
+#include "ScreenPlayIntegrations/accountstore.h"
 #include "ScreenPlayIntegrations/homeassistant.h"
+#include "ScreenPlayIntegrations/homeassistantaccountlogin.h"
 
 namespace {
 constexpr auto validToken = "valid-token";
@@ -22,8 +24,8 @@ QJsonObject compressedState(const QString& state, const QJsonObject& attributes)
 }
 }
 
-// Speaks just enough of the Home Assistant WebSocket API: auth, get_states,
-// subscribe_entities and call_service.
+// Speaks just enough of the Home Assistant WebSocket API: auth, get_config,
+// get_states, the registries, subscribe_entities and call_service.
 class FakeHomeAssistant : public QObject {
     Q_OBJECT
 
@@ -52,6 +54,7 @@ public:
 
     QList<QJsonObject> received;
     int subscriptionId = 0;
+    QString locationName = "Home";
     QJsonObject states {
         { "light.kitchen", compressedState("on", { { "friendly_name", "Kitchen" }, { "brightness", 200 } }) },
         { "sensor.temperature", compressedState("21.456", { { "friendly_name", "Temperature" }, { "unit_of_measurement", "°C" } }) },
@@ -101,6 +104,8 @@ private:
                 send({ { "type", "auth_ok" } });
             else
                 send({ { "type", "auth_invalid" }, { "message", "Invalid access token or password" } });
+        } else if (type == "get_config") {
+            send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject { { "location_name", locationName } } } });
         } else if (type == "get_states") {
             QJsonArray result;
             for (auto it = states.begin(); it != states.end(); ++it) {
@@ -139,37 +144,89 @@ class HomeAssistantTest : public QObject {
 private slots:
     void initTestCase();
     void init();
+    void cleanupTestCase();
+    void addingAnAccountChecksTheToken();
     void connectsAndReceivesStates();
     void appliesStateChanges();
     void toggleCallsTheRightService();
     void areaSwitchesItsMembers();
-    void rejectedTokenStaysDisconnected();
-    void loginIsSharedAndLogoutClearsIt();
+    void severalAccountsNeedAChoice();
+    void removingTheAccountDisconnects();
 
 private:
+    QString addAccount(FakeHomeAssistant& server, const QString& token = validToken);
+    void removeAllAccounts();
+
     QTemporaryDir m_settingsDir;
 };
 
 void HomeAssistantTest::initTestCase()
 {
     QVERIFY(m_settingsDir.isValid());
-    // The login lives in a user-scope ini; keep the real one untouched.
+    // Its own account list and password store entries, so the test never
+    // touches the user's accounts.
+    qputenv(AccountStore::scopeVariable, "Test-tst_homeassistant");
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
 }
 
 void HomeAssistantTest::init()
 {
-    QSettings(QSettings::IniFormat, QSettings::UserScope, "ScreenPlay", "HomeAssistant").clear();
+    removeAllAccounts();
+}
+
+void HomeAssistantTest::cleanupTestCase()
+{
+    removeAllAccounts();
+}
+
+void HomeAssistantTest::removeAllAccounts()
+{
+    const QVariantList accounts = AccountStore::instance()->accounts();
+    for (const QVariant& account : accounts)
+        AccountStore::instance()->remove(account.toMap().value("id").toString());
+}
+
+QString HomeAssistantTest::addAccount(FakeHomeAssistant& server, const QString& token)
+{
+    HomeAssistantAccountLogin login;
+    QSignalSpy added(&login, &HomeAssistantAccountLogin::accountAdded);
+    login.add(server.address(), token);
+    if (!QTest::qWaitFor([&]() { return added.size() == 1; }, 5000))
+        return { };
+    return added.at(0).at(0).toString();
+}
+
+void HomeAssistantTest::addingAnAccountChecksTheToken()
+{
+    FakeHomeAssistant server;
+    HomeAssistantAccountLogin login;
+    login.add(server.address(), "wrong-token");
+    QTRY_COMPARE(login.state(), HomeAssistantAccountLogin::State::Failed);
+    QCOMPARE(login.errorString(), "Home Assistant did not accept the access token");
+    QVERIFY(AccountStore::instance()->accounts().isEmpty());
+
+    login.add("", validToken);
+    QCOMPARE(login.errorString(), "Enter the address of your Home Assistant server");
+
+    const QString id = addAccount(server);
+    QVERIFY(!id.isEmpty());
+    const QVariantMap account = AccountStore::instance()->account(id);
+    QCOMPARE(account.value("service").toString(), "homeassistant");
+    QCOMPARE(account.value("name").toString(), QString("Home (%1)").arg(server.address()));
+
+    // The same server again updates the account instead of adding a second.
+    QCOMPARE(addAccount(server), id);
+    QCOMPARE(AccountStore::instance()->accounts().size(), 1);
 }
 
 void HomeAssistantTest::connectsAndReceivesStates()
 {
     FakeHomeAssistant server;
+    QVERIFY(!addAccount(server).isEmpty());
     HomeAssistant homeAssistant;
     homeAssistant.setEntities({ "sensor.temperature", " Light.Kitchen ", "light.missing" });
     QCOMPARE(homeAssistant.entities(), QStringList({ "sensor.temperature", "light.kitchen", "light.missing" }));
 
-    homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Connected);
     QCOMPARE(homeAssistant.serverUrl(), server.address());
     QTRY_COMPARE(homeAssistant.availableEntities().size(), 5);
@@ -193,9 +250,9 @@ void HomeAssistantTest::connectsAndReceivesStates()
 void HomeAssistantTest::appliesStateChanges()
 {
     FakeHomeAssistant server;
+    QVERIFY(!addAccount(server).isEmpty());
     HomeAssistant homeAssistant;
     homeAssistant.setEntities({ "light.kitchen", "sensor.temperature" });
-    homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.states().size(), 2);
 
     QSignalSpy changed(&homeAssistant, &HomeAssistant::entityStateChanged);
@@ -228,8 +285,8 @@ void HomeAssistantTest::appliesStateChanges()
 void HomeAssistantTest::toggleCallsTheRightService()
 {
     FakeHomeAssistant server;
+    QVERIFY(!addAccount(server).isEmpty());
     HomeAssistant homeAssistant;
-    homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Connected);
 
     homeAssistant.toggle("light.kitchen");
@@ -249,9 +306,9 @@ void HomeAssistantTest::toggleCallsTheRightService()
 void HomeAssistantTest::areaSwitchesItsMembers()
 {
     FakeHomeAssistant server;
+    QVERIFY(!addAccount(server).isEmpty());
     HomeAssistant homeAssistant;
     homeAssistant.setEntities({ "area.eli_office" });
-    homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.states().size(), 1);
 
     QVariantMap area = homeAssistant.states().at(0).toMap();
@@ -274,37 +331,37 @@ void HomeAssistantTest::areaSwitchesItsMembers()
     QCOMPARE(server.serviceCalls().at(1).value("service").toString(), "turn_on");
 }
 
-void HomeAssistantTest::rejectedTokenStaysDisconnected()
+// With two servers the widget must not guess; it connects once one is picked.
+void HomeAssistantTest::severalAccountsNeedAChoice()
 {
-    FakeHomeAssistant server;
-    HomeAssistant homeAssistant;
-    homeAssistant.connectToServer(server.address(), "wrong-token");
-    QTRY_COMPARE(homeAssistant.errorString(), "Invalid access token or password");
-    QCOMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Disconnected);
+    FakeHomeAssistant home;
+    FakeHomeAssistant cabin;
+    cabin.locationName = "Cabin";
+    QVERIFY(!addAccount(home).isEmpty());
+    const QString cabinId = addAccount(cabin);
+    QVERIFY(!cabinId.isEmpty());
+    QCOMPARE(AccountStore::instance()->accountsFor("homeassistant").size(), 2);
 
-    homeAssistant.connectToServer("", validToken);
-    QCOMPARE(homeAssistant.errorString(), "Enter the address of your Home Assistant server");
+    HomeAssistant homeAssistant;
+    QCOMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::NoAccount);
+    homeAssistant.setAccountId(cabinId);
+    QTRY_COMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Connected);
+    QCOMPARE(homeAssistant.serverUrl(), cabin.address());
 }
 
-void HomeAssistantTest::loginIsSharedAndLogoutClearsIt()
+void HomeAssistantTest::removingTheAccountDisconnects()
 {
     FakeHomeAssistant server;
+    const QString id = addAccount(server);
+    QVERIFY(!id.isEmpty());
     HomeAssistant first;
-    first.connectToServer(server.address(), validToken);
     QTRY_COMPARE(first.connectionState(), HomeAssistant::ConnectionState::Connected);
+    HomeAssistant second;
+    QTRY_COMPARE(second.connectionState(), HomeAssistant::ConnectionState::Connected);
 
-    {
-        HomeAssistant second;
-        QCOMPARE(second.serverUrl(), server.address());
-        QTRY_COMPARE(second.connectionState(), HomeAssistant::ConnectionState::Connected);
-    }
-
-    first.logout();
-    QCOMPARE(first.connectionState(), HomeAssistant::ConnectionState::Disconnected);
-    QVERIFY(first.serverUrl().isEmpty());
-    HomeAssistant third;
-    QVERIFY(third.serverUrl().isEmpty());
-    QCOMPARE(third.connectionState(), HomeAssistant::ConnectionState::Disconnected);
+    AccountStore::instance()->remove(id);
+    QCOMPARE(first.connectionState(), HomeAssistant::ConnectionState::NoAccount);
+    QCOMPARE(second.connectionState(), HomeAssistant::ConnectionState::NoAccount);
 }
 
 QTEST_GUILESS_MAIN(HomeAssistantTest)

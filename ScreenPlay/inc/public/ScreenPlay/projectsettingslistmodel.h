@@ -60,6 +60,7 @@ public:
     void append(const SettingsItem&& item);
 
     Q_INVOKABLE void setValueAtIndex(const int row, const QString& key, const QString& category, const QJsonObject& value);
+    bool setValue(const QString& category, const QString& key, const QJsonValue& value);
 
 private:
     QVector<SettingsItem> m_projectSettings;

@@ -13,7 +13,7 @@ Rectangle {
     id: root
 
     property string currentNavigationName: "Installed"
-    property var navArray: [navCreate, navWorkshop, navInstalled, navCommunity, navSettings]
+    property var navArray: [navCreate, navWorkshop, navInstalled, navContentSettings, navCommunity, navSettings]
     property bool navActive: true
     property Item modalSource
     property int iconWidth: 16
@@ -226,8 +226,22 @@ Rectangle {
             }
 
             CustomTabButton {
-                id: navCommunity
+                id: navContentSettings
                 index: 3
+                text: qsTr("Configure")
+                objectName: "ContentSettings"
+                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_video_settings.svg"
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: qsTr("Set up the wallpapers and widgets that are running")
+                onClicked: {
+                    root.onPageChanged("ContentSettings")
+                }
+            }
+
+            CustomTabButton {
+                id: navCommunity
+                index: 4
                 text: qsTr("Community")
                 objectName: "Community"
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_community.svg"
@@ -238,7 +252,7 @@ Rectangle {
 
             CustomTabButton {
                 id: navSettings
-                index: 4
+                index: 5
                 text: qsTr("Settings")
                 objectName: "Settings"
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_settings.svg"
@@ -420,35 +434,6 @@ Rectangle {
                     ToolTip.text: qsTr("Stop All Running Content")
                     ToolTip.visible: hovered
                 }
-            }
-        }
-
-        Button {
-            id: miConfig
-            objectName: "miConfig"
-            Layout.maximumHeight: 57
-            Layout.minimumHeight: 57
-            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_video_settings.svg"
-            icon.width: root.iconWidth
-            icon.height: root.iconHeight
-            onClicked: App.uiAppStateSignals.setToggleWallpaperConfiguration()
-            hoverEnabled: true
-            text: !root.isSmallScreen ? (contentActive ? qsTr("Configure Content") : qsTr("No Active Content")) : ""
-
-            Material.accent: contentActive ? "gold" : Material.secondaryTextColor
-            property bool contentActive: App.screenPlayManager.activeWallpaperCounter > 0
-
-            background: Rectangle {
-                color: Material.theme === Material.Light ? Material.backgroundColor : "#242424"
-                border.color: miConfig.contentActive ? "gold" : (Material.theme === Material.Light ? Material.iconDisabledColor : Qt.darker(Material.background))
-                border.width: 1
-                radius: 3
-                height: 55
-            }
-
-            ToolTip {
-                visible: miConfig.hovered
-                text: miConfig.contentActive ? qsTr("Configure Content") : qsTr("No Active Content")
             }
         }
     }

@@ -15,9 +15,12 @@ Item {
 
     readonly property color brand: "#18bcf2"
     readonly property bool connected: homeAssistant.connectionState === HomeAssistant.ConnectionState.Connected
-    // A rejected token or a logout leaves the connection closed for good;
+    // Set from the widget's settings in ScreenPlay; empty uses the only server.
+    property string account: ""
+    readonly property int serverAccounts: AccountStore.accounts.filter(account => account.service === "homeassistant").length
+    // A missing account or a rejected token needs the user in ScreenPlay;
     // anything else is retried, so the list stays up while reconnecting.
-    readonly property bool needsSetup: homeAssistant.serverUrl === "" || homeAssistant.connectionState === HomeAssistant.ConnectionState.Disconnected
+    readonly property bool needsSetup: homeAssistant.connectionState === HomeAssistant.ConnectionState.NoAccount || homeAssistant.connectionState === HomeAssistant.ConnectionState.Disconnected
     readonly property list<string> entities: settings.entities.split(",").filter(id => id !== "")
     readonly property string filter: input.text.trim().toLowerCase()
     readonly property var suggestions: filter === "" ? [] : homeAssistant.availableEntities.filter(entity => !entities.includes(entity.entityId) && (entity.entityId.includes(filter) || entity.name.toLowerCase().includes(filter))).slice(0, 20)
@@ -42,7 +45,7 @@ Item {
     readonly property real designWidth: 360
     readonly property real designHeight: {
         if (needsSetup)
-            return 300
+            return 180
         return 2 * pad + headerHeight + 8 + Math.max(1, Math.min(entities.length, maxRows)) * rowHeight + 8 + footerHeight
     }
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
@@ -106,6 +109,7 @@ Item {
     HomeAssistant {
         id: homeAssistant
         objectName: "homeAssistantSource"
+        accountId: root.account
         entities: root.entities
     }
 
@@ -139,16 +143,6 @@ Item {
                 font.pixelSize: root.fontPx(13)
                 font.weight: Font.DemiBold
             }
-            ToolButton {
-                objectName: "homeAssistantLogout"
-                Layout.preferredHeight: root.px(24)
-                visible: !root.needsSetup
-                padding: 0
-                text: qsTr("Log out")
-                font.pixelSize: root.fontPx(11)
-                opacity: hovered ? 1 : 0.55
-                onClicked: homeAssistant.logout()
-            }
         }
 
         ColumnLayout {
@@ -163,62 +157,20 @@ Item {
                 Layout.fillHeight: true
             }
             Text {
+                objectName: "homeAssistantAccountNote"
                 Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: qsTr("Connect to your Home Assistant server. Create a long-lived access token on your Home Assistant profile page, under Security.")
+                text: {
+                    if (homeAssistant.connectionState === HomeAssistant.ConnectionState.Disconnected && homeAssistant.errorString !== "")
+                        return homeAssistant.errorString
+                    if (root.serverAccounts > 1)
+                        return qsTr("Pick a Home Assistant server in this widget's settings in ScreenPlay ▸ Configure.")
+                    return qsTr("Add your Home Assistant server in ScreenPlay ▸ Settings ▸ Accounts.")
+                }
                 color: Material.foreground
                 opacity: 0.55
                 font.pixelSize: root.fontPx(12)
-            }
-            TextField {
-                id: serverField
-                objectName: "homeAssistantServer"
-                Layout.fillWidth: true
-                placeholderText: "http://homeassistant.local:8123"
-                text: homeAssistant.serverUrl
-                font.pixelSize: root.fontPx(13)
-                Material.accent: root.brand
-                onAccepted: tokenField.forceActiveFocus()
-            }
-            TextField {
-                id: tokenField
-                objectName: "homeAssistantToken"
-                Layout.fillWidth: true
-                placeholderText: qsTr("Access token")
-                echoMode: TextInput.Password
-                font.pixelSize: root.fontPx(13)
-                Material.accent: root.brand
-                onAccepted: connectButton.clicked()
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: root.px(8)
-
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    visible: homeAssistant.errorString !== ""
-                    text: homeAssistant.errorString
-                    color: Material.color(Material.Red)
-                    font.pixelSize: root.fontPx(11)
-                }
-                Item {
-                    Layout.fillWidth: true
-                    visible: homeAssistant.errorString === ""
-                }
-                Button {
-                    id: connectButton
-                    objectName: "homeAssistantConnect"
-                    highlighted: true
-                    Material.accent: root.brand
-                    font.pixelSize: root.fontPx(13)
-                    text: homeAssistant.connectionState === HomeAssistant.ConnectionState.Connecting ? qsTr("Connecting…") : qsTr("Connect")
-                    enabled: serverField.text.trim() !== "" && tokenField.text.trim() !== ""
-                    onClicked: {
-                        homeAssistant.connectToServer(serverField.text, tokenField.text)
-                        tokenField.clear()
-                    }
-                }
             }
             Item {
                 Layout.fillHeight: true

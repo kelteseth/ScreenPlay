@@ -54,6 +54,7 @@ void InstalledListFilter::sortByName(const QString& name)
 */
 void InstalledListFilter::sortBySearchType(const ScreenPlay::ContentTypes::SearchType searchType)
 {
+    m_searchType = searchType;
     if (searchType == ContentTypes::SearchType::All) {
         resetFilter();
         emit sortChanged();

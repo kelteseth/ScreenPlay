@@ -1,42 +1,36 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "twitch.h"
+#include "accountstore.h"
+#include "twitchapi.h"
 
 #include <QJsonArray>
-#include <QJsonDocument>
 #include <QLoggingCategory>
-#include <QNetworkReply>
-#include <QNetworkRequest>
-#include <QSettings>
 
 #include <algorithm>
 
 Q_LOGGING_CATEGORY(integrationsTwitch, "screenplay.integrations.twitch")
 
 namespace {
-// Registered as a public client on dev.twitch.tv, so it is not a secret.
-constexpr auto clientId = "0uk6ksvhg5qg00smquw6exu4mbeyc4";
-constexpr auto scopes = "user:read:follows";
-const QUrl deviceUrl { "https://id.twitch.tv/oauth2/device" };
-const QUrl tokenUrl { "https://id.twitch.tv/oauth2/token" };
-const QUrl validateUrl { "https://id.twitch.tv/oauth2/validate" };
-const QUrl revokeUrl { "https://id.twitch.tv/oauth2/revoke" };
 constexpr qsizetype maxLoginsPerRequest = 100;
-
-QSettings tokenSettings()
-{
-    return QSettings(QSettings::IniFormat, QSettings::UserScope, "ScreenPlay", "Twitch");
-}
 }
 
 Twitch::Twitch(QObject* parent)
     : QObject(parent)
 {
     connect(&m_pollTimer, &QTimer::timeout, this, &Twitch::poll);
-    connect(&m_deviceTimer, &QTimer::timeout, this, &Twitch::pollDeviceToken);
+    connect(AccountStore::instance(), &AccountStore::accountsChanged, this, &Twitch::useAccount);
     m_pollTimer.start(m_tickRate);
-    if (adoptStoredTokens())
-        validateToken();
+    useAccount();
+}
+
+void Twitch::setAccountId(const QString& accountId)
+{
+    if (m_accountId == accountId)
+        return;
+    m_accountId = accountId;
+    emit accountIdChanged();
+    useAccount();
 }
 
 void Twitch::setChannels(const QStringList& channels)
@@ -78,159 +72,97 @@ void Twitch::setTickRate(int tickRate)
     emit tickRateChanged(m_tickRate);
 }
 
-void Twitch::login()
-{
-    if (m_loginState != LoginState::LoggedOut)
-        return;
-    QUrlQuery form;
-    form.addQueryItem("client_id", clientId);
-    form.addQueryItem("scopes", scopes);
-    post(deviceUrl, form, [this](int status, const QJsonObject& json) {
-        if (status != 200) {
-            qCWarning(integrationsTwitch) << "Device code request failed:" << status << json;
-            setErrorString(json.value("message").toString("Could not reach Twitch"));
-            return;
-        }
-        m_deviceCode = json.value("device_code").toString();
-        m_userCode = json.value("user_code").toString();
-        m_verificationUri = json.value("verification_uri").toString();
-        setErrorString({ });
-        m_deviceTimer.start(std::max(1, json.value("interval").toInt(5)) * 1000);
-        QTimer::singleShot(json.value("expires_in").toInt(1800) * 1000, this, [this, deviceCode = m_deviceCode]() {
-            if (m_loginState != LoginState::WaitingForUser || m_deviceCode != deviceCode)
-                return;
-            m_deviceTimer.stop();
-            setErrorString("The login code expired");
-            setLoginState(LoginState::LoggedOut);
-        });
-        setLoginState(LoginState::WaitingForUser);
-    });
-}
-
-void Twitch::logout()
-{
-    m_deviceTimer.stop();
-    if (!m_accessToken.isEmpty()) {
-        QUrlQuery form;
-        form.addQueryItem("client_id", clientId);
-        form.addQueryItem("token", m_accessToken);
-        post(revokeUrl, form, [](int status, const QJsonObject& json) {
-            if (status != 200)
-                qCWarning(integrationsTwitch) << "Token revoke failed:" << status << json;
-        });
-    }
-    tokenSettings().clear();
-    m_accessToken.clear();
-    m_refreshToken.clear();
-    m_userId.clear();
-    m_userLogin.clear();
-    setLoginState(LoginState::LoggedOut);
-    m_firstPollDone = false;
-    apply({ });
-}
-
 void Twitch::refresh()
 {
     if (m_loginState == LoginState::LoggedIn)
         poll();
 }
 
-void Twitch::get(const QUrl& url, JsonHandler handler)
+// Picks up the account named in the widget's settings, or the only one there
+// is, and follows it when accounts are added or removed in ScreenPlay.
+void Twitch::useAccount()
 {
-    QNetworkRequest request(url);
-    request.setRawHeader("Client-Id", clientId);
-    // The validate endpoint wants "OAuth", Helix wants "Bearer".
-    const QByteArray scheme = url.host() == validateUrl.host() ? "OAuth " : "Bearer ";
-    request.setRawHeader("Authorization", scheme + m_accessToken.toUtf8());
-    QNetworkReply* reply = m_network.get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, handler = std::move(handler)]() { finish(reply, handler); });
-}
-
-void Twitch::post(const QUrl& url, const QUrlQuery& form, JsonHandler handler)
-{
-    QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
-    QNetworkReply* reply = m_network.post(request, form.toString(QUrl::FullyEncoded).toUtf8());
-    connect(reply, &QNetworkReply::finished, this, [this, reply, handler = std::move(handler)]() { finish(reply, handler); });
-}
-
-void Twitch::finish(QNetworkReply* reply, const JsonHandler& handler)
-{
-    reply->deleteLater();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status == 0)
-        qCWarning(integrationsTwitch) << reply->url().toString(QUrl::RemoveQuery) << reply->errorString();
-    handler(status, QJsonDocument::fromJson(reply->readAll()).object());
-}
-
-void Twitch::pollDeviceToken()
-{
-    QUrlQuery form;
-    form.addQueryItem("client_id", clientId);
-    form.addQueryItem("scopes", scopes);
-    form.addQueryItem("device_code", m_deviceCode);
-    form.addQueryItem("grant_type", "urn:ietf:params:oauth:grant-type:device_code");
-    post(tokenUrl, form, [this, deviceCode = m_deviceCode](int status, const QJsonObject& json) {
-        if (m_loginState != LoginState::WaitingForUser || m_deviceCode != deviceCode)
+    const QString resolved = AccountStore::instance()->resolve(TwitchApi::service, m_accountId);
+    // An expired login keeps its account id, so logging in again with the same
+    // account has to be picked up as well.
+    if (resolved == m_resolvedAccount && m_loginState != LoginState::NoAccount)
+        return;
+    m_resolvedAccount = resolved;
+    m_accessToken.clear();
+    m_refreshToken.clear();
+    m_userId.clear();
+    m_userLogin.clear();
+    restartBaseline();
+    setErrorString({ });
+    if (resolved.isEmpty()) {
+        setLoginState(LoginState::NoAccount);
+        apply({ });
+        return;
+    }
+    setLoginState(LoginState::LoggingIn);
+    AccountStore::instance()->readSecret(resolved, this, [this, resolved](std::optional<QJsonObject> secret) {
+        if (resolved != m_resolvedAccount)
             return;
-        if (status == 200) {
-            m_deviceTimer.stop();
-            storeTokens(json);
-            validateToken();
+        if (!secret) {
+            setErrorString("Could not read the Twitch login");
+            setLoginState(LoginState::NoAccount);
             return;
         }
-        const QString message = json.value("message").toString();
-        if (status == 0 || message == "authorization_pending")
-            return;
-        if (message == "slow_down") {
-            m_deviceTimer.setInterval(m_deviceTimer.interval() + 5000);
-            return;
-        }
-        qCWarning(integrationsTwitch) << "Device login failed:" << status << json;
-        m_deviceTimer.stop();
-        setErrorString(message.isEmpty() ? "Login failed" : message);
-        setLoginState(LoginState::LoggedOut);
+        m_accessToken = secret->value("accessToken").toString();
+        m_refreshToken = secret->value("refreshToken").toString();
+        validateToken();
     });
 }
 
+// Every widget process shares the account's token, and a refresh token is
+// single use: if another process already refreshed, take its result instead of
+// spending our stale refresh token and logging everyone out.
 void Twitch::refreshAccessToken()
 {
-    if (m_refreshing)
+    if (m_refreshing || m_resolvedAccount.isEmpty())
         return;
-    // Every widget process shares one token, and a refresh token is single
-    // use: if another process already refreshed, take its result instead of
-    // spending our stale refresh token and logging everyone out.
-    if (adoptStoredTokens()) {
-        validateToken();
-        return;
-    }
-    if (m_refreshToken.isEmpty()) {
-        logout();
-        return;
-    }
     m_refreshing = true;
-    QUrlQuery form;
-    form.addQueryItem("client_id", clientId);
-    form.addQueryItem("grant_type", "refresh_token");
-    form.addQueryItem("refresh_token", m_refreshToken);
-    post(tokenUrl, form, [this](int status, const QJsonObject& json) {
-        m_refreshing = false;
-        if (status == 200) {
-            storeTokens(json);
+    const QString account = m_resolvedAccount;
+    AccountStore::instance()->readSecret(account, this, [this, account](std::optional<QJsonObject> secret) {
+        if (account != m_resolvedAccount) {
+            m_refreshing = false;
+            return;
+        }
+        if (secret && secret->value("accessToken").toString() != m_accessToken) {
+            m_refreshing = false;
+            m_accessToken = secret->value("accessToken").toString();
+            m_refreshToken = secret->value("refreshToken").toString();
             validateToken();
             return;
         }
-        if (status == 0)
-            return;
-        qCWarning(integrationsTwitch) << "Token refresh failed, logging out:" << status << json;
-        setErrorString("Twitch login expired");
-        logout();
+        QUrlQuery form;
+        form.addQueryItem("client_id", TwitchApi::clientId);
+        form.addQueryItem("grant_type", "refresh_token");
+        form.addQueryItem("refresh_token", m_refreshToken);
+        TwitchApi::post(m_network, this, TwitchApi::tokenUrl, form, [this, account](int status, const QJsonObject& json) {
+            m_refreshing = false;
+            if (account != m_resolvedAccount)
+                return;
+            if (status == 200) {
+                m_accessToken = json.value("access_token").toString();
+                m_refreshToken = json.value("refresh_token").toString();
+                AccountStore::instance()->writeSecret(account, { { "accessToken", m_accessToken }, { "refreshToken", m_refreshToken } });
+                validateToken();
+                return;
+            }
+            if (status == 0)
+                return;
+            qCWarning(integrationsTwitch) << "Token refresh failed:" << status << json;
+            setErrorString("The Twitch login expired. Log in again in ScreenPlay ▸ Settings ▸ Accounts.");
+            setLoginState(LoginState::NoAccount);
+            apply({ });
+        });
     });
 }
 
 void Twitch::validateToken()
 {
-    get(validateUrl, [this, token = m_accessToken](int status, const QJsonObject& json) {
+    TwitchApi::get(m_network, this, TwitchApi::validateUrl, m_accessToken, [this, token = m_accessToken](int status, const QJsonObject& json) {
         if (token != m_accessToken)
             return;
         if (status == 401) {
@@ -249,33 +181,10 @@ void Twitch::validateToken()
     });
 }
 
-void Twitch::storeTokens(const QJsonObject& json)
-{
-    m_accessToken = json.value("access_token").toString();
-    m_refreshToken = json.value("refresh_token").toString();
-    QSettings settings = tokenSettings();
-    settings.setValue("accessToken", m_accessToken);
-    settings.setValue("refreshToken", m_refreshToken);
-}
-
-bool Twitch::adoptStoredTokens()
-{
-    const QSettings settings = tokenSettings();
-    const QString accessToken = settings.value("accessToken").toString();
-    if (accessToken.isEmpty() || accessToken == m_accessToken)
-        return false;
-    m_accessToken = accessToken;
-    m_refreshToken = settings.value("refreshToken").toString();
-    return true;
-}
-
 void Twitch::setLoginState(LoginState state)
 {
-    if (state != LoginState::WaitingForUser) {
-        m_deviceCode.clear();
-        m_userCode.clear();
-        m_verificationUri.clear();
-    }
+    if (m_loginState == state)
+        return;
     m_loginState = state;
     emit loginStateChanged();
 }
@@ -299,12 +208,6 @@ void Twitch::restartBaseline()
 
 void Twitch::poll()
 {
-    if (m_loginState == LoginState::LoggedOut) {
-        // Another widget process may have finished a login in the meantime.
-        if (adoptStoredTokens())
-            validateToken();
-        return;
-    }
     if (m_loginState != LoginState::LoggedIn || m_pendingRequests > 0 || m_refreshing)
         return;
 
@@ -332,7 +235,7 @@ void Twitch::poll()
     m_pollFailed = false;
     m_pendingRequests = urls.size();
     for (const QUrl& url : std::as_const(urls))
-        get(url, [this](int status, const QJsonObject& json) { collectStreams(status, json); });
+        TwitchApi::get(m_network, this, url, m_accessToken, [this](int status, const QJsonObject& json) { collectStreams(status, json); });
 }
 
 void Twitch::collectStreams(int status, const QJsonObject& json)

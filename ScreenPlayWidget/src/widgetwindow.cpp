@@ -85,6 +85,11 @@ WidgetWindow::WidgetWindow(
             QObject::connect(&m_positionMessageLimiter, &QTimer::timeout, this, &WidgetWindow::sendPositionUpdate);
             QObject::connect(m_quickView.get(), &QWindow::xChanged, this, [this]() { m_positionMessageLimiter.start(); });
             QObject::connect(m_quickView.get(), &QWindow::yChanged, this, [this]() { m_positionMessageLimiter.start(); });
+            // The manager draws widgets at their real size on the Widgets page,
+            // and the view only gets its size once the content has loaded.
+            QObject::connect(m_quickView.get(), &QWindow::widthChanged, this, [this]() { m_positionMessageLimiter.start(); });
+            QObject::connect(m_quickView.get(), &QWindow::heightChanged, this, [this]() { m_positionMessageLimiter.start(); });
+            m_positionMessageLimiter.start();
         });
     }
 }
@@ -158,6 +163,8 @@ void WidgetWindow::sendPositionUpdate()
     obj.insert("messageType", "positionUpdate");
     obj.insert("positionX", m_quickView->x());
     obj.insert("positionY", m_quickView->y());
+    obj.insert("width", m_quickView->width());
+    obj.insert("height", m_quickView->height());
     m_sdk->sendMessage(obj);
 }
 

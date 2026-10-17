@@ -16,6 +16,11 @@ Item {
 
     property date now: new Date()
 
+    // Set from the widget's settings in ScreenPlay (project.json properties).
+    property bool showSeconds: true
+    property bool showDate: true
+    property bool twelveHour: false
+
     implicitWidth: designWidth
     implicitHeight: designHeight
 
@@ -44,7 +49,7 @@ Item {
             Text {
                 objectName: "clockTime"
                 Layout.alignment: Qt.AlignBaseline
-                text: Qt.formatTime(root.now, "HH:mm")
+                text: Qt.formatTime(root.now, root.twelveHour ? "h:mm" : "HH:mm")
                 color: Material.foreground
                 font.pixelSize: root.px(44)
                 font.weight: Font.Light
@@ -53,8 +58,14 @@ Item {
                 }
             }
             Text {
+                objectName: "clockSeconds"
                 Layout.alignment: Qt.AlignBaseline
-                text: Qt.formatTime(root.now, "ss")
+                visible: root.showSeconds || root.twelveHour
+                text: {
+                    const seconds = root.showSeconds ? Qt.formatTime(root.now, "ss") : ""
+                    const period = root.twelveHour ? Qt.formatTime(root.now, "AP") : ""
+                    return [seconds, period].filter(part => part !== "").join(" ")
+                }
                 color: Material.accent
                 font.pixelSize: root.px(18)
                 font.weight: Font.Medium
@@ -65,7 +76,9 @@ Item {
         }
 
         Text {
+            objectName: "clockDate"
             Layout.fillWidth: true
+            visible: root.showDate
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: root.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM yyyy")

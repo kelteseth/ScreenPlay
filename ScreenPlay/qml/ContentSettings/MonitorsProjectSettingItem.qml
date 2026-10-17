@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Dialogs
 import ScreenPlay
+import ScreenPlayIntegrations
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
 Item {
@@ -20,6 +22,8 @@ Item {
     property int timelineIndex
     property string sectionIdentifier
     property var projectSettingsListmodelRef
+    // Set for a widget's setting; the wallpaper fields above are unused then.
+    property string widgetAppID
 
     focus: true
     height: isHeadline ? 50 : 30
@@ -28,8 +32,9 @@ Item {
         id: txtDescription
 
         text: root.name
-        width: 100
-        font.pointSize: root.isHeadline ? 18 : 12
+        width: root.widgetAppID !== "" ? root.width * 0.6 : 100
+        elide: Text.ElideRight
+        font.pointSize: root.isHeadline ? (root.widgetAppID !== "" ? 13 : 18) : (root.widgetAppID !== "" ? 11 : 12)
         anchors.verticalCenter: parent.verticalCenter
         font.family: App.settings.font
         font.weight: Font.Normal
@@ -37,7 +42,7 @@ Item {
 
         anchors {
             left: parent.left
-            leftMargin: root.isHeadline ? 0 : 25
+            leftMargin: root.isHeadline || root.widgetAppID !== "" ? 0 : 25
         }
     }
 
@@ -72,6 +77,9 @@ Item {
                 break
             case "file":
                 loader.sourceComponent = compFilepicker
+                break
+            case "account":
+                loader.sourceComponent = compAccount
                 break
             default:
                 console.error(LoggingCategories.monitorProjectSettings, root.name, " has an invalid type:", valueType)
@@ -109,6 +117,7 @@ Item {
                     break
                 case "bool":
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : false
+                    loadedItem.settingName = root.name
                     break
                 case "color":
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : "#ffffff"
@@ -116,12 +125,22 @@ Item {
                 case "file":
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : ""
                     break
+                case "account":
+                    loadedItem.service = root.value["service"] !== undefined ? root.value["service"] : ""
+                    loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : ""
+                    loadedItem.settingName = root.name
+                    break
                 }
             }
 
             Connections {
                 function onSave(obj) {
                     console.log(LoggingCategories.monitorProjectSettings, "on save value:", root.index, root.name, root.category, obj.value)
+                    if (root.widgetAppID !== "") {
+                        if (!App.screenPlayManager.setWidgetValue(root.widgetAppID, root.name, obj.value, root.category))
+                            InstantPopup.openErrorPopup(root, qsTr("Could not change %1").arg(root.name))
+                        return
+                    }
                     root.projectSettingsListmodelRef.setValueAtIndex(root.index, root.name, root.category, obj.value)
 
                     const monitorIndex = root.selectedMonitorIndex
@@ -149,6 +168,7 @@ Item {
                 id: root
 
                 property bool value
+                property string settingName
 
                 signal save(var value)
 
@@ -157,9 +177,10 @@ Item {
                 CheckBox {
                     id: checkbox
 
+                    objectName: "settingCheckbox_" + root.settingName
                     checkable: true
                     checked: root.value
-                    onPressed: {
+                    onToggled: {
                         let obj = {
                             "value": checkbox.checked,
                             "type": "checkBox"
@@ -170,6 +191,68 @@ Item {
                     anchors {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+
+        // An account from Settings ▸ Accounts. Empty means "the only one there
+        // is", so with a single account there is nothing to pick.
+        Component {
+            id: compAccount
+
+            Item {
+                id: root
+
+                property string value
+                property string service
+                property string settingName
+                readonly property var accounts: AccountStore.accounts.filter(account => account.service === root.service)
+                readonly property int selected: accounts.findIndex(account => account.id === root.value)
+                // A removed account is not replaced on its own, so the widget
+                // then needs a pick even with a single account left.
+                readonly property bool onlyAccount: accounts.length === 1 && (value === "" || selected === 0)
+
+                signal save(var value)
+
+                anchors.fill: parent
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.onlyAccount
+                    text: root.onlyAccount ? root.accounts[0].name : ""
+                    color: Material.secondaryTextColor
+                    elide: Text.ElideLeft
+                    width: Math.min(implicitWidth, parent.width)
+                    font.family: App.settings.font
+                }
+                Button {
+                    objectName: "settingAccountAdd_" + root.settingName
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.accounts.length === 0
+                    flat: true
+                    text: qsTr("Add account")
+                    font.family: App.settings.font
+                    onClicked: App.uiAppStateSignals.setNavigation("Settings")
+                }
+                ComboBox {
+                    objectName: "settingAccount_" + root.settingName
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(220, parent.width)
+                    visible: root.accounts.length > 0 && !root.onlyAccount
+                    model: root.accounts.map(account => account.name)
+                    currentIndex: root.selected
+                    displayText: currentIndex < 0 ? qsTr("Choose an account") : currentText
+                    font.family: App.settings.font
+                    onActivated: index => {
+                        root.value = root.accounts[index].id
+                        root.save({
+                            "value": root.value,
+                            "type": "account"
+                        })
                     }
                 }
             }

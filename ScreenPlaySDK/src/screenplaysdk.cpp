@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ScreenPlaySDK/screenplaysdk.h"
+#include "ScreenPlayCore/ipcservername.h"
 
 #include <QJsonDocument>
 #include <QJsonParseError>
@@ -48,11 +49,7 @@ void ScreenPlaySDK::start()
         disconnected();
     });
 
-    // "ScreenPlayIPC", not "ScreenPlay": see the note in ScreenPlayManager. On
-    // Linux the "ScreenPlay" name collided with the app's <temp>/ScreenPlay log
-    // directory, so the server never bound and this connect always failed. Keep
-    // in sync with ScreenPlayManager and ScreenPlay/main.cpp.
-    m_socket.connectToServer("ScreenPlayIPC");
+    m_socket.connectToServer(QString::fromStdString(ScreenPlay::ipcServerName()));
     if (!m_socket.waitForConnected(1000)) {
         disconnected();
     }

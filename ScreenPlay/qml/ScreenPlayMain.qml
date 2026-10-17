@@ -6,7 +6,6 @@ import QtQuick.Controls.Material
 import ScreenPlay
 import ScreenPlayCore
 import QtCore as QCore
-import "ContentSettings" as ContentSettings
 import "Navigation" as Navigation
 import "Components" as Components
 
@@ -162,12 +161,6 @@ ApplicationWindow {
             onAboutToShow: App.uiAppStateSignals.hideInstalledDrawer()
         }
 
-        ContentSettings.ContentSettingsView {
-            id: contentSettingsView
-            modalSource: content
-            onAboutToShow: App.uiAppStateSignals.hideInstalledDrawer()
-        }
-
         TrayIcon {
             applicationWindow: applicationWindow
         }
@@ -239,9 +232,6 @@ ApplicationWindow {
             }
 
             onChangePage: function (name) {
-                // Close in case the user clicks
-                // on the tray icon
-                contentSettingsView.close()
                 content.switchPage(name)
             }
         }
