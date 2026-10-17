@@ -10,11 +10,12 @@ long-lived access token, which you create on your Home Assistant profile page
 under Security. With several servers, pick one in the widget's settings on
 the Configure page.
 
-Add an entity or a whole area (like "Living room") by typing part of its
-name and pressing Enter, or click one of the matches. An area switches all of
-its lights and switches at once, like the toggle on its card in Home
-Assistant. Remove one with the × that shows up when you hover over
-it. The list is saved in `widget_home_assistant.ini`.
+Pick the entities in the widget's settings on the Configure page: type part
+of a name and click a match, or press Enter for the first one. An entity id
+the server has not reported yet, like `light.kitchen`, can be typed out in
+full. An area (like "Living room") switches all of its lights at once, like
+the light toggle on its card in Home Assistant, and leaves its plugs alone.
+An area without lights switches its switches and fans instead.
 
 Uses `ScreenPlayIntegrations` (`HomeAssistant`), which keeps a WebSocket
 connection to the server open, so changes show up right away. It reconnects

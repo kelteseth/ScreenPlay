@@ -32,8 +32,9 @@ Item {
 
     readonly property color trackColor: Qt.alpha(Material.foreground, 0.1)
     readonly property color warnColor: Material.color(Material.Red, Material.theme === Material.Dark ? Material.Shade300 : Material.Shade600)
-    // Mounted installer images and other read-only media are rarely worth a
-    // bar. The macOS system volume is read-only too, so the root always stays.
+    // Set from the widget's settings in ScreenPlay. Mounted installer images
+    // and other read-only media are rarely worth a bar. The macOS system
+    // volume is read-only too, so the root always stays.
     property bool hideReadOnly: true
     property int shownCount: 0
 

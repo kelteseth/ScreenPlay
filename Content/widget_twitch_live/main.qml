@@ -5,8 +5,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlayIntegrations
 
-// Live Twitch channels: the ones listed in channels plus everyone the
-// logged-in account follows.
+// Live Twitch channels: the ones listed in channels plus, with
+// includeFollowed, everyone the logged-in account follows.
 Item {
     id: root
 
@@ -36,7 +36,9 @@ Item {
     }
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
+    // Set from the widget's settings in ScreenPlay.
     property list<string> channels: ["guzu", "accchia"]
+    property bool includeFollowed: true
 
     implicitWidth: designWidth
     implicitHeight: designHeight
@@ -50,7 +52,8 @@ Item {
     Twitch {
         id: twitch
         accountId: root.account
-        channels: root.channels
+        channels: root.channels.map(channel => channel.trim().toLowerCase()).filter(login => login !== "")
+        includeFollowed: root.includeFollowed
     }
 
     ColumnLayout {

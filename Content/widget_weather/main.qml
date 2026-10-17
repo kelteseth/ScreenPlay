@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Material
@@ -8,7 +7,6 @@ import ScreenPlayIntegrations
 import ScreenPlayCore as Core
 
 // Daily forecast for one city: today large, the following days in a row.
-// Click the city name to change it; it is remembered between sessions.
 Item {
     id: root
     // Design size this widget was laid out for. Every hard-coded dimension
@@ -22,7 +20,8 @@ Item {
     property var forecast: []
     readonly property var today: forecast.length > 0 ? forecast[0] : null
     property bool failed: false
-    property bool editingCity: false
+    // Set from the widget's settings in ScreenPlay.
+    property string city: ""
 
     implicitWidth: designWidth
     implicitHeight: designHeight
@@ -75,15 +74,6 @@ Item {
             weatherApi.city = ""
         weatherApi.city = city
         timeout.restart()
-    }
-
-    function commitCity(text) {
-        root.editingCity = false
-        const city = text.trim()
-        if (city === "" || city === settings.city)
-            return
-        settings.city = city
-        root.loadCity(city)
     }
 
     // WMO weather interpretation codes, https://open-meteo.com/en/docs
@@ -209,12 +199,6 @@ Item {
         return Math.round(value) + "°"
     }
 
-    Settings {
-        id: settings
-        location: StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/widget_weather.ini"
-        property string city: ""
-    }
-
     Weather {
         id: weatherApi
         onReady: {
@@ -232,64 +216,43 @@ Item {
         onTriggered: root.failed = root.forecast.length === 0
     }
 
-    Component.onCompleted: loadCity(settings.city)
+    onCityChanged: loadCity(city.trim())
+    Component.onCompleted: loadCity(city.trim())
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.px(16)
         spacing: root.px(12)
 
-        // City name, click to edit.
-        Item {
+        Text {
+            objectName: "weatherCity"
             Layout.fillWidth: true
             Layout.preferredHeight: root.px(20)
-            visible: settings.city !== "" || root.editingCity
-
-            Text {
-                objectName: "weatherCity"
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, parent.width)
-                visible: !root.editingCity
-                text: settings.city
-                elide: Text.ElideRight
-                color: Material.foreground
-                opacity: cityArea.containsMouse ? 0.9 : 0.6
-                font.pixelSize: root.fontPx(13)
-                font.weight: Font.DemiBold
-                font.underline: cityArea.containsMouse
-
-                MouseArea {
-                    id: cityArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.editingCity = true
-                }
-            }
-
-            CityInput {
-                anchors.fill: parent
-                visible: root.editingCity
-            }
+            visible: root.city.trim() !== ""
+            verticalAlignment: Text.AlignVCenter
+            text: root.city.trim()
+            elide: Text.ElideRight
+            color: Material.foreground
+            opacity: 0.6
+            font.pixelSize: root.fontPx(13)
+            font.weight: Font.DemiBold
         }
 
         StateMessage {
-            visible: settings.city === "" && !root.editingCity
+            objectName: "weatherNoCity"
+            visible: root.city.trim() === ""
             title: qsTr("No city set")
-            hint: qsTr("Pick a city to see its forecast")
-            actionText: qsTr("Set city")
-            actionObjectName: "weatherSetCity"
-            onActionTriggered: root.editingCity = true
+            hint: qsTr("Set a city in this widget's settings in ScreenPlay ▸ Configure")
         }
 
         StateMessage {
-            visible: settings.city !== "" && root.forecast.length === 0
+            visible: root.city.trim() !== "" && root.forecast.length === 0
             busy: !root.failed
             title: root.failed ? qsTr("No forecast for this city") : qsTr("Loading forecast…")
             hint: root.failed ? qsTr("Check the name or your connection") : ""
             actionText: root.failed ? qsTr("Try again") : ""
             actionObjectName: "weatherRetry"
-            onActionTriggered: root.loadCity(settings.city)
+            onActionTriggered: root.loadCity(root.city.trim())
         }
 
         // Today, centred. Layouts stretch by default, so opt out explicitly.
@@ -427,58 +390,6 @@ Item {
         Item {
             Layout.fillHeight: true
             visible: root.today !== null && root.forecast.length <= 1
-        }
-    }
-
-    // Compact inline editor: Enter or leaving the field saves, Escape cancels.
-    component CityInput: Item {
-        onVisibleChanged: {
-            if (visible) {
-                input.cancelled = false
-                input.text = settings.city
-                input.selectAll()
-                input.forceActiveFocus()
-            }
-        }
-
-        TextInput {
-            id: input
-            objectName: "weatherCityInput"
-            property bool cancelled: false
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            color: Material.foreground
-            selectionColor: Qt.alpha(Material.accent, 0.4)
-            selectedTextColor: Material.foreground
-            font.pixelSize: root.fontPx(13)
-            font.weight: Font.DemiBold
-            clip: true
-            Keys.onEscapePressed: {
-                cancelled = true
-                root.editingCity = false
-            }
-            onEditingFinished: {
-                if (!cancelled && root.editingCity)
-                    root.commitCity(text)
-            }
-
-            Text {
-                anchors.fill: parent
-                visible: input.text === ""
-                text: qsTr("City name")
-                color: Material.foreground
-                opacity: 0.4
-                font: input.font
-            }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Math.max(1, root.px(1))
-            color: Material.accent
         }
     }
 

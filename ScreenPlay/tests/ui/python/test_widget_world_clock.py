@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from chuck import ChuckClient
-from helpers import EXAMPLE_WIDGET_ANALOG_CLOCK, MANAGER, child_client, widget_tester_port
+from helpers import EXAMPLE_WIDGET_ANALOG_CLOCK, MANAGER, child_client, standalone_widget, widget_tester_port
 from test_example_widgets import _start_widget
 
 
@@ -49,3 +49,13 @@ async def test_arrows_page_to_both_ends(harness_port: int, tmp_path: Path) -> No
             if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
                 await app.click("miCloseAll")
             await app.wait(MANAGER, property="activeWidgetsCounter", value=0, timeout=20000)
+
+
+@pytest.mark.asyncio
+async def test_time_zones_from_settings() -> None:
+    """The time zones setting decides the clocks; an unknown zone is left out.
+    Runs the widget on its own, without ScreenPlay."""
+    settings = {"timeZones": ["Europe/Oslo", "Not/AZone", "Asia/Tokyo"]}
+    async with standalone_widget("widget_analog_clock", settings) as widget:
+        await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+        await widget.wait("clockView", property="count", value=2, timeout=5000)

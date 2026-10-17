@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
-import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
@@ -24,8 +23,10 @@ Item {
     readonly property bool located: geo.latitude !== 0 || geo.longtitude !== 0
     readonly property var sun: located ? sunTimes(now, geo.latitude, geo.longtitude) : null
     readonly property var moon: moonPhase(now)
-    property bool editingCity: false
     property bool notFound: false
+    // Set from the widget's settings in ScreenPlay.
+    property string city: ""
+    readonly property string cityName: city.trim()
 
     // Follows the host's theme, including the System setting.
     readonly property bool dark: Material.foreground.hslLightness > 0.5
@@ -125,21 +126,6 @@ Item {
         lookupTimeout.restart()
     }
 
-    function commitCity(text) {
-        root.editingCity = false
-        const city = text.trim()
-        if (city === "" || city === settings.city)
-            return
-        settings.city = city
-        root.loadCity(city)
-    }
-
-    Settings {
-        id: settings
-        location: StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/widget_sun_moon.ini"
-        property string city: ""
-    }
-
     Weather {
         id: geo
     }
@@ -159,14 +145,15 @@ Item {
         onTriggered: root.now = new Date()
     }
 
-    Component.onCompleted: loadCity(settings.city)
+    onCityNameChanged: loadCity(cityName)
+    Component.onCompleted: loadCity(cityName)
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.px(16)
         spacing: root.px(12)
 
-        // City (click to edit) and today's date.
+        // City and today's date.
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: root.px(20)
@@ -176,30 +163,12 @@ Item {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - dateText.width - root.px(12))
-                visible: !root.editingCity
-                text: settings.city !== "" ? settings.city : qsTr("Sun & Moon")
+                text: root.cityName !== "" ? root.cityName : qsTr("Sun & Moon")
                 elide: Text.ElideRight
                 color: Material.foreground
-                opacity: cityArea.containsMouse ? 0.9 : 0.6
+                opacity: 0.6
                 font.pixelSize: root.fontPx(13)
                 font.weight: Font.DemiBold
-                font.underline: cityArea.containsMouse
-
-                MouseArea {
-                    id: cityArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.editingCity = true
-                }
-            }
-
-            CityInput {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width - dateText.width - root.px(12)
-                visible: root.editingCity
             }
 
             Text {
@@ -233,23 +202,21 @@ Item {
 
                 StateMessage {
                     anchors.fill: parent
-                    visible: !root.located && settings.city === ""
+                    objectName: "sunMoonNoCity"
+                    visible: !root.located && root.cityName === ""
                     title: qsTr("Sunrise & sunset")
-                    hint: qsTr("Set your city to see them")
-                    actionText: root.editingCity ? "" : qsTr("Set city")
-                    actionObjectName: "sunMoonSetCity"
-                    onActionTriggered: root.editingCity = true
+                    hint: qsTr("Set your city in this widget's settings in ScreenPlay ▸ Configure")
                 }
 
                 StateMessage {
                     anchors.fill: parent
-                    visible: !root.located && settings.city !== ""
+                    visible: !root.located && root.cityName !== ""
                     busy: !root.notFound
                     title: root.notFound ? qsTr("City not found") : qsTr("Finding city…")
                     hint: root.notFound ? qsTr("Check the name or your connection") : ""
                     actionText: root.notFound ? qsTr("Try again") : ""
                     actionObjectName: "sunMoonRetry"
-                    onActionTriggered: root.loadCity(settings.city)
+                    onActionTriggered: root.loadCity(root.cityName)
                 }
             }
 
@@ -493,58 +460,6 @@ Item {
             }
             ctx.closePath()
             ctx.fill()
-        }
-    }
-
-    // Compact inline editor: Enter or leaving the field saves, Escape cancels.
-    component CityInput: Item {
-        onVisibleChanged: {
-            if (visible) {
-                input.cancelled = false
-                input.text = settings.city
-                input.selectAll()
-                input.forceActiveFocus()
-            }
-        }
-
-        TextInput {
-            id: input
-            objectName: "sunMoonCity"
-            property bool cancelled: false
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            color: Material.foreground
-            selectionColor: Qt.alpha(Material.accent, 0.4)
-            selectedTextColor: Material.foreground
-            font.pixelSize: root.fontPx(13)
-            font.weight: Font.DemiBold
-            clip: true
-            Keys.onEscapePressed: {
-                cancelled = true
-                root.editingCity = false
-            }
-            onEditingFinished: {
-                if (!cancelled && root.editingCity)
-                    root.commitCity(text)
-            }
-
-            Text {
-                anchors.fill: parent
-                visible: input.text === ""
-                text: qsTr("Your city")
-                color: Material.foreground
-                opacity: 0.4
-                font: input.font
-            }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Math.max(1, root.px(1))
-            color: Material.accent
         }
     }
 

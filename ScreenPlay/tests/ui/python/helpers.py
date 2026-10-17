@@ -7,7 +7,11 @@ different prefix.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import re
+import socket
+import subprocess
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -262,6 +266,16 @@ async def widget_tester_port(app: ChuckClient, folder: str, timeout_s: float = 1
     pytest.fail(f"no tester port for widget {folder}")
 
 
+async def set_widget_value(app: ChuckClient, folder: str, category: str, key: str, value) -> None:
+    """Changes a setting of the running widget from Content/<folder>, the way
+    its settings on the Configure page do."""
+    widgets = (await app.get(MANAGER, props="runningWidgets"))["runningWidgets"]
+    app_id = next((w["appID"] for w in widgets if Path(w["absolutePath"]).name == folder), None)
+    if app_id is None:
+        pytest.fail(f"widget {folder} is not running")
+    assert await app.invoke(MANAGER, "setWidgetValue", app_id, key, value, category)
+
+
 async def wallpaper_tester_port(app: ChuckClient, monitor: int = 0, timeout_s: float = 10) -> int:
     """Port of the chuck server inside the wallpaper on the given monitor.
     Godot wallpapers have none."""
@@ -271,6 +285,49 @@ async def wallpaper_tester_port(app: ChuckClient, monitor: int = 0, timeout_s: f
             return int(port)
         await asyncio.sleep(0.25)
     pytest.fail(f"no tester port for the wallpaper on monitor {monitor}")
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@asynccontextmanager
+async def standalone_widget(folder: str, settings: dict | None = None, accounts_scope: str = "Test-standalone") -> AsyncIterator[ChuckClient]:
+    """The widget from Content/<folder> on its own, without ScreenPlay, with
+    settings as if ScreenPlay sent them. Faster than starting it through the
+    app, and it never sees the user's own accounts."""
+    exe_name = "SPWidget.exe" if sys.platform == "win32" else "SPWidget"
+    exes = sorted(_REPO_ROOT.glob(f"Build/*/ScreenPlayWidget/{exe_name}"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not exes:
+        pytest.skip("SPWidget is not built")
+    exe = exes[0]
+    env = dict(os.environ, SCREENPLAY_ACCOUNTS_SCOPE=accounts_scope)
+    cache = exe.parent.parent / "CMakeCache.txt"
+    match = re.search(r"^Qt6Core_DIR:PATH=(.+)$", cache.read_text(encoding="utf-8", errors="replace"), re.MULTILINE) if cache.is_file() else None
+    if match:
+        env["PATH"] = str(Path(match.group(1)).resolve().parent.parent.parent / "bin") + os.pathsep + env.get("PATH", "")
+    port = _free_port()
+    command = [
+        str(exe), "--standalone",
+        "--projectpath", (_REPO_ROOT / "Content" / folder).as_posix(),
+        "--appID", f"test_{folder}", "--type", "QMLWidget",
+        "--posX", "100", "--posY", "100",
+        "--tester-port", str(port),
+    ]
+    if settings:
+        command += ["--settings", json.dumps(settings)]
+    process = subprocess.Popen(command, env=env)
+    try:
+        async with child_client(port) as widget:
+            yield widget
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
 
 
 @asynccontextmanager

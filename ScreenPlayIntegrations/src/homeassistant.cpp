@@ -9,8 +9,12 @@
 #include <QLoggingCategory>
 
 #include <algorithm>
+#include <iterator>
 
 Q_LOGGING_CATEGORY(integrationsHomeAssistant, "screenplay.integrations.homeassistant")
+// Every message to and from the server except the login, off by default:
+// QT_LOGGING_RULES="screenplay.integrations.homeassistant.traffic.debug=true"
+Q_LOGGING_CATEGORY(integrationsHomeAssistantTraffic, "screenplay.integrations.homeassistant.traffic", QtInfoMsg)
 
 namespace {
 constexpr int pingInterval = 30000;
@@ -20,6 +24,17 @@ const QString areaPrefix = "area.";
 bool isAreaMemberDomain(const QString& domain)
 {
     return domain == "light" || domain == "switch" || domain == "fan" || domain == "input_boolean";
+}
+
+// An area with lights switches only its lights, like the light toggle on a
+// Home Assistant area card. A plug in the same room, maybe powering a PC, is
+// not meant to go off with the lights, and one that refuses would keep the
+// area "on" so it could never be switched on again.
+QStringList switchedMembers(const QStringList& members)
+{
+    QStringList lights;
+    std::ranges::copy_if(members, std::back_inserter(lights), [](const QString& member) { return member.startsWith("light."); });
+    return lights.isEmpty() ? members : lights;
 }
 
 QDateTime fromTimestamp(const QJsonValue& value)
@@ -40,6 +55,9 @@ HomeAssistant::HomeAssistant(QObject* parent)
         m_pingTimer.stop();
         m_pongPending = false;
         m_subscriptionId = 0;
+        // Their answers would arrive on a connection that no longer exists.
+        m_pendingCalls.clear();
+        rebuildBusyEntities();
         m_getStatesId = 0;
         m_areaRegistryId = 0;
         m_deviceRegistryId = 0;
@@ -139,14 +157,30 @@ void HomeAssistant::closeConnection()
 
 void HomeAssistant::callService(const QString& domain, const QString& service, const QString& entityId, const QVariantMap& data)
 {
-    sendServiceCall(domain, service, entityId.isEmpty() ? QStringList() : QStringList { entityId }, data);
+    setCallPending(sendServiceCall(domain, service, entityId.isEmpty() ? QStringList() : QStringList { entityId }, data), entityId);
+}
+
+void HomeAssistant::setOn(const QString& entityId, bool on)
+{
+    if (entityId.startsWith(areaPrefix)) {
+        const QStringList members = switchedMembers(m_areaMembers.value(entityId.mid(areaPrefix.size())));
+        if (members.isEmpty()) {
+            qCWarning(integrationsHomeAssistant) << "Nothing to switch in" << entityId;
+            return;
+        }
+        setCallPending(sendServiceCall("homeassistant", on ? "turn_on" : "turn_off", members, { }), entityId);
+    } else if (entityId.section('.', 0, 0) == "lock") {
+        callService("lock", on ? "lock" : "unlock", entityId);
+    } else {
+        callService("homeassistant", on ? "turn_on" : "turn_off", entityId);
+    }
 }
 
 void HomeAssistant::toggle(const QString& entityId)
 {
     const QString domain = entityId.section('.', 0, 0);
     if (entityId.startsWith(areaPrefix)) {
-        const QStringList members = m_areaMembers.value(entityId.mid(areaPrefix.size()));
+        const QStringList members = switchedMembers(m_areaMembers.value(entityId.mid(areaPrefix.size())));
         if (members.isEmpty()) {
             qCWarning(integrationsHomeAssistant) << "Nothing to switch in" << entityId;
             return;
@@ -154,7 +188,7 @@ void HomeAssistant::toggle(const QString& entityId)
         const bool anyOn = std::ranges::any_of(members, [this](const QString& member) {
             return m_entityStates.value(member).value("state").toString() == "on";
         });
-        sendServiceCall("homeassistant", anyOn ? "turn_off" : "turn_on", members, { });
+        setCallPending(sendServiceCall("homeassistant", anyOn ? "turn_off" : "turn_on", members, { }), entityId);
     } else if (domain == "scene" || domain == "script") {
         callService(domain, "turn_on", entityId);
     } else if (domain == "button" || domain == "input_button") {
@@ -188,6 +222,7 @@ void HomeAssistant::reconnect()
 
 void HomeAssistant::onTextMessage(const QString& text)
 {
+    qCDebug(integrationsHomeAssistantTraffic).noquote() << "<<" << text.left(2000);
     const QJsonObject message = QJsonDocument::fromJson(text.toUtf8()).object();
     const QString type = message.value("type").toString();
     if (type == "auth_required") {
@@ -229,12 +264,20 @@ void HomeAssistant::onResult(const QJsonObject& message)
 {
     const int id = message.value("id").toInt();
     const bool registry = id == m_areaRegistryId || id == m_deviceRegistryId || id == m_entityRegistryId;
+    const bool serviceCall = m_pendingCalls.remove(id);
+    if (serviceCall)
+        rebuildBusyEntities();
     if (!message.value("success").toBool()) {
         const QJsonObject error = message.value("error").toObject();
         qCWarning(integrationsHomeAssistant) << "Request" << id << "failed:" << error;
         // Without the registries there are just no areas; entities still work.
         if (!registry)
             setErrorString(error.value("message").toString("Home Assistant rejected the request"));
+        return;
+    }
+    // An old failure no longer applies once the server does what it is asked.
+    if (serviceCall) {
+        setErrorString({ });
         return;
     }
     const QJsonValue result = message.value("result");
@@ -327,7 +370,7 @@ QStringList HomeAssistant::subscribedEntities() const
 {
     QStringList entities;
     for (const QString& entityId : std::as_const(m_entities)) {
-        const QStringList ids = entityId.startsWith(areaPrefix) ? m_areaMembers.value(entityId.mid(areaPrefix.size())) : QStringList { entityId };
+        const QStringList ids = entityId.startsWith(areaPrefix) ? switchedMembers(m_areaMembers.value(entityId.mid(areaPrefix.size()))) : QStringList { entityId };
         for (const QString& id : ids) {
             if (!entities.contains(id))
                 entities.append(id);
@@ -336,11 +379,12 @@ QStringList HomeAssistant::subscribedEntities() const
     return entities;
 }
 
-void HomeAssistant::sendServiceCall(const QString& domain, const QString& service, const QStringList& entityIds, const QVariantMap& data)
+// Returns the call's message id, or 0 if it could not be sent.
+int HomeAssistant::sendServiceCall(const QString& domain, const QString& service, const QStringList& entityIds, const QVariantMap& data)
 {
     if (m_connectionState != ConnectionState::Connected) {
         setErrorString("Not connected to Home Assistant");
-        return;
+        return 0;
     }
     QJsonObject message {
         { "type", "call_service" },
@@ -350,14 +394,37 @@ void HomeAssistant::sendServiceCall(const QString& domain, const QString& servic
     };
     if (!entityIds.isEmpty())
         message.insert("target", QJsonObject { { "entity_id", QJsonArray::fromStringList(entityIds) } });
-    send(message);
+    return send(message);
+}
+
+void HomeAssistant::setCallPending(int id, const QString& entityId)
+{
+    if (id == 0 || entityId.isEmpty())
+        return;
+    m_pendingCalls.insert(id, entityId);
+    rebuildBusyEntities();
+}
+
+void HomeAssistant::rebuildBusyEntities()
+{
+    QStringList busy;
+    for (const QString& entityId : std::as_const(m_pendingCalls)) {
+        if (!busy.contains(entityId))
+            busy.append(entityId);
+    }
+    if (m_busyEntities == busy)
+        return;
+    m_busyEntities = busy;
+    emit busyEntitiesChanged();
 }
 
 int HomeAssistant::send(QJsonObject message)
 {
     const int id = m_nextId++;
     message.insert("id", id);
-    m_socket.sendTextMessage(QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact)));
+    const QString text = QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact));
+    qCDebug(integrationsHomeAssistantTraffic).noquote() << ">>" << text;
+    m_socket.sendTextMessage(text);
     return id;
 }
 
@@ -399,7 +466,7 @@ void HomeAssistant::rebuildStates()
             int known = 0;
             int on = 0;
             int unavailable = 0;
-            for (const QString& member : m_areaMembers.value(areaId)) {
+            for (const QString& member : switchedMembers(m_areaMembers.value(areaId))) {
                 const auto it = m_entityStates.constFind(member);
                 if (it == m_entityStates.cend())
                     continue;

@@ -690,6 +690,8 @@ bool ScreenPlayManager::setWidgetValue(const QString& appID, const QString& key,
     }
     if (!(*it)->setWidgetValue(key, value, category))
         return false;
+    // A setting can depend on another one, like the entities on the account.
+    emit runningWidgetsChanged();
     requestSaveProfiles();
     return true;
 }

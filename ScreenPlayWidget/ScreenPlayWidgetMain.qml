@@ -68,6 +68,19 @@ Item {
             case "boolean":
                 item[key] = value === "true"
                 break
+            case "object":
+                // A list setting arrives as a JSON array. Colors are objects
+                // too and take their string as is.
+                if (value.startsWith("[")) {
+                    try {
+                        item[key] = JSON.parse(value)
+                    } catch (error) {
+                        console.warn("Widget property", key, "got an invalid list:", value)
+                    }
+                } else {
+                    item[key] = value
+                }
+                break
             default:
                 item[key] = value
             }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
 import QtQuick.Controls.Material
+import ScreenPlayCore as SPCore
 
 // World clock: swipe or use the arrows to page through the cities. Opens on
 // the city closest to the local time zone.
@@ -8,6 +9,8 @@ Item {
     id: root
 
     property date now: new Date()
+    // Set from the widget's settings in ScreenPlay (project.json properties).
+    property list<string> timeZones: ["America/Los_Angeles", "America/New_York", "Europe/London", "Europe/Oslo", "Asia/Kolkata", "Asia/Tokyo", "Australia/Brisbane"]
 
     implicitWidth: 640
     implicitHeight: 300
@@ -53,47 +56,13 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Clock {
+            required property string modelData
+
+            zone: modelData
             now: root.now
         }
 
-        // West to east. baseOffset is standard time in minutes from UTC.
-        model: ListModel {
-            ListElement {
-                city: "Los Angeles"
-                baseOffset: -480
-                dst: "us"
-            }
-            ListElement {
-                city: "New York"
-                baseOffset: -300
-                dst: "us"
-            }
-            ListElement {
-                city: "London"
-                baseOffset: 0
-                dst: "eu"
-            }
-            ListElement {
-                city: "Oslo"
-                baseOffset: 60
-                dst: "eu"
-            }
-            ListElement {
-                city: "Mumbai"
-                baseOffset: 330
-                dst: ""
-            }
-            ListElement {
-                city: "Tokyo"
-                baseOffset: 540
-                dst: ""
-            }
-            ListElement {
-                city: "Brisbane"
-                baseOffset: 600
-                dst: ""
-            }
-        }
+        model: root.timeZones.filter(zone => SPCore.TimeZones.isValid(zone))
 
         NumberAnimation {
             id: scroll
@@ -108,11 +77,12 @@ Item {
         // zone centred while the widget settles on its size.
         property bool userMoved: false
         readonly property int localIndex: {
-            // Standard offsets are close enough to pick the city.
-            const local = -new Date().getTimezoneOffset()
+            const now = new Date()
+            const local = -now.getTimezoneOffset()
+            const distance = zone => Math.abs(SPCore.TimeZones.offsetMinutes(zone, now) - local)
             let best = 0
-            for (let i = 1; i < model.count; ++i) {
-                if (Math.abs(model.get(i).baseOffset - local) < Math.abs(model.get(best).baseOffset - local))
+            for (let i = 1; i < model.length; ++i) {
+                if (distance(model[i]) < distance(model[best]))
                     best = i
             }
             return best

@@ -1,1 +1,1 @@
-Widget that lists the latest headlines from The Guardian's world news RSS feed, with the section and how long ago each was published. Click a headline to open the article. The feed reloads every 15 minutes.
+Widget that lists the latest headlines from a section of The Guardian (world news unless you pick another one, like `uk/technology`, in the widget's settings on ScreenPlay's Configure page), with the section and how long ago each was published. Click a headline to open the article. The feed reloads every 15 minutes.

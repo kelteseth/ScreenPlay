@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
-import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
@@ -8,7 +7,7 @@ import ScreenPlayIntegrations
 
 // Alerts when a channel on your own list goes live, optionally for every
 // channel you follow too. Twitch does not expose the notification bell
-// settings, so the list lives here.
+// settings, so the list is a setting of this widget.
 Item {
     id: root
     objectName: "twitchAlert"
@@ -17,12 +16,16 @@ Item {
     // Set from the widget's settings in ScreenPlay; empty uses the only account.
     property string account: ""
     readonly property int twitchAccounts: AccountStore.accounts.filter(account => account.service === "twitch").length
-    readonly property list<string> channels: settings.channels.split(",").filter(login => login !== "")
+    // Set from the widget's settings in ScreenPlay. Logins or channel URLs.
+    property list<string> channels: []
+    property bool includeFollowed: false
+    property bool sound: true
+    readonly property list<string> logins: channels.map(channel => loginFrom(channel)).filter((login, i, all) => login !== "" && all.indexOf(login) === i)
     // Newest first: { login, name, title }.
     property var alerts: []
     readonly property var alert: alerts.length > 0 ? alerts[0] : null
     readonly property var alertStream: alert ? streamOf(alert.login) : null
-    readonly property var rows: channels.map(login => ({
+    readonly property var rows: logins.map(login => ({
                 login: login,
                 stream: streamOf(login)
             })).sort((a, b) => (b.stream !== null) - (a.stream !== null))
@@ -32,7 +35,6 @@ Item {
     readonly property real alertHeight: 104
     readonly property real rowHeight: 36
     readonly property int maxRows: 6
-    readonly property real footerHeight: 108
 
     // Design size this widget was laid out for. Every hard-coded dimension is
     // multiplied by scaleFactor so the widget stays proportional when the user
@@ -43,7 +45,7 @@ Item {
     readonly property real designHeight: {
         if (!loggedIn)
             return 220
-        return 2 * pad + headerHeight + 8 + (alert ? alertHeight + 8 : 0) + Math.max(1, Math.min(rows.length, maxRows)) * rowHeight + 8 + footerHeight
+        return 2 * pad + headerHeight + 8 + (alert ? alertHeight + 8 : 0) + Math.max(1, Math.min(rows.length, maxRows)) * rowHeight
     }
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
@@ -74,19 +76,6 @@ Item {
         return /^[a-z0-9_]{1,25}$/.test(login) ? login : ""
     }
 
-    function addChannel(text) {
-        const login = loginFrom(text)
-        if (login === "" || channels.includes(login))
-            return login !== ""
-        settings.channels = channels.concat(login).join(",")
-        return true
-    }
-
-    function removeChannel(login) {
-        settings.channels = channels.filter(other => other !== login).join(",")
-        dismiss(login)
-    }
-
     function dismiss(login) {
         alerts = alerts.filter(other => other.login !== login)
     }
@@ -101,7 +90,7 @@ Item {
         ring0.start()
         ring1.start()
         ring2.start()
-        if (!settings.sound)
+        if (!root.sound)
             return
         if (chime.item)
             (chime.item as Chime).play()
@@ -158,22 +147,12 @@ Item {
         source: "Chime.qml"
     }
 
-    Settings {
-        id: settings
-        location: StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/widget_twitch_alert.ini"
-        // Comma separated: QSettings reads a one-entry list back as a plain
-        // string.
-        property string channels: ""
-        property bool includeFollowed: false
-        property bool sound: true
-    }
-
     Twitch {
         id: twitch
         accountId: root.account
         objectName: "twitchAlertSource"
-        channels: root.channels
-        includeFollowed: settings.includeFollowed
+        channels: root.logins
+        includeFollowed: root.includeFollowed
         onWentLive: (login, displayName, title) => {
             root.alerts = [
                 {
@@ -409,7 +388,7 @@ Item {
                 anchors.leftMargin: root.px(8)
                 visible: root.rows.length === 0
                 verticalAlignment: Text.AlignVCenter
-                text: qsTr("Add the channels you want an alert for")
+                text: qsTr("Add channels in this widget's settings in ScreenPlay ▸ Configure")
                 elide: Text.ElideRight
                 color: root.Material.foreground
                 opacity: 0.55
@@ -463,94 +442,13 @@ Item {
                     }
                     Text {
                         Layout.maximumWidth: root.px(150)
-                        visible: !row.containsMouse
                         text: row.live ? row.modelData.stream.game_name + " · " + root.viewerText(row.modelData.stream.viewer_count) : qsTr("offline")
                         elide: Text.ElideRight
                         color: root.Material.foreground
                         opacity: 0.55
                         font.pixelSize: root.fontPx(11)
                     }
-                    ToolButton {
-                        objectName: "twitchAlertRemove" + row.index
-                        Layout.preferredWidth: root.px(28)
-                        Layout.preferredHeight: root.px(28)
-                        visible: row.containsMouse
-                        padding: 0
-                        text: "×"
-                        font.pixelSize: root.fontPx(16)
-                        onClicked: root.removeChannel(row.modelData.login)
-                    }
                 }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.px(root.footerHeight)
-            Layout.leftMargin: root.px(8)
-            Layout.rightMargin: root.px(8)
-            visible: root.loggedIn
-            spacing: 0
-
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.px(36)
-
-                TextInput {
-                    id: input
-                    objectName: "twitchAlertAdd"
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Material.foreground
-                    selectionColor: Qt.alpha("#9146ff", 0.4)
-                    selectedTextColor: Material.foreground
-                    font.pixelSize: root.fontPx(13)
-                    clip: true
-                    onAccepted: {
-                        if (root.addChannel(text))
-                            clear()
-                    }
-
-                    Text {
-                        anchors.fill: parent
-                        visible: input.text === "" && !input.activeFocus
-                        text: qsTr("+ Add channel")
-                        color: Material.foreground
-                        opacity: 0.45
-                        font: input.font
-                    }
-                }
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: root.px(4)
-                    height: Math.max(1, root.px(1))
-                    color: input.activeFocus ? "#9146ff" : Qt.alpha(Material.foreground, 0.15)
-                }
-            }
-            Switch {
-                objectName: "twitchAlertFollowed"
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.px(36)
-                leftPadding: 0
-                text: qsTr("Also alert for everyone I follow")
-                font.pixelSize: root.fontPx(12)
-                Material.accent: "#9146ff"
-                checked: settings.includeFollowed
-                onToggled: settings.includeFollowed = checked
-            }
-            Switch {
-                objectName: "twitchAlertSound"
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.px(36)
-                leftPadding: 0
-                text: qsTr("Play a sound")
-                font.pixelSize: root.fontPx(12)
-                Material.accent: "#9146ff"
-                checked: settings.sound
-                onToggled: settings.sound = checked
             }
         }
     }

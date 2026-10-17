@@ -2,6 +2,9 @@
 
 #include "CMakeVariables.h"
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlExtensionPlugin>
 #include <QString>
@@ -26,9 +29,9 @@ int main(int argc, char* argv[])
 
     using namespace ScreenPlay;
 
-    // If we start with only one argument (path, appID, type),
-    // it means we want to test a single widget
-    const bool standalone = argc == 1;
+    // Started without arguments, e.g. from the IDE, it shows the widget at
+    // index below on its own.
+    const bool noArguments = argc == 1;
     const QList<QPair<QString, ContentTypes::InstalledType>> contentFolder = {
         { "/widget_weather", ContentTypes::InstalledType::QMLWidget }, // 0
         { "/widget_system_stats", ContentTypes::InstalledType::QMLWidget }, // 1 (Note: CPU load Windows only)
@@ -62,7 +65,7 @@ int main(int argc, char* argv[])
     QStringList rawArguments;
     for (int i = 0; i < argc; ++i)
         rawArguments.append(QString::fromLocal8Bit(argv[i]));
-    const bool htmlWidget = standalone
+    const bool htmlWidget = noArguments
         ? contentFolder.at(index).second == ContentTypes::InstalledType::HTMLWidget
         : rawArguments.contains(QVariant::fromValue(ContentTypes::InstalledType::HTMLWidget).toString());
     if (htmlWidget)
@@ -74,7 +77,7 @@ int main(int argc, char* argv[])
 
     QStringList argumentList;
 
-    if (standalone) {
+    if (noArguments) {
         QString exampleContentPath = QString(SCREENPLAY_SOURCE_DIR) + "/Content";
         QString projectPath = exampleContentPath + contentFolder.at(index).first;
 
@@ -93,7 +96,7 @@ int main(int argc, char* argv[])
                 "--type", type,
                 "--posX", QString::number(center.x()),
                 "--posY", QString::number(center.y()),
-                "--mainapppid", "1",
+                "--standalone",
                 "--anonymoustelemetry", "true",
                 "--cornerradius", "8",
                 "--theme", "Dark" });
@@ -114,6 +117,8 @@ int main(int argc, char* argv[])
     QCommandLineOption themeOption("theme", "Widget theme: Dark, Light or System.", "theme");
     QCommandLineOption testerPortOption("tester-port", "Enable the chuck_tester automation server on the given TCP port.", "port");
     QCommandLineOption cornerRadiusOption("cornerradius", "Corner radius in logical pixels.", "cornerradius");
+    QCommandLineOption standaloneOption("standalone", "Run without the ScreenPlay app: no IPC connection, no --mainapppid needed.");
+    QCommandLineOption settingsOption("settings", R"(Widget settings as a JSON object, like {"entities": ["light.desk"]}. Applied as if ScreenPlay sent them.)", "json");
 
     // Add the options to the parser
     parser.addOption(pathOption);
@@ -126,9 +131,13 @@ int main(int argc, char* argv[])
     parser.addOption(cornerRadiusOption);
     parser.addOption(testerPortOption);
     parser.addOption(themeOption);
+    parser.addOption(standaloneOption);
+    parser.addOption(settingsOption);
 
     // Process the actual command line arguments given by the user
     parser.process(argumentList);
+
+    const bool standalone = parser.isSet(standaloneOption);
 
     // Check if all required options are provided
     if (!parser.isSet(pathOption)
@@ -136,7 +145,7 @@ int main(int argc, char* argv[])
         || !parser.isSet(typeOption)
         || !parser.isSet(posXOption)
         || !parser.isSet(posYOption)
-        || !parser.isSet(mainAppPidOption)) {
+        || (!standalone && !parser.isSet(mainAppPidOption))) {
         qCritical() << "Missing required arguments. Please provide all arguments."
                     << argumentList
                     << "pathOption" << parser.value(pathOption)
@@ -167,8 +176,8 @@ int main(int argc, char* argv[])
         return static_cast<int>(WidgetExit::Code::Invalid_POSY);
     }
 
-    bool okPid = false;
-    const qint64 mainAppPidInt = pid.toInt(&okPid);
+    bool okPid = standalone && pid.isEmpty();
+    const qint64 mainAppPidInt = okPid ? 0 : pid.toInt(&okPid);
     if (!okPid) {
         qCritical("Could not parse mainAppPid");
         return static_cast<int>(WidgetExit::Code::Invalid_PID);
@@ -205,13 +214,29 @@ int main(int argc, char* argv[])
         QPoint { positionX, positionY },
         mainAppPidInt,
         quickView,
-        false);
+        standalone);
     if (parser.isSet(cornerRadiusOption))
         spwmw.setCornerRadius(parser.value(cornerRadiusOption).toDouble());
     if (parser.isSet(themeOption))
         spwmw.setTheme(parser.value(themeOption));
     qmlRegisterSingletonInstance<WidgetWindow>("ScreenPlayWidget", 1, 0, "Widget", &spwmw);
     spwmw.start();
+
+    if (parser.isSet(settingsOption)) {
+        const QJsonDocument settings = QJsonDocument::fromJson(parser.value(settingsOption).toUtf8());
+        if (!settings.isObject()) {
+            qCritical() << "--settings is not a JSON object:" << parser.value(settingsOption);
+            return static_cast<int>(WidgetExit::Code::Invalid_ArgumentSize);
+        }
+        // The same text ScreenPlaySDK hands over for a value from ScreenPlay.
+        const QJsonObject values = settings.object();
+        for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+            const QString value = it.value().isArray()
+                ? QString::fromUtf8(QJsonDocument(it.value().toArray()).toJson(QJsonDocument::Compact))
+                : it.value().toVariant().toString();
+            spwmw.messageReceived(it.key(), value);
+        }
+    }
 
     // The manager only passes --tester-port while it runs under chuck itself,
     // so UI tests can drive the widget's own window (edit chrome, content).

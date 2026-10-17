@@ -4,7 +4,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import QtQml.Models
 import ScreenPlay
+import ScreenPlayCore as SPCore
 import ScreenPlayIntegrations
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
@@ -24,30 +26,45 @@ Item {
     property var projectSettingsListmodelRef
     // Set for a widget's setting; the wallpaper fields above are unused then.
     property string widgetAppID
+    // All of the widget's current settings, for a setting that depends on another one.
+    property var widgetProperties: ({})
+
+    readonly property string valueType: !isHeadline && value && typeof value === "object" && value["type"] ? value["type"] : ""
+    // Text and list settings need the whole width, so their label goes on top.
+    readonly property bool stacked: valueType === "text" || valueType === "list"
+    // The account picked in the setting named by "account", whose server a
+    // list setting asks for suggestions.
+    readonly property string accountId: {
+        const setting = valueType === "list" && value["account"] ? widgetProperties?.[category]?.[value["account"]] : undefined
+        return setting && setting.value ? setting.value : ""
+    }
 
     focus: true
-    height: isHeadline ? 50 : 30
+    height: isHeadline ? 50 : stacked ? txtDescription.implicitHeight + 6 + control.height : 30
 
     Text {
         id: txtDescription
 
         text: root.name
-        width: root.widgetAppID !== "" ? root.width * 0.6 : 100
+        width: root.stacked ? root.width : root.widgetAppID !== "" ? root.width * 0.6 : 100
         elide: Text.ElideRight
         font.pointSize: root.isHeadline ? (root.widgetAppID !== "" ? 13 : 18) : (root.widgetAppID !== "" ? 11 : 12)
-        anchors.verticalCenter: parent.verticalCenter
         font.family: App.settings.font
         font.weight: Font.Normal
         color: root.isHeadline ? Qt.darker(Material.foreground) : Material.foreground
 
         anchors {
             left: parent.left
-            leftMargin: root.isHeadline || root.widgetAppID !== "" ? 0 : 25
+            leftMargin: root.isHeadline || root.widgetAppID !== "" || root.stacked ? 0 : 25
+            top: root.stacked ? parent.top : undefined
+            verticalCenter: root.stacked ? undefined : parent.verticalCenter
         }
     }
 
     Item {
-        height: parent.height
+        id: control
+
+        height: root.stacked ? (loader.item ? loader.item.implicitHeight : 0) : parent.height
         visible: !root.isHeadline
         Component.onCompleted: {
             if (root.isHeadline)
@@ -81,6 +98,12 @@ Item {
             case "account":
                 loader.sourceComponent = compAccount
                 break
+            case "text":
+                loader.sourceComponent = compText
+                break
+            case "list":
+                loader.sourceComponent = compList
+                break
             default:
                 console.error(LoggingCategories.monitorProjectSettings, root.name, " has an invalid type:", valueType)
                 break
@@ -90,8 +113,10 @@ Item {
         }
 
         anchors {
-            left: txtDescription.right
-            leftMargin: 20
+            left: root.stacked ? parent.left : txtDescription.right
+            leftMargin: root.stacked ? 0 : 20
+            top: root.stacked ? txtDescription.bottom : undefined
+            topMargin: 6
             right: parent.right
         }
 
@@ -128,6 +153,18 @@ Item {
                 case "account":
                     loadedItem.service = root.value["service"] !== undefined ? root.value["service"] : ""
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : ""
+                    loadedItem.settingName = root.name
+                    break
+                case "text":
+                    loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : ""
+                    loadedItem.placeholder = root.value["placeholder"] !== undefined ? root.value["placeholder"] : ""
+                    loadedItem.settingName = root.name
+                    break
+                case "list":
+                    loadedItem.value = Array.isArray(root.value["value"]) ? root.value["value"] : []
+                    loadedItem.placeholder = root.value["placeholder"] !== undefined ? root.value["placeholder"] : ""
+                    loadedItem.source = root.value["suggestions"] !== undefined ? root.value["suggestions"] : ""
+                    loadedItem.accountId = Qt.binding(() => root.accountId)
                     loadedItem.settingName = root.name
                     break
                 }
@@ -253,6 +290,200 @@ Item {
                             "value": root.value,
                             "type": "account"
                         })
+                    }
+                }
+            }
+        }
+
+        Component {
+            id: compText
+
+            Item {
+                id: root
+
+                property string value
+                property string placeholder
+                property string settingName
+
+                signal save(var value)
+
+                implicitHeight: textField.implicitHeight
+
+                TextField {
+                    id: textField
+
+                    objectName: "settingText_" + root.settingName
+                    width: parent.width
+                    text: root.value
+                    placeholderText: root.placeholder
+                    font.family: App.settings.font
+                    onEditingFinished: {
+                        const text = textField.text.trim()
+                        if (text === root.value)
+                            return
+                        root.value = text
+                        root.save({
+                            "value": text,
+                            "type": "text"
+                        })
+                    }
+                }
+            }
+        }
+
+        // A field to add an entry, with matches from the suggestions source
+        // below it, then the entries with a remove button each.
+        Component {
+            id: compList
+
+            Item {
+                id: root
+
+                property var value: []
+                property string placeholder
+                property string settingName
+                // "timeZones", "homeAssistantEntities" or "" for none.
+                property string source
+                property string accountId
+                // Time zones only come from the list. An entity id can be typed
+                // out in full before the server reports it.
+                readonly property bool strict: source === "timeZones"
+                readonly property var typedPattern: source === "homeAssistantEntities" ? /^[a-z_]+\.[a-z0-9_]+$/ : null
+                readonly property var suggestions: {
+                    if (source === "timeZones")
+                        return SPCore.TimeZones.ids.map(id => ({
+                                    "value": id,
+                                    "name": id,
+                                    "label": id
+                                }))
+                    if (source === "homeAssistantEntities" && server.object)
+                        return server.object.availableEntities.map(entity => ({
+                                    "value": entity.entityId,
+                                    "name": entity.name,
+                                    "label": entity.name + " · " + (entity.domain === "area" ? qsTr("Area") : entity.entityId)
+                                }))
+                    return []
+                }
+                // Follows only what the user types. Picking a match first puts
+                // its label into the field, which must not filter the matches
+                // away before onActivated reads the picked one.
+                property var matches: []
+
+                signal save(var value)
+
+                implicitHeight: column.implicitHeight
+                onSuggestionsChanged: updateMatches()
+
+                function updateMatches() {
+                    const query = input.text.trim().toLowerCase()
+                    root.matches = query === "" ? [] : root.suggestions.filter(entry => !root.value.includes(entry.value) && (entry.value.toLowerCase().includes(query) || entry.name.toLowerCase().includes(query))).slice(0, 8)
+                }
+
+                function add(entry) {
+                    const text = entry.trim()
+                    if (text === "" || root.value.includes(text))
+                        return
+                    const suggested = root.suggestions.some(suggestion => suggestion.value === text)
+                    if (!suggested && (root.strict || (root.typedPattern && !root.typedPattern.test(text))))
+                        return
+                    root.setValue(root.value.concat([text]))
+                    input.text = ""
+                    root.matches = []
+                }
+
+                function setValue(entries) {
+                    root.value = entries
+                    root.save({
+                        "value": entries,
+                        "type": "list"
+                    })
+                }
+
+                function label(entry) {
+                    const suggestion = root.suggestions.find(other => other.value === entry)
+                    return suggestion && suggestion.name !== entry ? suggestion.name + " · " + entry : entry
+                }
+
+                // Only while this setting is shown, so the manager holds no
+                // server connection otherwise.
+                Instantiator {
+                    id: server
+
+                    active: root.source === "homeAssistantEntities"
+
+                    HomeAssistant {
+                        accountId: root.accountId
+                    }
+                }
+
+                Column {
+                    id: column
+
+                    width: parent.width
+
+                    SearchField {
+                        id: input
+
+                        objectName: "settingListInput_" + root.settingName
+                        width: column.width
+                        placeholderText: root.placeholder
+                        font.family: App.settings.font
+                        live: true
+                        suggestionModel: root.matches
+                        textRole: "label"
+                        delegate: ItemDelegate {
+                            required property var modelData
+                            required property int index
+
+                            objectName: "settingListMatch_" + root.settingName + "_" + index
+                            width: ListView.view ? ListView.view.width : implicitWidth
+                            text: modelData.label
+                            highlighted: input.highlightedIndex === index
+                            font.family: App.settings.font
+                        }
+                        onTextEdited: root.updateMatches()
+                        onActivated: index => root.add(root.matches[index].value)
+                        // Enter on a highlighted match is handled by onActivated.
+                        onAccepted: {
+                            if (input.highlightedIndex >= 0)
+                                return
+                            const query = input.text.trim().toLowerCase()
+                            const exact = root.suggestions.find(entry => entry.value.toLowerCase() === query)
+                            if (exact)
+                                root.add(exact.value)
+                            else if (root.matches.length > 0)
+                                root.add(root.matches[0].value)
+                            else
+                                root.add(input.text)
+                        }
+                    }
+
+                    Repeater {
+                        model: root.value
+
+                        delegate: RowLayout {
+                            id: entryRow
+
+                            required property string modelData
+                            required property int index
+
+                            width: column.width
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.label(entryRow.modelData)
+                                elide: Text.ElideRight
+                                color: Material.foreground
+                                font.family: App.settings.font
+                            }
+                            ToolButton {
+                                objectName: "settingListRemove_" + root.settingName + "_" + entryRow.index
+                                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_close.svg"
+                                icon.width: 12
+                                icon.height: 12
+                                onClicked: root.setValue(root.value.filter((entry, i) => i !== entryRow.index))
+                            }
+                        }
                     }
                 }
             }

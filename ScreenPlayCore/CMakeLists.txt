@@ -69,6 +69,7 @@ set(SOURCES
     src/projectfile.cpp
     src/sparchive.cpp
     src/steamenumsgenerated.cpp
+    src/timezones.cpp
     src/util.cpp)
 
 set(HEADER
@@ -89,6 +90,7 @@ set(HEADER
     inc/public/ScreenPlayCore/PropertyHelpers.h
     inc/public/ScreenPlayCore/sparchive.h
     inc/public/ScreenPlayCore/steamenumsgenerated.h
+    inc/public/ScreenPlayCore/timezones.h
     inc/public/ScreenPlayCore/util.h)
 
 set(SHADER # cmake-format: sort

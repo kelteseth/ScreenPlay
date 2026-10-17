@@ -188,6 +188,18 @@ async with child_client(port) as widget:
     await widget.screenshot(save_to=tmp_path / "calendar.png")
 ```
 
+A widget can also run **without the app**: `standalone_widget(folder, settings)`
+from `helpers.py` starts `SPWidget --standalone --settings <json>` with its own
+tester port and a test account scope, and yields the client. It starts in
+well under a second, so prefer it for anything that only concerns the
+widget's own content (`test_widget_world_clock.py` has an example). To poke
+at a widget by hand, against the real accounts:
+`uv run Tools/run_widget.py widget_home_assistant --set entities='["light.desk"]' --tester-port 47123`.
+
+The app runs widgets from `Build/<preset>/ScreenPlay/Content`, which the
+`ScreenPlayContent` target copies from `Content/` on every build, even when
+linking the locked `ScreenPlayApp` fails.
+
 Host items: `widgetRoot`, `widgetPlate`, `widgetContent`, `widgetChrome`,
 `widgetNav`, `widgetCloseButton`, `widgetResizeGrip` (widget);
 `wallpaperRoot`, `wallpaperLoader` (wallpaper). Wait for `widgetRoot` opacity

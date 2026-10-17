@@ -11,6 +11,28 @@ Q_LOGGING_CATEGORY(screenPlayWidget, "screenplay.screenplaywidget")
 
 namespace ScreenPlay {
 
+/*!
+    \brief The settings in \a properties from project.json, with the values
+           from \a saved where the same setting with the same type was saved.
+*/
+static QJsonObject withSavedValues(QJsonObject properties, const QJsonObject& saved)
+{
+    for (auto category = properties.begin(); category != properties.end(); ++category) {
+        QJsonObject settings = category.value().toObject();
+        const QJsonObject savedSettings = saved.value(category.key()).toObject();
+        for (auto setting = settings.begin(); setting != settings.end(); ++setting) {
+            QJsonObject merged = setting.value().toObject();
+            const QJsonObject savedSetting = savedSettings.value(setting.key()).toObject();
+            if (!savedSetting.contains("value") || savedSetting.value("type") != merged.value("type"))
+                continue;
+            merged.insert("value", savedSetting.value("value"));
+            setting.value() = merged;
+        }
+        category.value() = settings;
+    }
+    return properties;
+}
+
 ScreenPlayWidget::ScreenPlayWidget(
     const QString& appID,
     const std::shared_ptr<GlobalVariables>& globalVariables,
@@ -21,16 +43,11 @@ ScreenPlayWidget::ScreenPlayWidget(
     , m_widgetData(widgetData)
     , m_settings(settings)
 {
-    QJsonObject projectSettingsListModelProperties;
-
-    if (widgetData.properties().isEmpty()) {
-        if (auto obj = Util().openJsonFileToObject(widgetData.absolutePath() + "/project.json")) {
-            if (obj->contains("properties"))
-                projectSettingsListModelProperties = obj->value("properties").toObject();
-        }
-    } else {
-        projectSettingsListModelProperties = widgetData.properties();
-    }
+    // project.json decides which settings there are, so one added or changed
+    // after this widget was saved still shows up.
+    QJsonObject projectSettingsListModelProperties = widgetData.properties();
+    if (auto obj = Util().openJsonFileToObject(widgetData.absolutePath() + "/project.json"))
+        projectSettingsListModelProperties = withSavedValues(obj->value("properties").toObject(), widgetData.properties());
 
     if (!projectSettingsListModelProperties.isEmpty()) {
         m_projectSettingsListModel = std::make_shared<ProjectSettingsListModel>();

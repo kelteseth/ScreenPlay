@@ -9,6 +9,22 @@
                 "service": "twitch",
                 "text": "Twitch account",
                 "value": ""
+            },
+            "channels": {
+                "type": "list",
+                "text": "Channels",
+                "placeholder": "Add a channel name or link",
+                "value": []
+            },
+            "includeFollowed": {
+                "type": "bool",
+                "text": "Also alert for everyone I follow",
+                "value": false
+            },
+            "sound": {
+                "type": "bool",
+                "text": "Play a sound",
+                "value": true
             }
         }
     },

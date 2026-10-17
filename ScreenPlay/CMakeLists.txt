@@ -545,14 +545,15 @@ if(APPLE)
         COMMENT "Copying example content to macOS bundle")
 endif()
 
-# Copy Content folder next to the executable for dev builds
+# Copy Content folder next to the executable for dev builds. Its own target, not a post-build step: a running ScreenPlay locks the exe, the
+# link fails, and a post-build step would then never bring edited widgets over.
 if(NOT APPLE)
-    add_custom_command(
-        TARGET ScreenPlayApp
-        POST_BUILD
+    add_custom_target(
+        ScreenPlayContent ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../Content"
                 "$<TARGET_FILE_DIR:ScreenPlayApp>/Content"
         COMMENT "Copying example content to build directory")
+    add_dependencies(ScreenPlayApp ScreenPlayContent)
 endif()
 
 # Must be set before qt_add_lrelease

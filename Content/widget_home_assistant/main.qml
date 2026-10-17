@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma ComponentBehavior: Bound
-import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
@@ -21,22 +20,23 @@ Item {
     // A missing account or a rejected token needs the user in ScreenPlay;
     // anything else is retried, so the list stays up while reconnecting.
     readonly property bool needsSetup: homeAssistant.connectionState === HomeAssistant.ConnectionState.NoAccount || homeAssistant.connectionState === HomeAssistant.ConnectionState.Disconnected
-    readonly property list<string> entities: settings.entities.split(",").filter(id => id !== "")
-    readonly property string filter: input.text.trim().toLowerCase()
-    readonly property var suggestions: filter === "" ? [] : homeAssistant.availableEntities.filter(entity => !entities.includes(entity.entityId) && (entity.entityId.includes(filter) || entity.name.toLowerCase().includes(filter))).slice(0, 20)
-    readonly property var rows: filter === "" ? entities.map(entityId => homeAssistant.states.find(state => state.entityId === entityId) ?? {
+    // Set from the widget's settings in ScreenPlay: entity ids like
+    // light.kitchen, or area.<area_id> for a whole area.
+    property list<string> entities: []
+    readonly property list<string> entityIds: entities.map(id => id.trim().toLowerCase()).filter((id, i, all) => id.includes(".") && all.indexOf(id) === i)
+    readonly property var rows: entityIds.map(entityId => homeAssistant.states.find(state => state.entityId === entityId) ?? {
             entityId: entityId,
             name: entityId,
             domain: entityId.split(".")[0],
             state: "",
             unit: ""
-        }) : suggestions
+        })
 
     readonly property real pad: 16
     readonly property real headerHeight: 20
     readonly property real rowHeight: 40
     readonly property int maxRows: 8
-    readonly property real footerHeight: 72
+    readonly property real footerHeight: 28
 
     // Design size this widget was laid out for. Every hard-coded dimension is
     // multiplied by scaleFactor so the widget stays proportional when the user
@@ -46,7 +46,7 @@ Item {
     readonly property real designHeight: {
         if (needsSetup)
             return 180
-        return 2 * pad + headerHeight + 8 + Math.max(1, Math.min(entities.length, maxRows)) * rowHeight + 8 + footerHeight
+        return 2 * pad + headerHeight + 8 + Math.max(1, Math.min(entityIds.length, maxRows)) * rowHeight + 8 + footerHeight
     }
     readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
@@ -59,17 +59,6 @@ Item {
 
     function fontPx(value) {
         return Math.max(1, Math.round(value * root.scaleFactor))
-    }
-
-    function addEntity(entityId) {
-        if (entityId === "" || root.entities.includes(entityId))
-            return false
-        settings.entities = root.entities.concat([entityId]).join(",")
-        return true
-    }
-
-    function removeEntity(entityId) {
-        settings.entities = root.entities.filter(other => other !== entityId).join(",")
     }
 
     function isToggle(domain) {
@@ -98,19 +87,11 @@ Item {
         return row.unit === "" ? text : text + " " + row.unit
     }
 
-    Settings {
-        id: settings
-        location: StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/widget_home_assistant.ini"
-        // Comma separated: QSettings reads a one-entry list back as a plain
-        // string.
-        property string entities: ""
-    }
-
     HomeAssistant {
         id: homeAssistant
         objectName: "homeAssistantSource"
         accountId: root.account
-        entities: root.entities
+        entities: root.entityIds
     }
 
     ColumnLayout {
@@ -191,7 +172,7 @@ Item {
                 anchors.leftMargin: root.px(8)
                 visible: root.rows.length === 0
                 verticalAlignment: Text.AlignVCenter
-                text: root.filter !== "" ? qsTr("No matching entity") : qsTr("Add the entities you want to see")
+                text: qsTr("Add entities in this widget's settings in ScreenPlay ▸ Configure")
                 elide: Text.ElideRight
                 color: root.Material.foreground
                 opacity: 0.55
@@ -203,23 +184,21 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property bool suggestion: root.filter !== ""
                 readonly property bool unavailable: modelData.state === "unavailable"
+                // Waiting for the server to answer a press, which a slow
+                // device can take a minute for.
+                readonly property bool busy: homeAssistant.busyEntities.includes(modelData.entityId)
+                property bool wantedOn
 
-                objectName: (suggestion ? "homeAssistantSuggestion" : "homeAssistantEntity") + index
+                objectName: "homeAssistantEntity" + index
                 width: ListView.view.width
                 height: root.px(root.rowHeight)
                 hoverEnabled: true
-                cursorShape: suggestion ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: {
-                    if (suggestion && root.addEntity(modelData.entityId))
-                        input.clear()
-                }
 
                 Rectangle {
                     anchors.fill: parent
                     radius: root.px(6)
-                    color: Qt.alpha(root.Material.foreground, row.pressed && row.suggestion ? 0.1 : 0.06)
+                    color: Qt.alpha(root.Material.foreground, 0.06)
                     visible: row.containsMouse
                 }
 
@@ -229,33 +208,18 @@ Item {
                     anchors.rightMargin: root.px(4)
                     spacing: root.px(8)
 
-                    ColumnLayout {
+                    Text {
                         Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 0
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: row.modelData.name
-                            elide: Text.ElideRight
-                            color: root.Material.foreground
-                            opacity: row.unavailable ? 0.45 : 1
-                            font.pixelSize: root.fontPx(13)
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            visible: row.suggestion
-                            text: row.modelData.domain === "area" ? qsTr("Area") : row.modelData.entityId
-                            elide: Text.ElideRight
-                            color: root.Material.foreground
-                            opacity: 0.45
-                            font.pixelSize: root.fontPx(10)
-                        }
+                        text: row.modelData.name
+                        elide: Text.ElideRight
+                        color: root.Material.foreground
+                        opacity: row.unavailable ? 0.45 : 1
+                        font.pixelSize: root.fontPx(13)
                     }
                     Text {
                         Layout.maximumWidth: root.px(140)
-                        visible: !row.suggestion && !row.containsMouse && !root.isAction(row.modelData.domain)
-                        text: root.stateText(row.modelData)
+                        visible: !root.isAction(row.modelData.domain)
+                        text: row.busy ? "…" : root.stateText(row.modelData)
                         elide: Text.ElideRight
                         color: root.Material.foreground
                         opacity: 0.6
@@ -264,22 +228,25 @@ Item {
                     Switch {
                         objectName: "homeAssistantToggle" + row.index
                         Layout.preferredHeight: root.px(32)
-                        visible: !row.suggestion && root.isToggle(row.modelData.domain)
+                        visible: root.isToggle(row.modelData.domain)
                         enabled: root.connected && !row.unavailable && row.modelData.state !== ""
                         padding: 0
                         Material.accent: root.brand
                         checked: root.isOn(row.modelData.state)
-                        // Toggling breaks the binding. Put it back so the switch
-                        // shows the state the server reports, not the click.
+                        // Sends the position the user picked rather than a toggle,
+                        // because a slow device can report a stale state. Toggling
+                        // breaks the binding, so put it back: the press shows until
+                        // the server answered, then the state it reports.
                         onToggled: {
-                            homeAssistant.toggle(row.modelData.entityId)
-                            checked = Qt.binding(() => root.isOn(row.modelData.state))
+                            row.wantedOn = checked
+                            homeAssistant.setOn(row.modelData.entityId, checked)
+                            checked = Qt.binding(() => row.busy ? row.wantedOn : root.isOn(row.modelData.state))
                         }
                     }
                     ToolButton {
                         objectName: "homeAssistantRun" + row.index
                         Layout.preferredHeight: root.px(28)
-                        visible: !row.suggestion && root.isAction(row.modelData.domain)
+                        visible: root.isAction(row.modelData.domain)
                         enabled: root.connected && !row.unavailable
                         padding: 0
                         text: row.modelData.domain === "scene" ? qsTr("Activate") : qsTr("Run")
@@ -287,66 +254,12 @@ Item {
                         Material.foreground: root.brand
                         onClicked: homeAssistant.toggle(row.modelData.entityId)
                     }
-                    ToolButton {
-                        objectName: "homeAssistantRemove" + row.index
-                        Layout.preferredWidth: root.px(28)
-                        Layout.preferredHeight: root.px(28)
-                        visible: !row.suggestion && row.containsMouse
-                        padding: 0
-                        text: "×"
-                        font.pixelSize: root.fontPx(16)
-                        onClicked: root.removeEntity(row.modelData.entityId)
-                    }
                 }
             }
         }
 
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.px(36)
-            Layout.leftMargin: root.px(8)
-            Layout.rightMargin: root.px(8)
-            visible: !root.needsSetup
-
-            TextInput {
-                id: input
-                objectName: "homeAssistantAdd"
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                color: Material.foreground
-                selectionColor: Qt.alpha(root.brand, 0.4)
-                selectedTextColor: Material.foreground
-                font.pixelSize: root.fontPx(13)
-                clip: true
-                Keys.onEscapePressed: clear()
-                // Enter takes the first suggestion, or an entity id typed out
-                // in full that the server has not reported yet.
-                onAccepted: {
-                    const entityId = root.suggestions.length > 0 ? root.suggestions[0].entityId : root.filter
-                    if (entityId.includes(".") && root.addEntity(entityId))
-                        clear()
-                }
-
-                Text {
-                    anchors.fill: parent
-                    visible: input.text === "" && !input.activeFocus
-                    text: qsTr("+ Add entity")
-                    color: Material.foreground
-                    opacity: 0.45
-                    font: input.font
-                }
-            }
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: root.px(4)
-                height: Math.max(1, root.px(1))
-                color: input.activeFocus ? root.brand : Qt.alpha(Material.foreground, 0.15)
-            }
-        }
         Text {
+            objectName: "homeAssistantError"
             Layout.fillWidth: true
             Layout.preferredHeight: root.px(28)
             Layout.leftMargin: root.px(8)

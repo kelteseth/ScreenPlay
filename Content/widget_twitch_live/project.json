@@ -9,6 +9,20 @@
                 "service": "twitch",
                 "text": "Twitch account",
                 "value": ""
+            },
+            "channels": {
+                "type": "list",
+                "text": "Channels",
+                "placeholder": "Add a channel name",
+                "value": [
+                    "guzu",
+                    "accchia"
+                ]
+            },
+            "includeFollowed": {
+                "type": "bool",
+                "text": "Include channels I follow",
+                "value": true
             }
         }
     },

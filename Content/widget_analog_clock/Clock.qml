@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
 import QtQuick.Controls.Material
+import ScreenPlayCore as SPCore
 
 // One city: an analog face drawn from plain items (no images, so it stays
 // sharp at any size), plus the city name, its time and how far it is from
@@ -8,14 +9,12 @@ import QtQuick.Controls.Material
 Item {
     id: clock
 
-    required property string city
-    // Standard time offset from UTC, in minutes.
-    required property int baseOffset
-    // Daylight saving rule: "eu", "us" or "" for none.
-    required property string dst
+    // IANA time zone, like "Europe/Oslo".
+    property string zone
     required property date now
 
-    readonly property int offset: baseOffset + (inDst(now) ? 60 : 0)
+    readonly property string city: SPCore.TimeZones.cityName(zone)
+    readonly property int offset: SPCore.TimeZones.offsetMinutes(zone, now)
     // The city's wall clock, kept in the UTC fields so the machine's own
     // time zone never leaks in.
     readonly property date wall: new Date(now.getTime() + offset * 60000)
@@ -31,31 +30,6 @@ Item {
 
     width: ListView.view ? ListView.view.width / Math.max(1, Math.floor(ListView.view.width / 180)) : 180
     height: ListView.view ? ListView.view.height : 260
-
-    function nthSundayUtc(year, month, n, hourUtc) {
-        const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay()
-        const day = 1 + (7 - firstDay) % 7 + (n - 1) * 7
-        return Date.UTC(year, month, day, hourUtc)
-    }
-
-    function lastSundayUtc(year, month, hourUtc) {
-        const last = new Date(Date.UTC(year, month + 1, 0))
-        return Date.UTC(year, month, last.getUTCDate() - last.getUTCDay(), hourUtc)
-    }
-
-    function inDst(date) {
-        const t = date.getTime()
-        const year = date.getUTCFullYear()
-        if (dst === "eu")
-            return t >= lastSundayUtc(year, 2, 1) && t < lastSundayUtc(year, 9, 1)
-        if (dst === "us") {
-            // 02:00 local standard time in March, 02:00 local daylight time in November.
-            const start = nthSundayUtc(year, 2, 2, 2) - baseOffset * 60000
-            const end = nthSundayUtc(year, 10, 1, 2) - (baseOffset + 60) * 60000
-            return t >= start && t < end
-        }
-        return false
-    }
 
     // "Today +6h", "Tomorrow +9h", or just "Today" for the local zone.
     function relativeLabel() {

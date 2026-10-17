@@ -14,8 +14,10 @@ from pathlib import Path
 import pytest
 from chuck import ChuckClient
 from helpers import (
+    EXAMPLE_WIDGET_ANALOG_CLOCK,
     EXAMPLE_WIDGET_DIGITAL_CLOCK,
     EXAMPLE_WIDGET_HELLO_WORLD,
+    EXAMPLE_WIDGET_WEATHER,
     MANAGER,
     child_client,
     find_index_by_example,
@@ -24,6 +26,8 @@ from helpers import (
 )
 
 CLOCK_FOLDER = "widget_digital_clock"
+WORLD_CLOCK_FOLDER = "widget_analog_clock"
+WEATHER_FOLDER = "widget_weather"
 
 
 async def _open_configure(app: ChuckClient, tab: str) -> None:
@@ -172,6 +176,124 @@ async def test_saved_widget_setting_survives_restart(harness_port: int) -> None:
                 await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
                 text = (await widget.get("clockSeconds", props="text"))["text"]
                 assert text.endswith(("AM", "PM")), text
+        finally:
+            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
+                await app.invoke(MANAGER, "removeAllRunningWidgets", False)
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=0, timeout=20000)
+
+
+def _saved_setting(folder: str, category: str, name: str):
+    profile = sandbox_profile_path()
+    if profile is None:
+        pytest.skip("isolated appdata path is only known on Windows")
+    data = json.loads(profile.read_text(encoding="utf-8"))
+    for p in data["profiles"]:
+        for widget in p.get("widgets", []):
+            if Path(widget["absolutePath"]).name == folder:
+                return widget["properties"][category][name]["value"]
+    return None
+
+
+@pytest.mark.asyncio
+async def test_list_setting_adds_and_removes_entries(harness_port: int, tmp_path: Path) -> None:
+    """The World Clock's time zones: a match picked from the suggestions is
+    added, a removed entry goes away, and both reach the widget and
+    profiles.json."""
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", property="visible", value=True, timeout=10000)
+        try:
+            await _start_example(app, EXAMPLE_WIDGET_ANALOG_CLOCK)
+            await _open_configure(app, "contentSettingsTabWidgets")
+            await app.wait("widgetDetailsTitle", property="text", value="World Clock", timeout=5000)
+            await app.wait("settingListRemove_timeZones_6", property="visible", value=True, timeout=5000)
+
+            port = await widget_tester_port(app, WORLD_CLOCK_FOLDER)
+            async with child_client(port) as widget:
+                await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+                await widget.wait("clockView", property="count", value=7, timeout=5000)
+
+                # Not a zone id, but its only match is.
+                await app.click("settingListInput_timeZones")
+                await app.keys("settingListInput_timeZones", text="paris")
+                await app.keys("settingListInput_timeZones", key="Return")
+                await widget.wait("clockView", property="count", value=8, timeout=5000)
+                await app.screenshot(save_to=tmp_path / "configure_list_setting.png")
+                print(f"screenshot: {tmp_path / 'configure_list_setting.png'}")
+
+                await app.click("settingListRemove_timeZones_0")
+                await widget.wait("clockView", property="count", value=7, timeout=5000)
+
+            for _ in range(40):
+                zones = _saved_setting(WORLD_CLOCK_FOLDER, "Clock", "timeZones")
+                if zones and "Europe/Paris" in zones and "America/Los_Angeles" not in zones:
+                    break
+                await asyncio.sleep(0.25)
+            zones = _saved_setting(WORLD_CLOCK_FOLDER, "Clock", "timeZones")
+            assert zones is not None and zones[-1] == "Europe/Paris" and "America/Los_Angeles" not in zones, zones
+        finally:
+            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
+                await app.invoke(MANAGER, "removeAllRunningWidgets", False)
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=0, timeout=20000)
+
+
+@pytest.mark.asyncio
+async def test_saved_settings_follow_project_json(harness_port: int) -> None:
+    """A widget saved before its project.json gained a setting option still
+    gets it: here the time zone suggestions, which an old profile lacks. Only
+    the saved value is taken over."""
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", property="visible", value=True, timeout=10000)
+        try:
+            index = await find_index_by_example(app, EXAMPLE_WIDGET_ANALOG_CLOCK)
+            if index is None:
+                pytest.skip("example widget not present (is example content shipped/enabled?)")
+            path = (await app.get(f"installedItem{index}", props="absoluteStoragePath"))["absoluteStoragePath"]
+            saved = {"Clock": {"timeZones": {"type": "list", "text": "Time zones", "value": ["Europe/Berlin"]}}}
+            assert await app.invoke(MANAGER, "startWidget", path, {"x": 0, "y": 0}, saved, False)
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=1, timeout=20000)
+            port = await widget_tester_port(app, WORLD_CLOCK_FOLDER)
+            async with child_client(port) as widget:
+                await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+                await widget.wait("clockView", property="count", value=1, timeout=5000)
+
+                await _open_configure(app, "contentSettingsTabWidgets")
+                await app.wait("widgetDetailsTitle", property="text", value="World Clock", timeout=5000)
+                await app.click("settingListInput_timeZones")
+                await app.keys("settingListInput_timeZones", text="paris")
+                await app.keys("settingListInput_timeZones", key="Return")
+                await widget.wait("clockView", property="count", value=2, timeout=5000)
+        finally:
+            if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
+                await app.invoke(MANAGER, "removeAllRunningWidgets", False)
+            await app.wait(MANAGER, property="activeWidgetsCounter", value=0, timeout=20000)
+
+
+@pytest.mark.asyncio
+async def test_text_setting_reaches_widget(harness_port: int) -> None:
+    """The Weather city typed on the Configure page shows in the widget."""
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", property="visible", value=True, timeout=10000)
+        try:
+            await _start_example(app, EXAMPLE_WIDGET_WEATHER)
+            await _open_configure(app, "contentSettingsTabWidgets")
+            await app.wait("widgetDetailsTitle", property="text", value="Weather", timeout=5000)
+
+            port = await widget_tester_port(app, WEATHER_FOLDER)
+            async with child_client(port) as widget:
+                await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
+                await widget.wait("weatherNoCity", property="visible", value=True, timeout=5000)
+
+                await app.click("settingText_city")
+                await app.keys("settingText_city", text="Oslo")
+                await app.keys("settingText_city", key="Return")
+                await widget.wait("weatherCity", property="text", value="Oslo", timeout=5000)
+                await widget.wait("weatherNoCity", property="visible", value=False, timeout=5000)
+
+            for _ in range(40):
+                if _saved_setting(WEATHER_FOLDER, "Weather", "city") == "Oslo":
+                    break
+                await asyncio.sleep(0.25)
+            assert _saved_setting(WEATHER_FOLDER, "Weather", "city") == "Oslo"
         finally:
             if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
                 await app.invoke(MANAGER, "removeAllRunningWidgets", False)

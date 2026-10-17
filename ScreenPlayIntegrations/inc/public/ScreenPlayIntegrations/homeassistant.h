@@ -19,8 +19,14 @@
 // Accounts in ScreenPlay); this class never logs in itself.
 //
 // An area is listed as "area.<area_id>". Its state is "on" while any of its
-// lights, switches, fans or input booleans is on, and toggle() switches all of
-// them, like the toggle on a Home Assistant area card.
+// lights is on, and toggle() and setOn() switch its lights, like the light
+// toggle on a Home Assistant area card. An area without lights switches its
+// switches, fans and input booleans instead.
+//
+// A device can take a minute to answer, so an entity stays in busyEntities
+// until the server answered its call. Calls still go out meanwhile: the state
+// a slow device reports can be wrong, and setOn() lets the user switch by
+// what they see in the room.
 class HomeAssistant : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -32,6 +38,7 @@ class HomeAssistant : public QObject {
     Q_PROPERTY(QStringList entities READ entities WRITE setEntities NOTIFY entitiesChanged FINAL)
     Q_PROPERTY(QVariantList states READ states NOTIFY statesChanged FINAL)
     Q_PROPERTY(QVariantList availableEntities READ availableEntities NOTIFY availableEntitiesChanged FINAL)
+    Q_PROPERTY(QStringList busyEntities READ busyEntities NOTIFY busyEntitiesChanged FINAL)
 
 public:
     enum class ConnectionState {
@@ -52,12 +59,14 @@ public:
     QStringList entities() const { return m_entities; }
     QVariantList states() const { return m_states; }
     QVariantList availableEntities() const { return m_availableEntities; }
+    QStringList busyEntities() const { return m_busyEntities; }
 
     void setAccountId(const QString& accountId);
     void setEntities(const QStringList& entities);
 
     Q_INVOKABLE void callService(const QString& domain, const QString& service, const QString& entityId, const QVariantMap& data = { });
     Q_INVOKABLE void toggle(const QString& entityId);
+    Q_INVOKABLE void setOn(const QString& entityId, bool on);
 
 signals:
     void accountIdChanged();
@@ -67,6 +76,7 @@ signals:
     void entitiesChanged();
     void statesChanged();
     void availableEntitiesChanged();
+    void busyEntitiesChanged();
     void entityStateChanged(const QString& entityId, const QString& state, const QString& previousState);
 
 private:
@@ -80,7 +90,9 @@ private:
     void onEntitiesEvent(const QJsonObject& event);
     void subscribe();
     QStringList subscribedEntities() const;
-    void sendServiceCall(const QString& domain, const QString& service, const QStringList& entityIds, const QVariantMap& data);
+    int sendServiceCall(const QString& domain, const QString& service, const QStringList& entityIds, const QVariantMap& data);
+    void setCallPending(int id, const QString& entityId);
+    void rebuildBusyEntities();
     int send(QJsonObject message);
     void sendPing();
     void setConnectionState(ConnectionState state);
@@ -102,6 +114,9 @@ private:
     QStringList m_entities;
     QVariantList m_states;
     QVariantList m_availableEntities;
+    QStringList m_busyEntities;
+    // Call id to the entity or area it was made for.
+    QHash<int, QString> m_pendingCalls;
     QHash<QString, QVariantMap> m_entityStates;
     QJsonArray m_allStates;
     QJsonArray m_areaRegistry;

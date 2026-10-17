@@ -45,6 +45,7 @@ from helpers import (
     MANAGER,
     child_client,
     find_index_by_example,
+    set_widget_value,
     widget_tester_port,
 )
 
@@ -159,9 +160,10 @@ async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, 
 
 @pytest.mark.asyncio
 async def test_twitch_alert_shows_and_dismisses(harness_port: int, tmp_path: Path) -> None:
-    """A channel added to the list raises an alert card when it goes live,
-    and the card goes away on dismiss or when the channel goes offline.
-    wentLive is fired directly, so no channel has to actually go live."""
+    """A channel added in the widget's settings raises an alert card when it
+    goes live, and the card goes away on dismiss or when the channel goes
+    offline. wentLive is fired directly, so no channel has to actually go
+    live."""
     login = "screenplay_alert_test"
     async with ChuckClient(port=harness_port) as app:
         await app.wait("gridView", property="visible", value=True, timeout=10000)
@@ -173,39 +175,31 @@ async def test_twitch_alert_shows_and_dismisses(harness_port: int, tmp_path: Pat
                 await widget.wait("widgetRoot", property="opacity", value=1, timeout=20000)
                 if not (await widget.get("twitchAlert", props="loggedIn"))["loggedIn"]:
                     pytest.skip("needs a Twitch login (log in once with a Twitch widget)")
-                # Widget processes do not get --isolated-appdata, so this edits
-                # the real widget_twitch_alert.ini and must be undone.
-                try:
-                    await widget.click("twitchAlertAdd")
-                    await widget.keys("twitchAlertAdd", text=login.upper())
-                    await widget.keys("twitchAlertAdd", key="Return")
-                    channels = (await widget.get("twitchAlert", props="channels"))["channels"]
-                    assert login in channels, channels
+                # A pasted link with capitals becomes the plain login.
+                await set_widget_value(app, "widget_twitch_alert", "Twitch", "channels", [f"https://www.twitch.tv/{login.upper()}"])
+                await widget.wait("twitchAlertChannel0", property="visible", value=True, timeout=5000)
+                logins = (await widget.get("twitchAlert", props="logins"))["logins"]
+                assert logins == [login], logins
 
-                    await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
-                    await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
-                    name = await widget.get("twitchAlertName", props="text")
-                    assert name["text"] == "Alert Test", name
-                    # Mid-ripple, so the shot shows the rings.
-                    await asyncio.sleep(0.6)
-                    await widget.screenshot(save_to=tmp_path / "widget_twitch_alert_card.png")
-                    print(f"alert screenshot: {tmp_path / 'widget_twitch_alert_card.png'}")
-                    # The sound is loaded on the first alert, in its own file,
-                    # so a missing QtMultimedia shows up only here.
-                    if (await widget.get("twitchAlertSound", props="checked"))["checked"]:
-                        await widget.wait("twitchAlertSoundEffect", property="status", value="Ready", timeout=5000)
+                await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
+                await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
+                name = await widget.get("twitchAlertName", props="text")
+                assert name["text"] == "Alert Test", name
+                # Mid-ripple, so the shot shows the rings.
+                await asyncio.sleep(0.6)
+                await widget.screenshot(save_to=tmp_path / "widget_twitch_alert_card.png")
+                print(f"alert screenshot: {tmp_path / 'widget_twitch_alert_card.png'}")
+                # The sound is loaded on the first alert, in its own file,
+                # so a missing QtMultimedia shows up only here.
+                await widget.wait("twitchAlertSoundEffect", property="status", value="Ready", timeout=5000)
 
-                    await widget.click("twitchAlertDismiss")
-                    await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
+                await widget.click("twitchAlertDismiss")
+                await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
 
-                    await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
-                    await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
-                    await widget.invoke("twitchAlertSource", "wentOffline", login)
-                    await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
-                finally:
-                    await widget.invoke("twitchAlert", "removeChannel", login)
-                channels = (await widget.get("twitchAlert", props="channels"))["channels"]
-                assert login not in channels, channels
+                await widget.invoke("twitchAlertSource", "wentLive", login, "Alert Test", "Going live")
+                await widget.wait("twitchAlertCard", property="visible", value=True, timeout=3000)
+                await widget.invoke("twitchAlertSource", "wentOffline", login)
+                await widget.wait("twitchAlertCard", property="visible", value=False, timeout=3000)
         finally:
             if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
                 await app.click("miCloseAll")

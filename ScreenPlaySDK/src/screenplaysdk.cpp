@@ -2,6 +2,7 @@
 #include "ScreenPlaySDK/screenplaysdk.h"
 #include "ScreenPlayCore/ipcservername.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QLoggingCategory>
@@ -186,9 +187,14 @@ void ScreenPlaySDK::readyRead()
             continue;
         }
 
-        // Generic key-value messages
+        // Generic key-value messages. A list setting arrives as a JSON array,
+        // which QVariant::toString() would turn into an empty string.
         for (auto it = obj.constBegin(); it != obj.constEnd(); ++it) {
-            emit incomingMessage(it.key(), it.value().toVariant().toString());
+            const QJsonValue value = it.value();
+            if (value.isArray())
+                emit incomingMessage(it.key(), QString::fromUtf8(QJsonDocument(value.toArray()).toJson(QJsonDocument::Compact)));
+            else
+                emit incomingMessage(it.key(), value.toVariant().toString());
         }
     }
 }

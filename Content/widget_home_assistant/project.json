@@ -9,6 +9,14 @@
                 "service": "homeassistant",
                 "text": "Server",
                 "value": ""
+            },
+            "entities": {
+                "type": "list",
+                "text": "Entities",
+                "placeholder": "Search entities and areas",
+                "suggestions": "homeAssistantEntities",
+                "account": "account",
+                "value": []
             }
         }
     },

@@ -5,8 +5,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQml.XmlListModel
 
-// Latest headlines from The Guardian's world news feed. Click a headline to
-// open the article.
+// Latest headlines from a section of The Guardian, world news by default.
+// Click a headline to open the article.
 Item {
     id: root
     // Design size this widget was laid out for. Every hard-coded dimension
@@ -18,6 +18,10 @@ Item {
 
     // Ticks once a minute so the "2h ago" labels stay current.
     property real now: Date.now()
+    // Set from the widget's settings in ScreenPlay: the part of a Guardian
+    // address after theguardian.com/, like "world" or "uk/technology".
+    property string section: "world"
+    readonly property string sectionPath: section.trim().toLowerCase().replace(/^\/+|\/+$/g, "") || "world"
 
     implicitWidth: designWidth
     implicitHeight: designHeight
@@ -44,7 +48,7 @@ Item {
 
     XmlListModel {
         id: feedModel
-        source: "https://www.theguardian.com/world/rss"
+        source: "https://www.theguardian.com/" + root.sectionPath + "/rss"
         query: "/rss/channel/item"
 
         XmlListModelRole {

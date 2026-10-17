@@ -52,7 +52,22 @@ public:
         send({ { "id", subscriptionId }, { "type", "event" }, { "event", event } });
     }
 
+    // Answers each held service call, like a device that took its time.
+    void answerHeldCalls(const QString& error = { })
+    {
+        for (const int id : std::as_const(heldCalls)) {
+            if (error.isEmpty())
+                send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject() } });
+            else
+                send({ { "id", id }, { "type", "result" }, { "success", false }, { "error", QJsonObject { { "code", "home_assistant_error" }, { "message", error } } } });
+        }
+        heldCalls.clear();
+    }
+
     QList<QJsonObject> received;
+    // Service calls get no answer until answerHeldCalls().
+    bool holdServiceCalls = false;
+    QList<int> heldCalls;
     int subscriptionId = 0;
     QString locationName = "Home";
     QJsonObject states {
@@ -128,6 +143,8 @@ private:
             send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", deviceRegistry } });
         } else if (type == "config/entity_registry/list_for_display") {
             send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject { { "entities", entityRegistry } } } });
+        } else if (type == "call_service" && holdServiceCalls) {
+            heldCalls.append(id);
         } else if (type == "call_service" || type == "unsubscribe_events") {
             send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject() } });
         }
@@ -150,6 +167,9 @@ private slots:
     void appliesStateChanges();
     void toggleCallsTheRightService();
     void areaSwitchesItsMembers();
+    void areaAddedWhileConnectedFollowsItsMembers();
+    void areaWithoutLightsSwitchesTheRest();
+    void slowDeviceKeepsTheEntityBusy();
     void severalAccountsNeedAChoice();
     void removingTheAccountDisconnects();
 
@@ -316,19 +336,94 @@ void HomeAssistantTest::areaSwitchesItsMembers()
     QCOMPARE(area.value("name").toString(), "Eli Office");
     QCOMPARE(area.value("state").toString(), "on");
     QCOMPARE(area.value("onCount").toInt(), 1);
-    QCOMPARE(area.value("memberCount").toInt(), 2);
+    // The switch is in the area too, but an area with lights only switches those.
+    QCOMPARE(area.value("memberCount").toInt(), 1);
 
     homeAssistant.toggle("area.eli_office");
     QTRY_COMPARE(server.serviceCalls().size(), 1);
     QJsonObject message = server.serviceCalls().at(0);
     QCOMPARE(message.value("service").toString(), "turn_off");
-    QCOMPARE(message.value("target").toObject().value("entity_id").toArray(), QJsonArray({ "light.kitchen", "switch.zpm" }));
+    QCOMPARE(message.value("target").toObject().value("entity_id").toArray(), QJsonArray({ "light.kitchen" }));
 
     server.sendEntitiesEvent({ { "c", QJsonObject { { "light.kitchen", QJsonObject { { "+", QJsonObject { { "s", "off" } } } } } } } });
     QTRY_COMPARE(homeAssistant.states().at(0).toMap().value("state").toString(), "off");
     homeAssistant.toggle("area.eli_office");
     QTRY_COMPARE(server.serviceCalls().size(), 2);
     QCOMPARE(server.serviceCalls().at(1).value("service").toString(), "turn_on");
+}
+
+// The widget gets its entities from its settings, usually once it is already
+// connected and knows the areas.
+void HomeAssistantTest::areaAddedWhileConnectedFollowsItsMembers()
+{
+    FakeHomeAssistant server;
+    QVERIFY(!addAccount(server).isEmpty());
+    HomeAssistant homeAssistant;
+    QTRY_COMPARE(homeAssistant.availableEntities().size(), 5);
+
+    homeAssistant.setEntities({ "area.eli_office" });
+    QTRY_COMPARE(homeAssistant.states().size(), 1);
+    QCOMPARE(homeAssistant.states().at(0).toMap().value("onCount").toInt(), 1);
+
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.serviceCalls().size(), 1);
+    QCOMPARE(server.serviceCalls().at(0).value("service").toString(), "turn_off");
+    server.sendEntitiesEvent({ { "c", QJsonObject { { "light.kitchen", QJsonObject { { "+", QJsonObject { { "s", "off" } } } } } } } });
+    QTRY_COMPARE(homeAssistant.states().at(0).toMap().value("state").toString(), "off");
+    QCOMPARE(homeAssistant.states().at(0).toMap().value("onCount").toInt(), 0);
+
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.serviceCalls().size(), 2);
+    QCOMPARE(server.serviceCalls().at(1).value("service").toString(), "turn_on");
+}
+
+void HomeAssistantTest::areaWithoutLightsSwitchesTheRest()
+{
+    FakeHomeAssistant server;
+    server.deviceRegistry = { QJsonObject { { "id", "kitchen_bulb" }, { "area_id", "garage" } } };
+    QVERIFY(!addAccount(server).isEmpty());
+    HomeAssistant homeAssistant;
+    homeAssistant.setEntities({ "area.eli_office" });
+    QTRY_COMPARE(homeAssistant.states().size(), 1);
+    QCOMPARE(homeAssistant.states().at(0).toMap().value("memberCount").toInt(), 1);
+    QCOMPARE(homeAssistant.states().at(0).toMap().value("state").toString(), "off");
+
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.serviceCalls().size(), 1);
+    QCOMPARE(server.serviceCalls().at(0).value("service").toString(), "turn_on");
+    QCOMPARE(server.serviceCalls().at(0).value("target").toObject().value("entity_id").toArray(), QJsonArray({ "switch.zpm" }));
+}
+
+void HomeAssistantTest::slowDeviceKeepsTheEntityBusy()
+{
+    FakeHomeAssistant server;
+    server.holdServiceCalls = true;
+    QVERIFY(!addAccount(server).isEmpty());
+    HomeAssistant homeAssistant;
+    homeAssistant.setEntities({ "area.eli_office" });
+    QTRY_COMPARE(homeAssistant.states().size(), 1);
+
+    homeAssistant.setOn("area.eli_office", false);
+    QCOMPARE(homeAssistant.busyEntities(), QStringList { "area.eli_office" });
+    QTRY_COMPARE(server.heldCalls.size(), 1);
+    // The light went off in the room though the server never says so, and
+    // switching it back on must not wait for that answer.
+    homeAssistant.setOn("area.eli_office", true);
+    QTRY_COMPARE(server.heldCalls.size(), 2);
+    QCOMPARE(server.serviceCalls().at(0).value("service").toString(), "turn_off");
+    QCOMPARE(server.serviceCalls().at(1).value("service").toString(), "turn_on");
+    QCOMPARE(homeAssistant.busyEntities(), QStringList { "area.eli_office" });
+
+    server.answerHeldCalls("Operation aborted");
+    QTRY_VERIFY(homeAssistant.busyEntities().isEmpty());
+    QCOMPARE(homeAssistant.errorString(), "Operation aborted");
+
+    // The next press goes out again, and its success clears the old error.
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.heldCalls.size(), 1);
+    server.answerHeldCalls();
+    QTRY_VERIFY(homeAssistant.errorString().isEmpty());
+    QVERIFY(homeAssistant.busyEntities().isEmpty());
 }
 
 // With two servers the widget must not guess; it connects once one is picked.

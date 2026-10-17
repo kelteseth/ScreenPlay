@@ -2,6 +2,15 @@
     "description": "Used and free space of every writable drive as slim usage bars",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Drives": {
+            "hideReadOnly": {
+                "type": "bool",
+                "text": "Hide read-only drives",
+                "value": true
+            }
+        }
+    },
     "tags": [
         "system",
         "disk",

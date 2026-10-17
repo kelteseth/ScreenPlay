@@ -2,6 +2,16 @@
     "description": "Today's weather and a six-day forecast for your city",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Weather": {
+            "city": {
+                "type": "text",
+                "text": "City",
+                "placeholder": "City name, like Berlin",
+                "value": ""
+            }
+        }
+    },
     "tags": [
         "weather",
         "forecast",

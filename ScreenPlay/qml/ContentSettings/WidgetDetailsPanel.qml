@@ -117,6 +117,7 @@ Rectangle {
             delegate: MonitorsProjectSettingItem {
                 width: ListView.view.width
                 widgetAppID: root.appID
+                widgetProperties: root.widget && root.widget.properties ? root.widget.properties : ({})
             }
         }
 
