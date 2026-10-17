@@ -394,6 +394,75 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
+    // repairTimelineSections
+    // -----------------------------------------------------------------------
+
+    void repairTimelineSections_data()
+    {
+        QTest::addColumn<QStringList>("loaded");
+        QTest::addColumn<QStringList>("expected");
+        QTest::addColumn<bool>("expectRepaired");
+
+        // Each entry is "start-end". The last section failed to load and left
+        // the rest of the day uncovered.
+        QTest::newRow("missing_last_section")
+            << QStringList { "00:00:00-05:00:00", "05:00:00-08:45:00" }
+            << QStringList { "00:00:00-05:00:00", "05:00:00-23:59:59" } << true;
+        QTest::newRow("missing_first_section")
+            << QStringList { "05:00:00-08:45:00", "08:45:00-23:59:59" }
+            << QStringList { "00:00:00-08:45:00", "08:45:00-23:59:59" } << true;
+        QTest::newRow("missing_middle_section")
+            << QStringList { "00:00:00-05:00:00", "08:45:00-23:59:59" }
+            << QStringList { "00:00:00-08:45:00", "08:45:00-23:59:59" } << true;
+        QTest::newRow("overlap_and_unsorted")
+            << QStringList { "08:00:00-23:59:59", "00:00:00-10:00:00" }
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" } << true;
+        QTest::newRow("duplicate_start_dropped")
+            << QStringList { "00:00:00-05:00:00", "00:00:00-06:00:00", "05:00:00-23:59:59" }
+            << QStringList { "00:00:00-05:00:00", "05:00:00-23:59:59" } << true;
+        QTest::newRow("valid_untouched")
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" }
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" } << false;
+    }
+
+    void repairTimelineSections()
+    {
+        QFETCH(QStringList, loaded);
+        QFETCH(QStringList, expected);
+        QFETCH(bool, expectRepaired);
+
+        TimelineFixture f;
+        for (const QString& range : loaded) {
+            const QStringList times = range.split('-');
+            QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj(times[0], times[1])).has_value());
+        }
+
+        QCOMPARE(f.tlm().repairTimelineSections(), expectRepaired);
+
+        const QJsonArray sections = f.tlm().timelineSections();
+        QCOMPARE(sections.size(), expected.size());
+        for (qsizetype i = 0; i < sections.size(); ++i) {
+            const QJsonObject s = sections[i].toObject();
+            QCOMPARE(s.value("startTime").toString() + "-" + s.value("endTime").toString(), expected[i]);
+            QCOMPARE(s.value("index").toInt(), i);
+        }
+    }
+
+    // A section that fails to load is skipped by ScreenPlayManager::loadProfiles,
+    // which used to leave the rest of the day without an active section.
+    void repairTimelineSections_after_rejected_section()
+    {
+        TimelineFixture f;
+        QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj("00:00:00", "05:00:00")).has_value());
+        QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj("05:00:00", "08:45:00")).has_value());
+        QVERIFY(!f.tlm().addTimelineFromSettings(makeTimelineObj("08:45:00", "not-a-time")).has_value());
+
+        QVERIFY(f.tlm().repairTimelineSections());
+        QCOMPARE(f.tlm().timelineSections().last().toObject().value("endTime").toString(), "23:59:59");
+        QCOMPARE(f.tlm().timelineSectionCount(), 2);
+    }
+
+    // -----------------------------------------------------------------------
     // moveTimelineAt
     // -----------------------------------------------------------------------
 

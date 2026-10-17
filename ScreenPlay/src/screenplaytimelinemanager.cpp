@@ -675,6 +675,69 @@ void ScreenPlayTimelineManager::validateTimelineSections() const
     }
 }
 
+/*!
+  \brief Makes the loaded sections cover the whole day from 00:00:00 to
+         23:59:59 without gaps or overlaps.
+
+  A section that fails to load leaves a gap, and nothing would be active
+  while the clock is inside it. Each gap is closed by stretching the section
+  before it; a gap at the start of the day by stretching the first section.
+  Of several sections with the same start time only the first is kept.
+
+  \return true if any section had to change.
+*/
+bool ScreenPlayTimelineManager::repairTimelineSections()
+{
+    if (m_wallpaperTimelineSectionsList.isEmpty()) {
+        return false;
+    }
+
+    bool repaired = false;
+    std::ranges::stable_sort(m_wallpaperTimelineSectionsList, { }, [](const auto& section) { return section->startTime; });
+
+    const auto duplicates = std::ranges::unique(m_wallpaperTimelineSectionsList, { }, [](const auto& section) { return section->startTime; });
+    if (!duplicates.empty()) {
+        qCWarning(screenPlayTimelineManager) << "Dropping" << duplicates.size() << "timeline sections with a duplicate start time";
+        m_wallpaperTimelineSectionsList.erase(duplicates.begin(), duplicates.end());
+        emit timelineSectionCountChanged(m_wallpaperTimelineSectionsList.size());
+        repaired = true;
+    }
+
+    const QTime dayStart(0, 0, 0);
+    const QTime dayEnd(23, 59, 59);
+    auto& first = m_wallpaperTimelineSectionsList.first();
+    if (first->startTime != dayStart) {
+        first->startTime = dayStart;
+        repaired = true;
+    }
+    for (qsizetype i = 0; i + 1 < m_wallpaperTimelineSectionsList.size(); ++i) {
+        auto& current = m_wallpaperTimelineSectionsList[i];
+        const QTime nextStart = m_wallpaperTimelineSectionsList[i + 1]->startTime;
+        if (current->endTime != nextStart) {
+            current->endTime = nextStart;
+            repaired = true;
+        }
+    }
+    auto& last = m_wallpaperTimelineSectionsList.last();
+    if (last->endTime != dayEnd) {
+        last->endTime = dayEnd;
+        repaired = true;
+    }
+
+    for (qsizetype i = 0; i < m_wallpaperTimelineSectionsList.size(); ++i) {
+        auto& section = m_wallpaperTimelineSectionsList[i];
+        section->index = i;
+        section->relativePosition = m_util.calculateRelativePosition(section->endTime);
+    }
+
+    if (repaired) {
+        qCWarning(screenPlayTimelineManager) << "Timeline did not cover the whole day, repaired it";
+        printTimelines();
+    }
+    validateTimelineSections();
+    return repaired;
+}
+
 void ScreenPlayTimelineManager::setSettings(const std::shared_ptr<Settings>& settings)
 {
     m_settings = settings;

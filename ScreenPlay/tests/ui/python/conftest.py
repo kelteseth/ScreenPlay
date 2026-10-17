@@ -10,6 +10,7 @@ PATH from the build's CMakeCache.txt so the spawned process finds its DLLs.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import socket
@@ -130,11 +131,22 @@ def _wipe_sandbox_profile() -> None:
         profile.unlink(missing_ok=True)
 
 
+def _seed_sandbox_profile(profile: dict) -> None:
+    path = sandbox_profile_path()
+    if path is None:
+        pytest.skip("isolated appdata path is not known on this platform")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(profile, indent=4), encoding="utf-8")
+
+
 @contextmanager
-def _run_app() -> Iterator[int]:
+def _run_app(profile: dict | None = None) -> Iterator[int]:
     app_exe = _find_app()
     port = _pick_free_port()
-    _wipe_sandbox_profile()
+    if profile is None:
+        _wipe_sandbox_profile()
+    else:
+        _seed_sandbox_profile(profile)
     env = os.environ.copy()
     qt_bin = _qt_bin_from_cache(app_exe)
     if qt_bin is not None:
@@ -191,6 +203,20 @@ def harness_port(tmp_path: Path) -> Iterator[int]:
     content_dir = tmp_path / "content"
     content_dir.mkdir()
     with _sandbox_content_path(content_dir), _run_app() as port:
+        yield port
+
+
+@pytest.fixture
+def seeded_profile_harness(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[int]:
+    """Run the app with profiles.json pre-seeded from the indirect parameter,
+    a callable that receives tmp_path and returns the profile dict.
+
+        @pytest.mark.parametrize("seeded_profile_harness", [make_profile], indirect=True)
+    """
+    profile = request.param(tmp_path)
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    with _sandbox_content_path(content_dir), _run_app(profile) as port:
         yield port
 
 

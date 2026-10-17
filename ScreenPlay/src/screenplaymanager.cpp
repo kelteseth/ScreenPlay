@@ -914,6 +914,8 @@ bool ScreenPlayManager::loadProfiles()
 
         // Save the default timeline to profiles
         saveProfiles();
+    } else if (m_screenPlayTimelineManager.repairTimelineSections()) {
+        saveProfiles();
     }
 
     // This can happen if the user unplugs a wallpaper but it still exists

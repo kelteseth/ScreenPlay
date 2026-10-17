@@ -356,6 +356,9 @@ Period: 2026-01-01 – present
 - **The popup shown when no content folder is found now helps fix it.** It shows where the Steam Workshop folder usually is on this platform and explains what to pick for a second Steam library. **Search again** reruns the search and **Choose folder** opens a folder picker on the spot, instead of only linking to Settings.
 - **Settings ▸ Set save location** saved the folder the dialog opened in, not the one you picked. The help text under it was always empty; it now shows the Steam Workshop folder for this platform instead of two Windows example paths.
 
+**Timeline**
+- **A timeline section that failed to load left a hole in the day.** If a section could not be loaded (for example because its wallpaper folder was gone), it was skipped and the timeline saved without it, so no wallpaper ran during those hours, from then on. On start, ScreenPlay now stretches the neighbouring section to fill the gap and saves the fixed timeline.
+
 **Create wizards**
 - Wizard pages tall enough to scroll now show their scrollbar whenever they are scrollable, with a reserved gutter so it no longer overlaps the content; the oversized left preview is capped so most wizards fit without scrolling at all, and the GIF import drop area matches the image preview height. `FileSelector` and `ImageSelector` gained an implicit size so they lay out correctly inside a `Layout`. ([`9fa16fd8`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/9fa16fd8), [`05c4dc7b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/05c4dc7b))
 - Tags, the add-tag button and the tag close button are now vertically centred in the tag selector row. ([`15ab52f1`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/15ab52f1))
