@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-Q_LOGGING_CATEGORY(sysInfoTwitch, "screenplay.sysinfo.twitch")
+Q_LOGGING_CATEGORY(integrationsTwitch, "screenplay.integrations.twitch")
 
 namespace {
 // Registered as a public client on dev.twitch.tv, so it is not a secret.
@@ -48,7 +48,7 @@ void Twitch::setChannels(const QStringList& channels)
             logins.append(login);
     }
     if (logins.size() > maxLoginsPerRequest) {
-        qCWarning(sysInfoTwitch) << "Only the first" << maxLoginsPerRequest << "channels are checked";
+        qCWarning(integrationsTwitch) << "Only the first" << maxLoginsPerRequest << "channels are checked";
         logins.resize(maxLoginsPerRequest);
     }
     if (m_channels == logins)
@@ -87,7 +87,7 @@ void Twitch::login()
     form.addQueryItem("scopes", scopes);
     post(deviceUrl, form, [this](int status, const QJsonObject& json) {
         if (status != 200) {
-            qCWarning(sysInfoTwitch) << "Device code request failed:" << status << json;
+            qCWarning(integrationsTwitch) << "Device code request failed:" << status << json;
             setErrorString(json.value("message").toString("Could not reach Twitch"));
             return;
         }
@@ -116,7 +116,7 @@ void Twitch::logout()
         form.addQueryItem("token", m_accessToken);
         post(revokeUrl, form, [](int status, const QJsonObject& json) {
             if (status != 200)
-                qCWarning(sysInfoTwitch) << "Token revoke failed:" << status << json;
+                qCWarning(integrationsTwitch) << "Token revoke failed:" << status << json;
         });
     }
     tokenSettings().clear();
@@ -159,7 +159,7 @@ void Twitch::finish(QNetworkReply* reply, const JsonHandler& handler)
     reply->deleteLater();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status == 0)
-        qCWarning(sysInfoTwitch) << reply->url().toString(QUrl::RemoveQuery) << reply->errorString();
+        qCWarning(integrationsTwitch) << reply->url().toString(QUrl::RemoveQuery) << reply->errorString();
     handler(status, QJsonDocument::fromJson(reply->readAll()).object());
 }
 
@@ -186,7 +186,7 @@ void Twitch::pollDeviceToken()
             m_deviceTimer.setInterval(m_deviceTimer.interval() + 5000);
             return;
         }
-        qCWarning(sysInfoTwitch) << "Device login failed:" << status << json;
+        qCWarning(integrationsTwitch) << "Device login failed:" << status << json;
         m_deviceTimer.stop();
         setErrorString(message.isEmpty() ? "Login failed" : message);
         setLoginState(LoginState::LoggedOut);
@@ -222,7 +222,7 @@ void Twitch::refreshAccessToken()
         }
         if (status == 0)
             return;
-        qCWarning(sysInfoTwitch) << "Token refresh failed, logging out:" << status << json;
+        qCWarning(integrationsTwitch) << "Token refresh failed, logging out:" << status << json;
         setErrorString("Twitch login expired");
         logout();
     });
@@ -238,7 +238,7 @@ void Twitch::validateToken()
             return;
         }
         if (status != 200) {
-            qCWarning(sysInfoTwitch) << "Token validation failed:" << status << json;
+            qCWarning(integrationsTwitch) << "Token validation failed:" << status << json;
             return;
         }
         m_userId = json.value("user_id").toString();
@@ -341,7 +341,7 @@ void Twitch::collectStreams(int status, const QJsonObject& json)
         m_pollFailed = true;
         refreshAccessToken();
     } else if (status != 200) {
-        qCWarning(sysInfoTwitch) << "Stream request failed:" << status << json;
+        qCWarning(integrationsTwitch) << "Stream request failed:" << status << json;
         m_pollFailed = true;
     } else {
         for (const QJsonValue& value : json.value("data").toArray()) {

@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import ScreenPlaySysInfo
+import ScreenPlayIntegrations
 
 // Live Twitch channels: the ones listed in channels plus everyone the
 // logged-in account follows.

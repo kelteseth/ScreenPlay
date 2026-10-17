@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 project(
-    ScreenPlayWeather
+    ScreenPlayIntegrations
     VERSION 0.1
     LANGUAGES CXX)
 
@@ -11,16 +11,26 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(LibArchive REQUIRED)
 find_package(
     Qt6
-    COMPONENTS Core Quick
+    COMPONENTS Core
+               Network
+               Quick
+               Test
+               WebSockets
     REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
 set(QML qml/TestMain.qml)
 
-set(QML_PLUGIN_SOURCES src/screenplayweather.cpp)
+set(QML_PLUGIN_SOURCES # cmake-format: sort
+                       src/homeassistant.cpp src/twitch.cpp src/weather.cpp)
 
-set(QML_PLUGIN_HEADER src/day.h src/screenplayweather.h)
+set(QML_PLUGIN_HEADER
+    # cmake-format: sort
+    inc/public/ScreenPlayIntegrations/day.h
+    inc/public/ScreenPlayIntegrations/homeassistant.h
+    inc/public/ScreenPlayIntegrations/twitch.h
+    inc/public/ScreenPlayIntegrations/weather.h)
 
 set(RESOURCES
     # cmake-format: sort
@@ -244,15 +254,20 @@ set(RESOURCES
     assets/icons/wi-wind-deg.svg
     assets/icons/wi-windy.svg)
 
-qt_add_library(ScreenPlayWeatherLib STATIC)
-target_compile_features(ScreenPlayWeatherLib PRIVATE cxx_std_23)
-target_link_libraries(ScreenPlayWeatherLib PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin)
-target_include_directories(ScreenPlayWeatherLib PUBLIC src/)
+qt_add_library(ScreenPlayIntegrationsLib STATIC)
+target_compile_features(ScreenPlayIntegrationsLib PRIVATE cxx_std_23)
+target_link_libraries(
+    ScreenPlayIntegrationsLib
+    PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin
+    PRIVATE Qt6::Network Qt6::WebSockets)
+target_include_directories(ScreenPlayIntegrationsLib PUBLIC inc/public)
+# Add full inc/public/ScreenPlayIntegrations path for moc includes
+target_include_directories(ScreenPlayIntegrationsLib PRIVATE inc/public/ScreenPlayIntegrations)
 
 qt_add_qml_module(
-    ScreenPlayWeatherLib
+    ScreenPlayIntegrationsLib
     URI
-    ScreenPlayWeather
+    ScreenPlayIntegrations
     VERSION
     1.0
     QML_FILES
@@ -264,12 +279,15 @@ qt_add_qml_module(
     ${RESOURCES})
 
 if(${SCREENPLAY_TESTS})
-    qt_add_executable(tst_ScreenPlayWeather src/tst_ScreenPlayWeather.cpp)
+    qt_add_executable(tst_ScreenPlayIntegrations src/tst_ScreenPlayIntegrations.cpp)
     target_link_libraries(
-        tst_ScreenPlayWeather
+        tst_ScreenPlayIntegrations
         PRIVATE Qt6::Quick
-                ScreenPlayWeatherLib
-                ScreenPlayWeatherLibplugin
+                ScreenPlayIntegrationsLib
+                ScreenPlayIntegrationsLibplugin
                 ScreenPlayCoreLib
                 ScreenPlayCoreLibplugin)
+
+    qt_add_executable(tst_homeassistant tests/tst_homeassistant.cpp)
+    target_link_libraries(tst_homeassistant PRIVATE ScreenPlayIntegrationsLib Qt6::Test Qt6::WebSockets)
 endif()

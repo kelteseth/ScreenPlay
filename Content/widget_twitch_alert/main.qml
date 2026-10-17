@@ -4,7 +4,7 @@ import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import ScreenPlaySysInfo
+import ScreenPlayIntegrations
 
 // Alerts when a channel on your own list goes live, optionally for every
 // channel you follow too. Twitch does not expose the notification bell

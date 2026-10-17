@@ -40,7 +40,6 @@ set(QML_PLUGIN_SOURCES
     src/ram.cpp
     src/storage.cpp
     src/sysinfo.cpp
-    src/twitch.cpp
     src/uptime.cpp
     src/wifi.cpp)
 
@@ -159,7 +158,6 @@ set(QML_PLUGIN_HEADER
     inc/public/ScreenPlaySysInfo/ram.h
     inc/public/ScreenPlaySysInfo/storage.h
     inc/public/ScreenPlaySysInfo/sysinfo.h
-    inc/public/ScreenPlaySysInfo/twitch.h
     inc/public/ScreenPlaySysInfo/uptime.h
     inc/public/ScreenPlaySysInfo/wifi.h
     inc/public/ScreenPlaySysInfo/wifibackend.h)

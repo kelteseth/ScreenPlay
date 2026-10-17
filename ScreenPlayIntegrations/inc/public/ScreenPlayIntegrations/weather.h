@@ -16,7 +16,7 @@
 
 #include "day.h"
 
-class ScreenPlayWeather : public QObject {
+class Weather : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(double latitude READ latitude WRITE setLatitude NOTIFY latitudeChanged)
@@ -25,11 +25,12 @@ class ScreenPlayWeather : public QObject {
     Q_PROPERTY(int elevation READ elevation WRITE setElevation NOTIFY elevationChanged)
     Q_PROPERTY(int population READ population WRITE setPopulation NOTIFY populationChanged)
     QML_ELEMENT
+    Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
 
     LIST_PROPERTY(Day, days)
 
 public:
-    explicit ScreenPlayWeather();
+    explicit Weather();
 
     double latitude() const { return m_latitude; }
     double longtitude() const { return m_longtitude; }

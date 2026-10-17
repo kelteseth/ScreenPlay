@@ -76,7 +76,7 @@ target_link_libraries(
     PUBLIC ScreenPlayWidgetIntegration
            ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
-           ScreenPlayWeatherLibplugin
+           ScreenPlayIntegrationsLibplugin
            ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui

@@ -123,7 +123,7 @@ target_link_libraries(
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
            ScreenPlayCoreDesktopBackgroundLib
-           ScreenPlayWeatherLibplugin
+           ScreenPlayIntegrationsLibplugin
            ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui

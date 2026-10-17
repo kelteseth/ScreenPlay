@@ -4,7 +4,7 @@ import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Material
-import ScreenPlayWeather
+import ScreenPlayIntegrations
 import ScreenPlayCore as Core
 
 // Daily forecast for one city: today large, the following days in a row.
@@ -35,7 +35,7 @@ Item {
         return Math.max(1, Math.round(value * root.scaleFactor))
     }
 
-    // ScreenPlayWeather appends a new batch of days on every update and never
+    // Weather appends a new batch of days on every update and never
     // clears the list, so only the batch after the last day 0 is current.
     function collectForecast() {
         const days = weatherApi.days
@@ -140,7 +140,7 @@ Item {
     }
 
     function iconSource(code) {
-        return "qrc:/qt/qml/ScreenPlayWeather/assets/icons/wi-" + iconName(code) + ".svg"
+        return "qrc:/qt/qml/ScreenPlayIntegrations/assets/icons/wi-" + iconName(code) + ".svg"
     }
 
     function conditionName(code) {
@@ -215,7 +215,7 @@ Item {
         property string city: ""
     }
 
-    ScreenPlayWeather {
+    Weather {
         id: weatherApi
         onReady: {
             timeout.stop()

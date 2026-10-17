@@ -6,6 +6,6 @@ int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine qmlApplicationEngine;
-    qmlApplicationEngine.loadFromModule("ScreenPlayWeather", "TestMain");
+    qmlApplicationEngine.loadFromModule("ScreenPlayIntegrations", "TestMain");
     return app.exec();
 }

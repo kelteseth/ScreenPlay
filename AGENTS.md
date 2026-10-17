@@ -21,7 +21,9 @@ and widget processes and talks to them over an SDK/IPC channel.
 | `ScreenPlayWallpaper/` | The wallpaper render process — video / QML / HTML / GIF / Godot backends |
 | `ScreenPlayWidget/` | The widget render process |
 | `ScreenPlayWorkshop/` | Steam Workshop browse/upload/profile (`SteamSDK`, `steam_appid.txt`) |
-| `ScreenPlayWeather/`, `ScreenPlaySysInfo/`, `ScreenPlayShader/` | Bundled widget / effect modules |
+| `ScreenPlaySysInfo/` | QML module for local machine info: CPU, RAM, GPU, battery, Wi-Fi, now playing, audio spectrum |
+| `ScreenPlayIntegrations/` | QML module for online services widgets talk to: Weather (open-meteo), Twitch, Home Assistant |
+| `ScreenPlayShader/` | Bundled shader effect module |
 | `Tools/` | Python build & dev tooling — see `Tools/AGENTS.md` |
 | `ThirdParty/` | Vendored / submoduled deps (Steam, Godot, ffmpeg, QArchive, qqcoro, chuck_tester) |
 

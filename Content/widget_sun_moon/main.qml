@@ -5,9 +5,9 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Shapes
-import ScreenPlayWeather
+import ScreenPlayIntegrations
 
-// Sunrise, sunset, day length and the moon phase. ScreenPlayWeather is only
+// Sunrise, sunset, day length and the moon phase. Weather is only
 // used to turn the city name into coordinates; everything else is computed
 // locally with the standard sunrise equation, so nothing is fetched per day.
 // The moon phase needs no location and is shown even without a city.
@@ -140,7 +140,7 @@ Item {
         property string city: ""
     }
 
-    ScreenPlayWeather {
+    Weather {
         id: geo
     }
 

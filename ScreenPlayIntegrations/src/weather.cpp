@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
-#include "screenplayweather.h"
+#include "weather.h"
 #include "ScreenPlayCore/util.h"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -8,15 +8,15 @@
 #include <QNetworkRequest>
 #include <QUrlQuery>
 
-ScreenPlayWeather::ScreenPlayWeather()
+Weather::Weather()
     : m_days(this)
 {
 
-    QObject::connect(this, &ScreenPlayWeather::cityChanged, this, &ScreenPlayWeather::updateLatitudeLongtitude);
-    QObject::connect(this, &ScreenPlayWeather::latitudeLongtitudeChanged, this, &ScreenPlayWeather::update);
+    QObject::connect(this, &Weather::cityChanged, this, &Weather::updateLatitudeLongtitude);
+    QObject::connect(this, &Weather::latitudeLongtitudeChanged, this, &Weather::update);
 }
 
-void ScreenPlayWeather::updateLatitudeLongtitude(const QString& city)
+void Weather::updateLatitudeLongtitude(const QString& city)
 {
     auto request = defaultRequest();
     QUrl url = m_geocoding_open_metro_v1 + "search";
@@ -54,7 +54,7 @@ void ScreenPlayWeather::updateLatitudeLongtitude(const QString& city)
     QObject::connect(reply, &QNetworkReply::errorOccurred, this, []() { qInfo() << "errorOccurred!"; });
 }
 
-void ScreenPlayWeather::update()
+void Weather::update()
 {
     auto request = defaultRequest();
     const QString timezone = "Europe%2FLondon";
@@ -124,7 +124,7 @@ void ScreenPlayWeather::update()
     QObject::connect(reply, &QNetworkReply::errorOccurred, this, []() { qInfo() << "errorOccurred!"; });
 }
 
-Day* ScreenPlayWeather::getDay(const int index) const
+Day* Weather::getDay(const int index) const
 {
     //    if ((index >= m_days.count()) || index < 0) {
     //        qWarning() << "Invalid getDay index: " << index;
@@ -134,7 +134,7 @@ Day* ScreenPlayWeather::getDay(const int index) const
     return nullptr; // m_days.at(index);
 }
 
-QNetworkRequest ScreenPlayWeather::defaultRequest() const
+QNetworkRequest Weather::defaultRequest() const
 {
     QNetworkRequest request;
     const QString userAgent = "ScreenPlay";
@@ -143,4 +143,4 @@ QNetworkRequest ScreenPlayWeather::defaultRequest() const
     return request;
 }
 
-#include "moc_screenplayweather.cpp"
+#include "moc_weather.cpp"

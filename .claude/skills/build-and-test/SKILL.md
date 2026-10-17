@@ -75,7 +75,7 @@ tail -3 "$TMP/tst_timeline.txt"
 - Append a function name to run just that one: `./tst_timeline.exe addTimeline_valid -o ...`.
 - Targets: `tst_timeline`, `tst_sdk`, `tst_external_process`, `tst_ScreenPlay`,
   `tst_ScreenPlayGui`, `tst_GifOptimizer`, `tst_VideoImport` (in `ScreenPlay/`),
-  plus `tst_ScreenPlayShader`, `tst_ScreenPlaySysInfo`, `tst_ScreenPlayWeather`
+  plus `tst_ScreenPlayShader`, `tst_ScreenPlaySysInfo`, `tst_ScreenPlayIntegrations`
   in their module dirs.
 - An IPC/SDK change runs `tst_sdk`. A timeline change runs `tst_timeline`. A
   process-lifecycle change runs `tst_external_process`.

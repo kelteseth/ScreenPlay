@@ -1,0 +1,18 @@
+# Home Assistant
+
+Shows the Home Assistant entities on your list and their live state. Lights,
+switches, fans, covers, locks and media players get a toggle, scenes, scripts
+and buttons a run button, and sensors show their value with its unit.
+
+On first start enter the address of your server (for example
+`http://homeassistant.local:8123`, or your Nabu Casa URL) and a long-lived
+access token. Create the token on your Home Assistant profile page, under
+Security. The login is shared by every Home Assistant widget.
+
+Add an entity by typing part of its name or id and pressing Enter, or click
+one of the matches. Remove one with the × that shows up when you hover over
+it. The list is saved in `widget_home_assistant.ini`.
+
+Uses `ScreenPlayIntegrations` (`HomeAssistant`), which keeps a WebSocket
+connection to the server open, so changes show up right away. It reconnects
+by itself when the server restarts or the PC wakes from sleep.

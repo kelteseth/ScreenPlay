@@ -1,0 +1,14 @@
+{
+    "description": "Shows and switches your Home Assistant lights, switches, scenes and sensors",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "home assistant",
+        "smart home",
+        "lights",
+        "sensors",
+        "qml"
+    ],
+    "title": "Home Assistant",
+    "type": "qmlWidget"
+}

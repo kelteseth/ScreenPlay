@@ -14,7 +14,7 @@ follows. The list is saved in `widget_twitch_alert.ini`.
 Twitch does not let apps read the notification bell settings, so the widget
 keeps its own list instead.
 
-Uses `ScreenPlaySysInfo` (`Twitch`), which polls the Twitch Helix API once a
-minute, so an alert can come up to a minute late. Channels that are already
-live when the widget starts, or when you add them, don't trigger an alert. The
-login is shared with the Twitch Live widget.
+Uses `ScreenPlayIntegrations` (`Twitch`), which polls the Twitch Helix API
+once a minute, so an alert can come up to a minute late. Channels that are
+already live when the widget starts, or when you add them, don't trigger an
+alert. The login is shared with the Twitch Live widget.

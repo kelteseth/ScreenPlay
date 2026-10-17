@@ -6,6 +6,6 @@ fraction.
 
 The moon phase needs no location and is shown right away. Click "Set city"
 (or the city name later) to enter your city; it is remembered.
-`ScreenPlayWeather` turns the name into coordinates; the times and the moon
-phase are then computed locally, so the widget makes no further network
-requests. Polar day and night are handled.
+`ScreenPlayIntegrations` (`Weather`) turns the name into coordinates; the
+times and the moon phase are then computed locally, so the widget makes no
+further network requests. Polar day and night are handled.

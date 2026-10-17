@@ -3,16 +3,16 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Controls.Material.impl
-import ScreenPlayWeather
+import ScreenPlayIntegrations
 
 Window {
     id: root
     width: 1600
     height: 768
     visible: true
-    title: qsTr("ScreenPlayWeather")
+    title: qsTr("ScreenPlayIntegrations")
 
-    ScreenPlayWeather {
+    Weather {
         id: weather
         city: "Friedrichshafen"
         onReady: {
@@ -139,7 +139,7 @@ Window {
                         }
                         Layout.alignment: Qt.AlignCenter
                         horizontalAlignment: Image.AlignHCenter
-                        source: "qrc:/qt/qml/ScreenPlayWeather/assets/icons/" + root.mapWeatherCode(weatherCode) + ".svg"
+                        source: "qrc:/qt/qml/ScreenPlayIntegrations/assets/icons/" + root.mapWeatherCode(weatherCode) + ".svg"
                     }
                     TextItem {
                         text: "Weather Code"
