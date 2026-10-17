@@ -201,6 +201,7 @@ void MonitorListModel::reset()
     m_monitorList.squeeze();
     endResetModel();
     loadMonitors();
+    emit monitorConfigurationChanged();
 }
 
 bool MonitorListModel::setData(const QModelIndex& index, const QVariant& value, int role)

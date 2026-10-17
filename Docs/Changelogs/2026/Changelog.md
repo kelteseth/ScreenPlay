@@ -366,6 +366,9 @@ Period: 2026-01-01 – present
 - **The popup shown when no content folder is found now helps fix it.** It shows where the Steam Workshop folder usually is on this platform and explains what to pick for a second Steam library. **Search again** reruns the search and **Choose folder** opens a folder picker on the spot, instead of only linking to Settings.
 - **Settings ▸ Set save location** saved the folder the dialog opened in, not the one you picked. The help text under it was always empty; it now shows the Steam Workshop folder for this platform instead of two Windows example paths.
 
+**Monitor selection**
+- **Refreshing the monitor list hid the running wallpapers.** Clicking refresh, or plugging in or removing a monitor, cleared each monitor's wallpaper preview until the page was reopened. The previews now stay.
+
 **Timeline**
 - **A timeline section that failed to load left a hole in the day.** If a section could not be loaded (for example because its wallpaper folder was gone), it was skipped and the timeline saved without it, so no wallpaper ran during those hours, from then on. On start, ScreenPlay now stretches the neighbouring section to fill the gap and saves the fixed timeline.
 

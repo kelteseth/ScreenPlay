@@ -99,6 +99,10 @@ void ScreenPlayManager::init(
     m_screenPlayTimelineManager.setGlobalVariables(m_globalVariables);
     m_screenPlayTimelineManager.setSettings(m_settings);
     m_screenPlayTimelineManager.setMonitorListModel(m_monitorListModel);
+    // A monitor reset rebuilds every entry from geometry alone, dropping the wallpaper data.
+    QObject::connect(m_monitorListModel.get(), &MonitorListModel::monitorConfigurationChanged, this, [this]() {
+        m_screenPlayTimelineManager.updateMonitorListModelData(m_screenPlayTimelineManager.selectedTimelineIndex());
+    });
 
     // Reset to default settings if we are unable to load
     // the existing one
