@@ -180,6 +180,9 @@ QCoro::Task<void> App::exitTask()
     if (m_isExiting)
         co_return;
     m_isExiting = true;
+    // Emitted before the shutdown starts so the closing overlay covers the
+    // pages that empty out while the processes are closed.
+    emit isExitingChanged();
 
     const Result result = co_await m_screenPlayManager->shutdown();
     if (!result.success())

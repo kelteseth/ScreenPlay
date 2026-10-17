@@ -81,6 +81,11 @@ ApplicationWindow {
 
     Connections {
         target: App
+        function onIsExitingChanged() {
+            // Popups render above the closing overlay.
+            exitDialog.close()
+            App.uiAppStateSignals.hideInstalledDrawer()
+        }
         function onRequestExit() {
             crashOnExitWorkaround.forceActiveFocus()
             Qt.exit(0)
@@ -113,6 +118,12 @@ ApplicationWindow {
 
     // Frame pacing diagnostics (Ctrl+Shift+F). Collection only runs while
     // the overlay is visible.
+    Components.ClosingOverlay {
+        parent: applicationWindow.contentItem
+        anchors.fill: parent
+        z: 9000
+    }
+
     FrameStatsOverlay {
         id: frameStatsOverlay
         stats: App.frameStats

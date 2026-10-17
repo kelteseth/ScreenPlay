@@ -51,6 +51,7 @@ class App : public QObject {
     Q_PROPERTY(ScreenPlay::UiAppStateSignals* uiAppStateSignals READ uiAppStateSignals CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::FrameStats* frameStats READ frameStats CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::ErrorManager* errorManager READ errorManager CONSTANT FINAL)
+    Q_PROPERTY(bool isExiting READ isExiting NOTIFY isExitingChanged FINAL)
 
 public:
     ~App();
@@ -85,12 +86,14 @@ public:
     UiAppStateSignals* uiAppStateSignals() const { return m_uiAppStateSignals.get(); }
     ErrorManager* errorManager() const { return m_errorManager.get(); }
     FrameStats* frameStats() const { return m_frameStats.get(); }
+    bool isExiting() const { return m_isExiting; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void requestExit();
+    void isExitingChanged();
     void requestRetranslation();
 
 private:

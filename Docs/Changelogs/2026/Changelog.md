@@ -410,6 +410,9 @@ Period: 2026-01-01 – present
 **ScreenPlay Pro**
 - **New look for the Pro button and window**: the button in the top bar is now a rounded pill that opens the Pro window for everyone, and Pro and Ultra owners see a thank-you there instead of the offer. The window lists what Pro unlocks as cards, and its "Get ScreenPlay Pro" button now opens screen-play.app instead of only closing the window.
 
+**Quitting**
+- **Quitting shows a closing screen.** While the running wallpapers and widgets close, the window shows "Closing ScreenPlay" with a progress bar instead of briefly showing the empty widget and wallpaper pages. `App.isExiting` tells QML that the shutdown has started.
+
 **App settings**
 - **App settings moved from the Windows registry to an INI file.** The `QSettings` store is now a `settings.ini` next to `profiles.json`, one location on every platform. Clean break — old registry values are not migrated. `Util::settingsFilePath()` is the single source for the path. ([`7f1618c5`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/7f1618c5))
 

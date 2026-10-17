@@ -71,6 +71,7 @@ set(QML
     qml/Community/CommunityNavItem.qml
     qml/Community/CommunityView.qml
     qml/Community/XMLNewsfeed.qml
+    qml/Components/ClosingOverlay.qml
     qml/Components/ErrorManagerPopup.qml
     qml/Components/LineHandle.qml
     qml/Components/LineIndicator.qml
