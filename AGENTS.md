@@ -142,9 +142,6 @@ create a branch outside them.
   unformatted code — it runs `check_format_cmake.py`, `check_format_cpp.py`, and
   `check_format_qml.py` with `--check` (clang-format 22). Run them locally first (see
   `Tools/AGENTS.md`) so the pipeline stays green.
-- **Never commit without explicit confirmation.** Draft the message, show it,
-  and wait for a go-ahead before running `git commit` (same for amending or
-  rewriting history).
 - **Never mention or advertise Claude/AI** in commit messages or PR/MR bodies —
   no `Co-Authored-By: Claude`, no "Generated with…" trailers.
 - Use plain, easy language. Short simple subject, lean body, no fuzz.
