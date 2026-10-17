@@ -9,8 +9,10 @@ On first start enter the address of your server (for example
 access token. Create the token on your Home Assistant profile page, under
 Security. The login is shared by every Home Assistant widget.
 
-Add an entity by typing part of its name or id and pressing Enter, or click
-one of the matches. Remove one with the × that shows up when you hover over
+Add an entity or a whole area (like "Living room") by typing part of its
+name and pressing Enter, or click one of the matches. An area switches all of
+its lights and switches at once, like the toggle on its card in Home
+Assistant. Remove one with the × that shows up when you hover over
 it. The list is saved in `widget_home_assistant.ini`.
 
 Uses `ScreenPlayIntegrations` (`HomeAssistant`), which keeps a WebSocket

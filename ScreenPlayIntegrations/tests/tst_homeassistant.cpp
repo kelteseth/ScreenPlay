@@ -56,7 +56,35 @@ public:
         { "light.kitchen", compressedState("on", { { "friendly_name", "Kitchen" }, { "brightness", 200 } }) },
         { "sensor.temperature", compressedState("21.456", { { "friendly_name", "Temperature" }, { "unit_of_measurement", "°C" } }) },
         { "scene.movie", compressedState("2026-10-17T10:00:00+00:00", { { "friendly_name", "Movie night" } }) },
+        { "switch.zpm", compressedState("off", { { "friendly_name", "ZPM" } }) },
     };
+    // The kitchen light is in Eli Office through its device, the switch
+    // directly. The sensor, the hidden and the config entity are not switched
+    // with the area, and an area with nothing to switch is not listed.
+    QJsonArray areaRegistry {
+        QJsonObject { { "area_id", "eli_office" }, { "name", "Eli Office" } },
+        QJsonObject { { "area_id", "garage" }, { "name", "Garage" } },
+    };
+    QJsonArray deviceRegistry {
+        QJsonObject { { "id", "kitchen_bulb" }, { "area_id", "eli_office" } },
+    };
+    QJsonArray entityRegistry {
+        QJsonObject { { "ei", "light.kitchen" }, { "di", "kitchen_bulb" } },
+        QJsonObject { { "ei", "switch.zpm" }, { "ai", "eli_office" } },
+        QJsonObject { { "ei", "sensor.temperature" }, { "ai", "eli_office" } },
+        QJsonObject { { "ei", "switch.hidden" }, { "ai", "eli_office" }, { "hb", true } },
+        QJsonObject { { "ei", "switch.identify" }, { "ai", "eli_office" }, { "ec", 0 } },
+    };
+
+    QList<QJsonObject> serviceCalls() const
+    {
+        QList<QJsonObject> calls;
+        for (const QJsonObject& message : received) {
+            if (message.value("type") == "call_service")
+                calls.append(message);
+        }
+        return calls;
+    }
 
 signals:
     void messageReceived(const QJsonObject& message);
@@ -89,6 +117,12 @@ private:
                     added.insert(entityId.toString(), states.value(entityId.toString()));
             }
             sendEntitiesEvent({ { "a", added } });
+        } else if (type == "config/area_registry/list") {
+            send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", areaRegistry } });
+        } else if (type == "config/device_registry/list") {
+            send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", deviceRegistry } });
+        } else if (type == "config/entity_registry/list_for_display") {
+            send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject { { "entities", entityRegistry } } } });
         } else if (type == "call_service" || type == "unsubscribe_events") {
             send({ { "id", id }, { "type", "result" }, { "success", true }, { "result", QJsonObject() } });
         }
@@ -108,6 +142,7 @@ private slots:
     void connectsAndReceivesStates();
     void appliesStateChanges();
     void toggleCallsTheRightService();
+    void areaSwitchesItsMembers();
     void rejectedTokenStaysDisconnected();
     void loginIsSharedAndLogoutClearsIt();
 
@@ -137,12 +172,14 @@ void HomeAssistantTest::connectsAndReceivesStates()
     homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Connected);
     QCOMPARE(homeAssistant.serverUrl(), server.address());
-    QTRY_COMPARE(homeAssistant.availableEntities().size(), 3);
+    QTRY_COMPARE(homeAssistant.availableEntities().size(), 5);
     QTRY_COMPARE(homeAssistant.states().size(), 2);
 
     const QVariantList available = homeAssistant.availableEntities();
-    QCOMPARE(available.at(0).toMap().value("name").toString(), "Kitchen");
-    QCOMPARE(available.at(1).toMap().value("name").toString(), "Movie night");
+    QCOMPARE(available.at(0).toMap().value("entityId").toString(), "area.eli_office");
+    QCOMPARE(available.at(0).toMap().value("name").toString(), "Eli Office");
+    QCOMPARE(available.at(1).toMap().value("name").toString(), "Kitchen");
+    QCOMPARE(available.at(2).toMap().value("name").toString(), "Movie night");
 
     const QVariantMap temperature = homeAssistant.states().at(0).toMap();
     QCOMPARE(temperature.value("entityId").toString(), "sensor.temperature");
@@ -195,20 +232,46 @@ void HomeAssistantTest::toggleCallsTheRightService()
     homeAssistant.connectToServer(server.address(), validToken);
     QTRY_COMPARE(homeAssistant.connectionState(), HomeAssistant::ConnectionState::Connected);
 
-    QSignalSpy received(&server, &FakeHomeAssistant::messageReceived);
     homeAssistant.toggle("light.kitchen");
-    QTRY_COMPARE(received.size(), 1);
-    QJsonObject message = received.at(0).at(0).toJsonObject();
-    QCOMPARE(message.value("type").toString(), "call_service");
+    QTRY_COMPARE(server.serviceCalls().size(), 1);
+    QJsonObject message = server.serviceCalls().at(0);
     QCOMPARE(message.value("domain").toString(), "homeassistant");
     QCOMPARE(message.value("service").toString(), "toggle");
-    QCOMPARE(message.value("target").toObject().value("entity_id").toString(), "light.kitchen");
+    QCOMPARE(message.value("target").toObject().value("entity_id").toArray(), QJsonArray { "light.kitchen" });
 
     homeAssistant.toggle("scene.movie");
-    QTRY_COMPARE(received.size(), 2);
-    message = received.at(1).at(0).toJsonObject();
+    QTRY_COMPARE(server.serviceCalls().size(), 2);
+    message = server.serviceCalls().at(1);
     QCOMPARE(message.value("domain").toString(), "scene");
     QCOMPARE(message.value("service").toString(), "turn_on");
+}
+
+void HomeAssistantTest::areaSwitchesItsMembers()
+{
+    FakeHomeAssistant server;
+    HomeAssistant homeAssistant;
+    homeAssistant.setEntities({ "area.eli_office" });
+    homeAssistant.connectToServer(server.address(), validToken);
+    QTRY_COMPARE(homeAssistant.states().size(), 1);
+
+    QVariantMap area = homeAssistant.states().at(0).toMap();
+    QCOMPARE(area.value("domain").toString(), "area");
+    QCOMPARE(area.value("name").toString(), "Eli Office");
+    QCOMPARE(area.value("state").toString(), "on");
+    QCOMPARE(area.value("onCount").toInt(), 1);
+    QCOMPARE(area.value("memberCount").toInt(), 2);
+
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.serviceCalls().size(), 1);
+    QJsonObject message = server.serviceCalls().at(0);
+    QCOMPARE(message.value("service").toString(), "turn_off");
+    QCOMPARE(message.value("target").toObject().value("entity_id").toArray(), QJsonArray({ "light.kitchen", "switch.zpm" }));
+
+    server.sendEntitiesEvent({ { "c", QJsonObject { { "light.kitchen", QJsonObject { { "+", QJsonObject { { "s", "off" } } } } } } } });
+    QTRY_COMPARE(homeAssistant.states().at(0).toMap().value("state").toString(), "off");
+    homeAssistant.toggle("area.eli_office");
+    QTRY_COMPARE(server.serviceCalls().size(), 2);
+    QCOMPARE(server.serviceCalls().at(1).value("service").toString(), "turn_on");
 }
 
 void HomeAssistantTest::rejectedTokenStaysDisconnected()

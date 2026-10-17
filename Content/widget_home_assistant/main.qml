@@ -70,7 +70,7 @@ Item {
     }
 
     function isToggle(domain) {
-        return ["light", "switch", "fan", "input_boolean", "automation", "siren", "humidifier", "cover", "lock", "media_player"].includes(domain)
+        return ["area", "light", "switch", "fan", "input_boolean", "automation", "siren", "humidifier", "cover", "lock", "media_player"].includes(domain)
     }
 
     function isAction(domain) {
@@ -84,6 +84,8 @@ Item {
     function stateText(row) {
         if (row.state === "")
             return "…"
+        if (row.domain === "area" && row.state !== "unavailable")
+            return row.onCount > 0 ? qsTr("%1 of %2 on").arg(row.onCount).arg(row.memberCount) : qsTr("Off")
         const number = Number(row.state)
         let text = row.state
         if (row.state !== "" && isFinite(number) && !Number.isInteger(number))
@@ -291,7 +293,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             visible: row.suggestion
-                            text: row.modelData.entityId
+                            text: row.modelData.domain === "area" ? qsTr("Area") : row.modelData.entityId
                             elide: Text.ElideRight
                             color: root.Material.foreground
                             opacity: 0.45

@@ -18,6 +18,10 @@
 // Logs in with a long-lived access token, which the user creates on their
 // Home Assistant profile page. The server URL and token are shared by every
 // widget process through QSettings.
+//
+// An area is listed as "area.<area_id>". Its state is "on" while any of its
+// lights, switches, fans or input booleans is on, and toggle() switches all of
+// them, like the toggle on a Home Assistant area card.
 class HomeAssistant : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -70,12 +74,15 @@ private:
     void onResult(const QJsonObject& message);
     void onEntitiesEvent(const QJsonObject& event);
     void subscribe();
+    QStringList subscribedEntities() const;
+    void sendServiceCall(const QString& domain, const QString& service, const QStringList& entityIds, const QVariantMap& data);
     int send(QJsonObject message);
     void sendPing();
     void setConnectionState(ConnectionState state);
     void setErrorString(const QString& errorString);
     void rebuildStates();
-    void rebuildAvailableEntities(const QJsonArray& states);
+    void rebuildAreas();
+    void rebuildAvailableEntities();
 
 private:
     QWebSocket m_socket;
@@ -89,8 +96,17 @@ private:
     QVariantList m_states;
     QVariantList m_availableEntities;
     QHash<QString, QVariantMap> m_entityStates;
+    QJsonArray m_allStates;
+    QJsonArray m_areaRegistry;
+    QJsonArray m_deviceRegistry;
+    QJsonArray m_entityRegistry;
+    QHash<QString, QString> m_areaNames;
+    QHash<QString, QStringList> m_areaMembers;
     int m_nextId = 1;
     int m_getStatesId = 0;
+    int m_areaRegistryId = 0;
+    int m_deviceRegistryId = 0;
+    int m_entityRegistryId = 0;
     int m_subscriptionId = 0;
     int m_pingId = 0;
     bool m_pongPending = false;
