@@ -121,6 +121,18 @@ async def _show_grid_index(app: ChuckClient, index: int) -> None:
     await app.wait("gridView", property="moving", value=False, timeout=5000)
 
 
+async def show_grid_index_above_drawer(app: ChuckClient, index: int) -> None:
+    """Scroll the delegate at index to the top of the grid.
+
+    The open drawer covers the bottom 300 px of the grid, so an item that
+    _show_grid_index only scrolled into view can sit underneath it and a click
+    lands on the drawer instead. The grid's 300 px footer leaves room to
+    scroll even the last row above it.
+    """
+    await app.invoke("gridView", "positionViewAtIndex", index, _GRID_BEGINNING)
+    await app.wait("gridView", property="moving", value=False, timeout=5000)
+
+
 async def find_index_by_example(app: ChuckClient, example: int, scan: int = 60) -> int | None:
     """Return the grid index whose exampleContent tag matches, or None.
 

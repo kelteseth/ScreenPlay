@@ -30,6 +30,7 @@ from helpers import (
     manager_state,
     open_drawer_and_reset,
     open_example_drawer_and_reset,
+    show_grid_index_above_drawer,
     timeline_length,
     wait_timeline_length,
 )
@@ -263,6 +264,7 @@ async def test_complex_timeline_editing_flow(harness_port: int, b_example: int) 
         # in section 2 (now the current one). Clicking another grid item while
         # the drawer is open swaps its content without resetting the timeline
         # (InstalledDrawer only resets on a fresh open).
+        await show_grid_index_above_drawer(app, b_index)
         await app.click(f"installedItem{b_index}")
         await asyncio.sleep(0.5)
         await app.click("drawerTimelineSelect2")
