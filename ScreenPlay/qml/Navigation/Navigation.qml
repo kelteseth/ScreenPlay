@@ -6,6 +6,7 @@ import QtQuick.Controls.Material
 import QtQuick.Controls.Material.impl
 import QtQuick.Controls.impl
 import QtQuick.Effects
+import ScreenPlayCore as SPCore
 import ScreenPlay
 import "../Components"
 
@@ -267,15 +268,36 @@ Rectangle {
             Layout.fillHeight: true
         }
 
-        Control {
-            id: premium
-            Layout.maximumHeight: 45
-            visible: true
-            background: Rectangle {
-                color: Material.theme === Material.Light ? Material.backgroundColor : "#242424"
-                border.color: "#44FFD700"
-                border.width: 1
-                radius: 3
+        AbstractButton {
+            id: btnPremiumPopup
+            objectName: "btnPremiumPopup"
+
+            readonly property bool isSupporter: !App.globalVariables.isBasicVersion()
+
+            Layout.preferredHeight: 40
+            Layout.alignment: Qt.AlignVCenter
+            leftPadding: 6
+            rightPadding: 16
+            hoverEnabled: true
+            scale: pressed ? 0.97 : 1
+            text: {
+                if (isSupporter) {
+                    if (root.isSmallScreen)
+                        return App.globalVariables.isUltraVersion() ? qsTr("Ultra") : qsTr("Pro")
+                    return App.globalVariables.isUltraVersion() ? qsTr("ScreenPlay Ultra") : qsTr("ScreenPlay Pro")
+                }
+                return root.isSmallScreen ? qsTr("Go Pro") : qsTr("Get ScreenPlay Pro")
+            }
+            ToolTip.visible: hovered
+            ToolTip.delay: 400
+            ToolTip.text: isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Interactive 3D wallpapers, Timelines and more")
+            onClicked: screenPlayProView.open()
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 120
+                    easing.type: Easing.OutCubic
+                }
             }
 
             ScreenPlayProPopup {
@@ -283,30 +305,77 @@ Rectangle {
                 modalSource: root.modalSource
             }
 
-            contentItem: ToolButton {
-                id: btnPremiumPopup
-                height: 45
-                icon.source: "qrc:/qt/qml/ScreenPlay/assets/images/rocket_3d.png"
-                icon.color: "transparent"
-                text: {
-                    if (root.isSmallScreen) {
-                        return qsTr("Go Pro")
-                    }
-                    if (App.globalVariables.isBasicVersion()) {
-                        return qsTr("Get ScreenPlay Pro 3D Wallpaper and Timelines!")
-                    }
-                    if (App.globalVariables.isProVersion()) {
-                        return qsTr("ScreenPlay Pro Active")
-                    }
-                    if (App.globalVariables.isUltraVersion()) {
-                        return qsTr("ScreenPlay ULTRA Active")
+            background: Item {
+                implicitHeight: 40
+
+                // Animating only on hover: a permanently running gradient would keep
+                // the whole manager window redrawing every frame.
+                SPCore.RainbowGradient {
+                    anchors.fill: parent
+                    radius: height / 2
+                    running: btnPremiumPopup.hovered
+                    opacity: btnPremiumPopup.hovered ? 1 : 0.7
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 200
+                        }
                     }
                 }
 
-                onClicked: {
-                    if (App.globalVariables.isBasicVersion()) {
-                        screenPlayProView.open()
+                Rectangle {
+                    anchors {
+                        fill: parent
+                        margins: 1.5
                     }
+                    radius: height / 2
+                    color: root.color
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Material.foreground
+                        opacity: btnPremiumPopup.hovered ? 0.06 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 200
+                            }
+                        }
+                    }
+                }
+            }
+
+            contentItem: RowLayout {
+                spacing: 8
+
+                Image {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    source: "qrc:/qt/qml/ScreenPlay/assets/images/rocket_3d.png"
+                    sourceSize: Qt.size(56, 56)
+                    fillMode: Image.PreserveAspectFit
+                    rotation: btnPremiumPopup.hovered ? -12 : 0
+
+                    Behavior on rotation {
+                        NumberAnimation {
+                            duration: 250
+                            easing.type: Easing.OutBack
+                        }
+                    }
+                }
+
+                Label {
+                    text: btnPremiumPopup.text
+                    font.pointSize: 11
+                    font.weight: Font.DemiBold
+                    color: Material.foreground
+                }
+
+                Label {
+                    visible: btnPremiumPopup.isSupporter
+                    text: "💖"
+                    font.pointSize: 10
                 }
             }
         }

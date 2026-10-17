@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
@@ -5,385 +6,574 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Controls.Material
 import QtQuick.Particles
+import ScreenPlay
 import ScreenPlayCore as SPCore
 
 Popup {
     id: root
-    width: Math.min(Math.max(ApplicationWindow.window?.width ?? 800 - 20, ApplicationWindow.window?.maximumWidth ?? 400), 1000)
-    height: Math.min(Math.max(ApplicationWindow.window?.height ?? 600 - 20, ApplicationWindow.window?.maximumHeight ?? 300), 500)
+
+    property Item modalSource
+    readonly property bool isSupporter: !App.globalVariables.isBasicVersion()
+    readonly property string tierName: App.globalVariables.isUltraVersion() ? "Ultra" : "Pro"
+    readonly property bool isLight: Material.theme === Material.Light
+
+    width: Math.min((ApplicationWindow.window?.width ?? 1000) - 40, 980)
+    height: Math.min((ApplicationWindow.window?.height ?? 600) - 40, 680)
     anchors.centerIn: Overlay.overlay
+    padding: 0
     modal: true
     focus: true
-    property Item modalSource
 
     onAboutToHide: {
         // Fixes the ugly transition with
         // our ModalBackgroundBlur on exit
-        modal = false
+        modal = false;
     }
     onAboutToShow: {
-        modal = true
+        modal = true;
     }
 
-    // Mouse area for tracking cursor position
-    MouseArea {
-        id: mouseTracker
-        anchors.fill: parent
-        hoverEnabled: true
-        propagateComposedEvents: true
-        acceptedButtons: Qt.NoButton
-
-        property real mouseX: 0
-        property real mouseY: 0
-
-        onPositionChanged: function (mouse) {
-            mouseX = mouse.x
-            mouseY = mouse.y
+    enter: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: 250
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 0.94
+                to: 1
+                duration: 350
+                easing.type: Easing.OutBack
+            }
+        }
+    }
+    exit: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: 150
         }
     }
 
     Overlay.modal: SPCore.ModalBackgroundBlur {
-        id: blurBg
-        colorOverlayOpacity: .3
-        blur: .5
+        colorOverlayOpacity: .4
+        blur: .6
         sourceItem: root.modalSource
     }
 
-    background: Rectangle {
-        color: Material.backgroundColor
-        radius: 4
-        SPCore.RainbowGradient {
-            id: proRainbowGradient
-            visible: root.visible
-            running: root.visible
+    // Inline components can't see the outer ids, so everything comes in as properties.
+    component FeatureTile: Item {
+        id: tile
+
+        property string emoji
+        property string title
+        property string description
+        property bool isLight
+        property bool showCheck
+        property Item blurSource
+        readonly property real radius: 12
+        // mapToItem() is not reactive, so the geometry it depends on is passed in
+        // as arguments purely to make the binding re-evaluate when it changes.
+        readonly property rect backdropRect: mapBackdrop(x, y, width, height, parent?.x ?? 0, parent?.y ?? 0)
+
+        function mapBackdrop(...geometry): rect {
+            return tile.blurSource ? tile.mapToItem(tile.blurSource, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
+        }
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(64, tileRow.implicitHeight + 20)
+
+        ShaderEffectSource {
+            id: backdrop
             anchors.fill: parent
-            radius: 4
-            clip: true
+            sourceItem: tile.blurSource
+            sourceRect: tile.backdropRect
+            visible: false
+        }
+
+        Item {
+            id: roundedMask
+            anchors.fill: parent
+            layer.enabled: true
+            visible: false
+
+            Rectangle {
+                anchors.fill: parent
+                radius: tile.radius
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: backdrop
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blur: 1
+            blurMax: 48
+            maskEnabled: true
+            maskSource: roundedMask
         }
 
         Rectangle {
-            radius: 4
-            color: Material.backgroundColor
             anchors.fill: parent
-            anchors.margins: 3
+            radius: tile.radius
+            color: tile.isLight ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.06)
+            border.color: tile.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.1)
+            border.width: 1
         }
 
-        Rectangle {
-            id: skyGradient
+        RowLayout {
+            id: tileRow
+            spacing: 14
             anchors {
-                fill: parent
-                margins: 3
-            }
-            radius: 4
-            opacity: .2
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: "#0a1a3f"
-                } // Dark blue
-                GradientStop {
-                    position: 0.4
-                    color: "#1f3b75"
-                } // Medium blue
-                GradientStop {
-                    position: 0.7
-                    color: "#3a5998"
-                } // Lighter blue
-                GradientStop {
-                    position: 1.0
-                    color: Material.backgroundColor
-                } // Bottom matches material background
-            }
-        }
-    }
-
-    SPCore.RainbowGradient {
-        id: bottomRainbowGradient
-        visible: false
-        running: root.visible
-        anchors {
-            fill: parent
-            margins: 10
-            bottomMargin: -10 // No idea why this is needed
-        }
-    }
-
-    MultiEffect {
-        id: rainbowEffect
-        source: bottomRainbowGradient
-        anchors.fill: bottomRainbowGradient
-        maskSpreadAtMax: .5
-        maskSpreadAtMin: 1
-        maskThresholdMax: 1
-        maskThresholdMin: .5
-        maskEnabled: true
-        maskSource: Image {
-            id: maskImage
-            source: "qrc:/qt/qml/ScreenPlay/assets/images/first_startup_mask.png"
-            width: bottomRainbowGradient.width
-            height: bottomRainbowGradient.height
-            fillMode: Image.Stretch
-        }
-
-        SequentialAnimation on opacity {
-            id: breathingAnimation
-            running: true
-            loops: Animation.Infinite
-
-            NumberAnimation {
-                from: 0.1
-                to: 0.6
-                duration: 3500
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                from: 0.6
-                to: 0.1
-                duration: 3500
-                easing.type: Easing.InOutSine
-            }
-        }
-    }
-
-    ParticleSystem {
-        id: particleSystem
-        anchors.fill: parent
-        clip: true
-        opacity: root.visible ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 500
-            }
-        }
-
-        ImageParticle {
-            groups: ["stars"]
-            source: "qrc:/qt/qml/ScreenPlay/assets/images/star.png"
-            color: "white"
-            alpha: 1
-            alphaVariation: 1
-            rotationVariation: 360
-            entryEffect: ImageParticle.Scale
-        }
-
-        // New emoji particles
-        ItemParticle {
-            groups: ["emojis"]
-            delegate: Text {
-                property var emojiList: ["✨", "💫", "⭐", "🌟", "💎", "🔥", "💖"]
-                text: emojiList[Math.floor(Math.random() * emojiList.length)]
-                font.pixelSize: 20
-                color: "white"
-            }
-        }
-
-        Emitter {
-            id: starEmitter
-            group: "stars"
-            anchors {
+                left: parent.left
                 right: parent.right
-                top: parent.top
-                rightMargin: -600
-                topMargin: -500
-            }
-            width: 10
-            height: 10
-            emitRate: 20
-            lifeSpan: 8000
-            lifeSpanVariation: 1000
-            size: 10
-            sizeVariation: 4
-            endSize: 4
-            startTime: 2000
-
-            velocity: PointDirection {
-                x: -150
-                y: 150
-                xVariation: 70
-                yVariation: 0
-            }
-        }
-
-        Emitter {
-            id: emojiEmitter
-            group: "emojis"
-            anchors {
-                right: parent.right
-                top: parent.top
-                rightMargin: -600
-                topMargin: -500
-            }
-            width: 10
-            height: 10
-            emitRate: 1
-            lifeSpan: 8000
-            lifeSpanVariation: 1500
-            size: 20
-            sizeVariation: 3
-
-            velocity: PointDirection {
-                x: -150  // Same direction as stars
-                y: 150   // Same direction as stars
-                xVariation: 50
-                yVariation: 30
-            }
-        }
-
-        // Subtle mouse attractor for emojis only
-        Attractor {
-            groups: ["emojis"]
-            x: mouseTracker.mouseX
-            y: mouseTracker.mouseY
-            strength: 0.3  // Subtle attraction strength
-            affectedParameter: Attractor.Position
-            proportionalToDistance: Attractor.InverseLinear
-        }
-    }
-
-    RowLayout {
-        anchors {
-            fill: parent
-            leftMargin: 40
-            rightMargin: 40
-        }
-        spacing: 50
-
-        ColumnLayout {
-            spacing: 5
-            Layout.fillWidth: true
-
-            Label {
-                text: qsTr("Keep ScreenPlay free and open source forever")
-                color: Material.accentColor
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: 26
-                wrapMode: Text.WordWrap
+                verticalCenter: parent.verticalCenter
+                leftMargin: 14
+                rightMargin: 14
             }
 
-            Label {
-                text: qsTr("Your Pro upgrade directly funds continuous development")
-                color: Material.secondaryTextColor
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: 16
-                wrapMode: Text.WordWrap
+            Rectangle {
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 42
+                radius: 10
+                color: tile.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.07)
+
+                Label {
+                    anchors.centerIn: parent
+                    text: tile.emoji
+                    font.pixelSize: 20
+                }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 5
-                spacing: 12
+                spacing: 2
 
                 Label {
                     Layout.fillWidth: true
-                    Layout.topMargin: 40
-                    text: qsTr("🎮 Godot Engine 4.4 - Interactive 3D wallpapers")
-                    wrapMode: Text.WordWrap
-                    lineHeight: 1.2
-                    font.pointSize: 16
+                    text: tile.title
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
                     color: Material.primaryTextColor
+                    elide: Text.ElideRight
                 }
-
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("📅 Smart Timeline - Wallpapers that change with time")
+                    text: tile.description
+                    font.pixelSize: 13
+                    color: Material.secondaryTextColor
                     wrapMode: Text.WordWrap
-                    lineHeight: 1.2
-                    font.pointSize: 16
-                    color: Material.primaryTextColor
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("💖 Support independent open source development")
-                    wrapMode: Text.WordWrap
-                    lineHeight: 1.2
-                    font.pointSize: 16
-                    color: Material.primaryTextColor
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("💝 One time payment - Sustains open source for everyone")
-                    wrapMode: Text.WordWrap
-                    lineHeight: 1.2
-                    font.pointSize: 16
-                    color: Material.primaryTextColor
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
             }
 
-            RowLayout {
-                Layout.topMargin: 30
-                Layout.fillWidth: true
-
-                Button {
-                    text: qsTr("🚀 Get Pro Now")
-                    highlighted: true
-                    onClicked: {
-                        root.close()
-                    }
-                }
-
-                Button {
-                    text: qsTr("Get Pro for free (Compile it yourself)")
-                    onClicked: Qt.openUrlExternally("https://kelteseth.gitlab.io/ScreenPlayDocs/building-screenplay/")
-                }
-
-                Button {
-                    text: qsTr("Not Right Now")
-                    onClicked: root.close()
-                }
+            Label {
+                visible: tile.showCheck
+                text: "✓"
+                font.pixelSize: 18
+                font.weight: Font.Bold
+                color: Material.color(Material.LightGreen)
             }
         }
+    }
 
-        Item {
-            Layout.preferredWidth: ship.width
-            Layout.preferredHeight: ship.height
+    background: Item {
+        SPCore.RainbowGradient {
+            anchors.fill: parent
+            radius: 18
+            running: root.visible
+        }
 
-            Image {
-                id: ship
-                source: "qrc:/qt/qml/ScreenPlay/assets/images/rocket_3d.png"
+        Rectangle {
+            id: card
+            anchors {
+                fill: parent
+                margins: 2
+            }
+            radius: 16
+            color: root.isLight ? "#fbfbfd" : "#15171d"
+            clip: true
 
-                SequentialAnimation {
-                    running: true
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        target: ship
-                        property: "y"
-                        from: 0
-                        to: 10
-                        duration: 1500
-                        easing.type: Easing.InOutQuad
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                opacity: root.isLight ? 0.25 : 0.55
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0.0
+                        color: root.isSupporter ? "#1e4d3a" : "#1f3b75"
                     }
+                    GradientStop {
+                        position: 0.6
+                        color: "transparent"
+                    }
+                }
+            }
 
+            Rectangle {
+                id: glowOrb
+                width: 340
+                height: width
+                radius: width / 2
+                x: parent.width - width * 0.85
+                y: (parent.height - height) / 2
+                color: root.isSupporter ? "#4caf50" : "#ef4e7b"
+                opacity: 0.35
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 1
+                    blurMax: 64
+                }
+
+                SequentialAnimation on opacity {
+                    running: root.visible
+                    loops: Animation.Infinite
                     NumberAnimation {
-                        target: ship
-                        property: "y"
-                        from: 10
-                        to: 0
-                        duration: 1500
-                        easing.type: Easing.InOutQuad
+                        to: 0.5
+                        duration: 3000
+                        easing.type: Easing.InOutSine
+                    }
+                    NumberAnimation {
+                        to: 0.25
+                        duration: 3000
+                        easing.type: Easing.InOutSine
+                    }
+                }
+            }
+
+            ParticleSystem {
+                id: starField
+                anchors.fill: parent
+                running: root.visible
+
+                ItemParticle {
+                    groups: ["streaks"]
+                    fade: false
+                    delegate: Rectangle {
+                        width: 2
+                        height: 30 + Math.random() * 90
+                        radius: 1
+                        rotation: 45
+                        opacity: 0.25 + Math.random() * 0.55
+                        gradient: Gradient {
+                            GradientStop {
+                                position: 0.0
+                                color: "transparent"
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: root.isLight ? "#6f82c0" : "white"
+                            }
+                        }
+                    }
+                }
+
+                ImageParticle {
+                    groups: ["dust"]
+                    source: "qrc:/qt/qml/ScreenPlay/assets/images/star.png"
+                    color: root.isLight ? "#8a9bd0" : "white"
+                    alpha: 0.5
+                    alphaVariation: 0.4
+                }
+
+                // A line along the top edge that runs on past the right edge, so with
+                // the diagonal velocity stars enter across the full top and right sides.
+                Emitter {
+                    group: "streaks"
+                    y: -20
+                    width: parent.width + parent.height
+                    height: 1
+                    emitRate: 28
+                    lifeSpan: 2400
+                    startTime: 2400
+                    velocity: AngleDirection {
+                        angle: 135
+                        magnitude: 900
+                        magnitudeVariation: 350
+                    }
+                }
+
+                Emitter {
+                    group: "dust"
+                    y: -20
+                    width: parent.width + parent.height
+                    height: 1
+                    emitRate: 18
+                    lifeSpan: 6000
+                    startTime: 6000
+                    size: 4
+                    sizeVariation: 3
+                    velocity: AngleDirection {
+                        angle: 135
+                        magnitude: 260
+                        magnitudeVariation: 80
+                    }
+                }
+
+                ItemParticle {
+                    groups: ["emojis"]
+                    delegate: Text {
+                        id: flyingEmoji
+                        readonly property var emojis: ["🐈", "🦄", "🍕", "☕", "🛸", "🐙", "🦆", "🍩", "👾", "🐧", "🌮", "🧦", "🥑", "🐢", "🎸", "🧀"]
+                        text: emojis[Math.floor(Math.random() * emojis.length)]
+                        font.pixelSize: 22 + Math.random() * 14
+
+                        NumberAnimation on rotation {
+                            from: 0
+                            to: Math.random() < 0.5 ? 360 : -360
+                            duration: 2500 + Math.random() * 3000
+                            loops: Animation.Infinite
+                        }
+                    }
+                }
+
+                Emitter {
+                    group: "emojis"
+                    y: -40
+                    width: parent.width + parent.height
+                    height: 1
+                    emitRate: 0.7
+                    lifeSpan: 5000
+                    startTime: 5000
+                    velocity: AngleDirection {
+                        angle: 135
+                        angleVariation: 8
+                        magnitude: 420
+                        magnitudeVariation: 120
                     }
                 }
             }
         }
     }
-    ToolButton {
-        width: 32
-        height: width
-        icon.width: 16
-        icon.height: 16
-        icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/close.svg"
-        icon.color: Material.iconColor
-        onClicked: root.close()
 
-        anchors {
-            top: parent.top
-            right: parent.right
+    contentItem: Item {
+        clip: true
+
+        RowLayout {
+            spacing: 32
+            anchors {
+                fill: parent
+                margins: 40
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                Item {
+                    Layout.fillHeight: true
+                }
+
+                SPCore.RainbowGradient {
+                    Layout.preferredWidth: badgeLabel.implicitWidth + 28
+                    Layout.preferredHeight: 28
+                    radius: 14
+                    running: root.visible
+
+                    Label {
+                        id: badgeLabel
+                        anchors.centerIn: parent
+                        text: root.isSupporter ? qsTr("SCREENPLAY %1 ACTIVE").arg(root.tierName.toUpperCase()) : qsTr("SCREENPLAY PRO")
+                        color: "white"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        font.letterSpacing: 1.5
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 18
+                    text: root.isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Keep ScreenPlay free and open source forever")
+                    color: Material.primaryTextColor
+                    font.pixelSize: 32
+                    font.weight: Font.Bold
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.1
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 10
+                    text: root.isSupporter ? qsTr("Your %1 license keeps ScreenPlay free and open source for everyone. Enjoy everything it unlocks.").arg(root.tierName) : qsTr("Your Pro upgrade directly funds continuous development.")
+                    color: Material.secondaryTextColor
+                    font.pixelSize: 16
+                    wrapMode: Text.WordWrap
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 6
+                    text: qsTr("🗓️ Not a new project: ScreenPlay has been in steady development and support since its first commit in March 2017.")
+                    color: Material.secondaryTextColor
+                    font.pixelSize: 14
+                    wrapMode: Text.WordWrap
+                }
+
+                GridLayout {
+                    id: featureGrid
+                    Layout.fillWidth: true
+                    Layout.topMargin: 24
+                    columns: root.width > 760 ? 2 : 1
+                    columnSpacing: 12
+                    rowSpacing: 12
+
+                    FeatureTile {
+                        emoji: "🎮"
+                        title: qsTr("Interactive 3D wallpapers")
+                        description: qsTr("Create and run your own Godot Engine 4 wallpapers")
+                        isLight: root.isLight
+                        showCheck: root.isSupporter
+                        blurSource: card
+                    }
+                    FeatureTile {
+                        emoji: "📅"
+                        title: qsTr("Smart Timeline")
+                        description: qsTr("Wallpapers that change with the time of day")
+                        isLight: root.isLight
+                        showCheck: root.isSupporter
+                        blurSource: card
+                    }
+                    FeatureTile {
+                        emoji: "⚡"
+                        title: qsTr("Tune 3D rendering")
+                        description: qsTr("Set the FPS, render scale and FSR upscaling of 3D wallpapers")
+                        isLight: root.isLight
+                        showCheck: root.isSupporter
+                        blurSource: card
+                    }
+                    FeatureTile {
+                        emoji: "💖"
+                        title: qsTr("Independent open source")
+                        description: qsTr("Directly supports ScreenPlay's development")
+                        isLight: root.isLight
+                        showCheck: root.isSupporter
+                        blurSource: card
+                    }
+                    FeatureTile {
+                        emoji: "💝"
+                        Layout.columnSpan: featureGrid.columns
+                        title: qsTr("One time payment")
+                        description: qsTr("No subscription, yours forever")
+                        isLight: root.isLight
+                        showCheck: root.isSupporter
+                        blurSource: card
+                    }
+                }
+
+                RowLayout {
+                    visible: !root.isSupporter
+                    Layout.topMargin: 28
+                    spacing: 8
+
+                    Button {
+                        text: qsTr("🚀 Get ScreenPlay Pro")
+                        highlighted: true
+                        onClicked: Qt.openUrlExternally("https://screen-play.app/")
+                    }
+                    Button {
+                        flat: true
+                        text: qsTr("Build it yourself for free")
+                        onClicked: Qt.openUrlExternally("https://kelteseth.gitlab.io/ScreenPlayDocs/building-screenplay/")
+                    }
+                    Button {
+                        flat: true
+                        text: qsTr("Not right now")
+                        onClicked: root.close()
+                    }
+                }
+
+                Item {
+                    Layout.fillHeight: true
+                }
+            }
+
+            Item {
+                Layout.preferredWidth: 240
+                Layout.fillHeight: true
+                visible: root.width > 760
+
+                Image {
+                    id: ship
+                    width: 220
+                    height: width
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: floatOffset
+                    source: "qrc:/qt/qml/ScreenPlay/assets/images/rocket_3d.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+
+                    property real floatOffset: 0
+
+                    SequentialAnimation {
+                        running: root.visible
+                        loops: Animation.Infinite
+
+                        ParallelAnimation {
+                            NumberAnimation {
+                                target: ship
+                                property: "floatOffset"
+                                from: -8
+                                to: 8
+                                duration: 1800
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                target: ship
+                                property: "rotation"
+                                from: -3
+                                to: 3
+                                duration: 1800
+                                easing.type: Easing.InOutSine
+                            }
+                        }
+                        ParallelAnimation {
+                            NumberAnimation {
+                                target: ship
+                                property: "floatOffset"
+                                from: 8
+                                to: -8
+                                duration: 1800
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                target: ship
+                                property: "rotation"
+                                from: 3
+                                to: -3
+                                duration: 1800
+                                easing.type: Easing.InOutSine
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        ToolButton {
+            width: 36
+            height: width
+            icon.width: 14
+            icon.height: 14
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/close.svg"
+            icon.color: Material.iconColor
+            onClicked: root.close()
+
+            anchors {
+                top: parent.top
+                right: parent.right
+                margins: 8
+            }
         }
     }
 }
