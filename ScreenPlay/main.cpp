@@ -23,6 +23,7 @@
 #include <QIcon>
 #include <QQuickStyle>
 
+#include <tester/QmlDebug.h>
 #include <tester/TesterServer.h>
 
 #if defined(Q_OS_WIN)
@@ -50,6 +51,9 @@ bool isAnotherScreenPlayInstanceRunning()
 
 int main(int argc, char* argv[])
 {
+    // Only acts on -qmljsdebugger=..., so qmlprofiler, qmlpreview and Qt
+    // Creator can attach. Must run before any QML engine exists.
+    tester::enableQmlDebuggingFromArguments(argc, argv);
     // https://bugreports.qt.io/browse/QTBUG-116388
     qputenv("QT_QUICK_FLICKABLE_WHEEL_DECELERATION", "5000");
     using namespace ScreenPlay;
