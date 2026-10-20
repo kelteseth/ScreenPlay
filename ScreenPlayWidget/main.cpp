@@ -55,6 +55,7 @@ int main(int argc, char* argv[])
         { "/widget_twitch_live", ContentTypes::InstalledType::QMLWidget }, // 19
         { "/widget_twitch_alert", ContentTypes::InstalledType::QMLWidget }, // 20
         { "/widget_home_assistant", ContentTypes::InstalledType::QMLWidget }, // 21
+        { "/widget_gpu_usage", ContentTypes::InstalledType::QMLWidget }, // 22
     };
     const int index = 17;
 

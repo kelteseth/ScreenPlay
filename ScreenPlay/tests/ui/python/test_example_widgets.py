@@ -28,6 +28,7 @@ from helpers import (
     EXAMPLE_WIDGET_CPU_CORES,
     EXAMPLE_WIDGET_DIGITAL_CLOCK,
     EXAMPLE_WIDGET_DISK_USAGE,
+    EXAMPLE_WIDGET_GPU_USAGE,
     EXAMPLE_WIDGET_HELLO_WORLD,
     EXAMPLE_WIDGET_HOME_ASSISTANT,
     EXAMPLE_WIDGET_NETWORK_SPEED,
@@ -126,6 +127,7 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
         pytest.param(EXAMPLE_WIDGET_TWITCH_LIVE, "widget_twitch_live", id="twitch_live"),
         pytest.param(EXAMPLE_WIDGET_TWITCH_ALERT, "widget_twitch_alert", id="twitch_alert"),
         pytest.param(EXAMPLE_WIDGET_HOME_ASSISTANT, "widget_home_assistant", id="home_assistant"),
+        pytest.param(EXAMPLE_WIDGET_GPU_USAGE, "widget_gpu_usage", id="gpu_usage"),
     ],
 )
 async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, example: int, folder: str) -> None:

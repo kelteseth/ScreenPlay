@@ -90,6 +90,7 @@ public:
         WidgetTwitchLive,
         WidgetTwitchAlert,
         WidgetHomeAssistant,
+        WidgetGpuUsage,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

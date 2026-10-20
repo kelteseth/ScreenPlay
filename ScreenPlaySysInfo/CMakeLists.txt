@@ -73,16 +73,22 @@ if(WIN32)
     set(NATIVE_BACKEND
         src/audiocapture_win.cpp
         src/cpumetrics_win.cpp
+        src/gpumetrics_win.cpp
         src/networkmetrics_win.cpp
         src/systemmetrics_win.cpp)
 elseif(APPLE)
     set(NATIVE_BACKEND
         src/audiocapture_mac.mm
         src/cpumetrics_mac.cpp
+        src/gpumetrics_mac.cpp
         src/networkmetrics_mac.cpp
         src/systemmetrics_mac.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(NATIVE_BACKEND src/cpumetrics_linux.cpp src/networkmetrics_linux.cpp src/systemmetrics_linux.cpp)
+    set(NATIVE_BACKEND
+        src/cpumetrics_linux.cpp
+        src/gpumetrics_linux.cpp
+        src/networkmetrics_linux.cpp
+        src/systemmetrics_linux.cpp)
 
     # PipeWire is the default audio server on modern Linux and its STREAM_CAPTURE_SINK mode gives us WASAPI-style loopback. Fall back to the
     # silent stub if the dev package is missing so the module still builds.
@@ -109,6 +115,7 @@ add_library(
     inc/public/ScreenPlaySysInfo/audiolog.h
     inc/public/ScreenPlaySysInfo/cpumetrics.h
     inc/public/ScreenPlaySysInfo/fft.h
+    inc/public/ScreenPlaySysInfo/gpumetrics.h
     inc/public/ScreenPlaySysInfo/networkmetrics.h
     inc/public/ScreenPlaySysInfo/spectrumanalyzer.h
     inc/public/ScreenPlaySysInfo/systemmetrics.h)
@@ -130,11 +137,13 @@ if(APPLE)
 endif()
 
 if(WIN32)
-    # pdh: per-core "% Processor Time" counters. advapi32: the registry read that replaced the WMI query for the CPU name and clock.
-    # iphlpapi: GetIfEntry2 for the network byte counters. ole32: WASAPI device enumeration and audio client.
+    # pdh: per-core "% Processor Time" and "GPU Engine" counters. dxgi: the GPU adapter list. advapi32: the registry read that replaced the
+    # WMI query for the CPU name and clock. iphlpapi: GetIfEntry2 for the network byte counters. ole32: WASAPI device enumeration and audio
+    # client.
     target_link_libraries(
         ScreenPlaySysInfoNativeLib
         PUBLIC advapi32.lib
+               dxgi.lib
                iphlpapi.lib
                ole32.lib
                pdh.lib)
@@ -143,6 +152,11 @@ endif()
 
 if(PIPEWIRE_FOUND)
     target_link_libraries(ScreenPlaySysInfoNativeLib PRIVATE PkgConfig::PIPEWIRE)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # dlopen for NVML, so the build needs no NVIDIA driver or CUDA toolkit.
+    target_link_libraries(ScreenPlaySysInfoNativeLib PRIVATE ${CMAKE_DL_LIBS})
 endif()
 
 set(QML_PLUGIN_HEADER
