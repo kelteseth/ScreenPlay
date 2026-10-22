@@ -1,6 +1,9 @@
 .base_windows_build:
   interruptible: true
   dependencies: []
+  # Doesn't use the Linux CI images, so start right away instead of
+  # waiting for linux_ci_images in the prepare stage.
+  needs: []
   before_script:
     - powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
     - uv sync
@@ -99,6 +102,9 @@
 .base_osx_build:
   interruptible: true
   dependencies: []
+  # Doesn't use the Linux CI images, so start right away instead of
+  # waiting for linux_ci_images in the prepare stage.
+  needs: []
   before_script:
     # Make sure to use the correct Python version
     - export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
