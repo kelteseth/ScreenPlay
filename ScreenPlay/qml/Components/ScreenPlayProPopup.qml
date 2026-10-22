@@ -27,10 +27,10 @@ Popup {
     onAboutToHide: {
         // Fixes the ugly transition with
         // our ModalBackgroundBlur on exit
-        modal = false;
+        modal = false
     }
     onAboutToShow: {
-        modal = true;
+        modal = true
     }
 
     enter: Transition {
@@ -82,7 +82,7 @@ Popup {
         readonly property rect backdropRect: mapBackdrop(x, y, width, height, parent?.x ?? 0, parent?.y ?? 0)
 
         function mapBackdrop(...geometry): rect {
-            return tile.blurSource ? tile.mapToItem(tile.blurSource, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
+            return tile.blurSource ? tile.mapToItem(tile.blurSource, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0)
         }
 
         Layout.fillWidth: true
