@@ -25,6 +25,11 @@ linux_ci_images:
     DOCKER_CONFIG: $CI_BUILDS_DIR/docker-config-$CI_JOB_ID
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    # Each rebuild leaves the previous "latest" images untagged and grows the
+    # build cache; without this the host disk fills up and every job on it
+    # fails. The newest 20 GB of cache is kept so unchanged images stay a hit.
+    - docker image prune -f
+    - docker builder prune -f --reserved-space 20GB
     - REGISTRY=$CI_REGISTRY_IMAGE TAG=latest PUSH=1 bash Tools/docker/build_images.sh
   after_script:
     - rm -rf "$CI_BUILDS_DIR/docker-config-$CI_JOB_ID"
