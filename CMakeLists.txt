@@ -180,6 +180,39 @@ endif()
 # stub elsewhere so the example widgets/wallpapers still load.
 add_subdirectory(ScreenPlaySysInfo)
 
+# Keep the unit tests out of the default build: most link the static ScreenPlayLib, so every manager change would relink all of them. Build
+# one by name, or all of them with the screenplay_tests target.
+if(${SCREENPLAY_TESTS})
+    function(collect_test_targets dir out)
+        get_property(
+            targets
+            DIRECTORY "${dir}"
+            PROPERTY BUILDSYSTEM_TARGETS)
+        list(
+            FILTER
+            targets
+            INCLUDE
+            REGEX
+            "^tst_")
+        get_property(
+            subdirs
+            DIRECTORY "${dir}"
+            PROPERTY SUBDIRECTORIES)
+        foreach(subdir IN LISTS subdirs)
+            collect_test_targets("${subdir}" subdir_targets)
+            list(APPEND targets ${subdir_targets})
+        endforeach()
+        set(${out}
+            ${targets}
+            PARENT_SCOPE)
+    endfunction()
+
+    collect_test_targets("${CMAKE_CURRENT_SOURCE_DIR}" screenplay_test_targets)
+    set_target_properties(${screenplay_test_targets} PROPERTIES EXCLUDE_FROM_ALL ON)
+    add_custom_target(screenplay_tests)
+    add_dependencies(screenplay_tests ${screenplay_test_targets})
+endif()
+
 # Generate single deployment script after all targets are defined
 generate_qt_deployment_script()
 

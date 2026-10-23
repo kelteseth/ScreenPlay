@@ -546,13 +546,23 @@ if(APPLE)
 endif()
 
 # Copy Content folder next to the executable for dev builds. Its own target, not a post-build step: a running ScreenPlay locks the exe, the
-# link fails, and a post-build step would then never bring edited widgets over.
+# link fails, and a post-build step would then never bring edited widgets over. The stamp makes it run only when a Content file changes;
+# CONFIGURE_DEPENDS picks up new files. If you delete the copied Content folder by hand, delete content_copy.stamp too.
 if(NOT APPLE)
-    add_custom_target(
-        ScreenPlayContent ALL
+    file(
+        GLOB_RECURSE
+        SCREENPLAY_CONTENT_FILES
+        CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Content/*")
+    set(SCREENPLAY_CONTENT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/content_copy.stamp")
+    add_custom_command(
+        OUTPUT "${SCREENPLAY_CONTENT_STAMP}"
         COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../Content"
                 "$<TARGET_FILE_DIR:ScreenPlayApp>/Content"
+        COMMAND ${CMAKE_COMMAND} -E touch "${SCREENPLAY_CONTENT_STAMP}"
+        DEPENDS ${SCREENPLAY_CONTENT_FILES}
         COMMENT "Copying example content to build directory")
+    add_custom_target(ScreenPlayContent ALL DEPENDS "${SCREENPLAY_CONTENT_STAMP}")
     add_dependencies(ScreenPlayApp ScreenPlayContent)
 endif()
 

@@ -49,7 +49,8 @@ uv run Tools/build.py --preset windows-msvc-release --target ScreenPlayApp --log
 | `ScreenPlayCoreLib`, `ScreenPlaySDKLib` | Shared core, IPC client |
 | `SPWallpaper`, `SPWidget` | The wallpaper and widget child-process executables |
 | `ScreenPlayGodotWallpaper` | The Godot GDExtension (Qt-free IPC code lands here) |
-| `tst_<name>` | One unit test |
+| `tst_<name>` | One unit test. Tests are not part of the default build |
+| `screenplay_tests` | All unit tests |
 
 Build with no `--target` only when the change touches shared headers across modules.
 
