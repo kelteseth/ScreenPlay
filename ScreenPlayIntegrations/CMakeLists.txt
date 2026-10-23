@@ -9,6 +9,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(LibArchive REQUIRED)
+find_package(eclipse-paho-mqtt-c CONFIG REQUIRED)
 find_package(
     Qt6
     COMPONENTS Core
@@ -25,9 +26,13 @@ set(QML qml/TestMain.qml)
 set(QML_PLUGIN_SOURCES
     # cmake-format: sort
     src/accountstore.cpp
+    src/bambulab.cpp
+    src/bambulabaccountlogin.cpp
+    src/bambulabapi.h
     src/homeassistant.cpp
     src/homeassistantaccountlogin.cpp
     src/homeassistantapi.h
+    src/mqttclient.cpp
     src/twitch.cpp
     src/twitchaccountlogin.cpp
     src/twitchapi.cpp
@@ -37,9 +42,12 @@ set(QML_PLUGIN_SOURCES
 set(QML_PLUGIN_HEADER
     # cmake-format: sort
     inc/public/ScreenPlayIntegrations/accountstore.h
+    inc/public/ScreenPlayIntegrations/bambulab.h
+    inc/public/ScreenPlayIntegrations/bambulabaccountlogin.h
     inc/public/ScreenPlayIntegrations/day.h
     inc/public/ScreenPlayIntegrations/homeassistant.h
     inc/public/ScreenPlayIntegrations/homeassistantaccountlogin.h
+    inc/public/ScreenPlayIntegrations/mqttclient.h
     inc/public/ScreenPlayIntegrations/twitch.h
     inc/public/ScreenPlayIntegrations/twitchaccountlogin.h
     inc/public/ScreenPlayIntegrations/weather.h)
@@ -266,12 +274,22 @@ set(RESOURCES
     assets/icons/wi-wind-deg.svg
     assets/icons/wi-windy.svg)
 
+# vcpkg builds Paho as a DLL on Windows and as a static library elsewhere.
+if(TARGET eclipse-paho-mqtt-c::paho-mqtt3as)
+    set(PAHO_MQTT_TARGET eclipse-paho-mqtt-c::paho-mqtt3as)
+else()
+    set(PAHO_MQTT_TARGET eclipse-paho-mqtt-c::paho-mqtt3as-static)
+endif()
+
 qt_add_library(ScreenPlayIntegrationsLib STATIC)
 target_compile_features(ScreenPlayIntegrationsLib PRIVATE cxx_std_23)
 target_link_libraries(
     ScreenPlayIntegrationsLib
     PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin
-    PRIVATE Qt6::Network Qt6::WebSockets qt6keychain)
+    PRIVATE Qt6::Network
+            Qt6::WebSockets
+            qt6keychain
+            ${PAHO_MQTT_TARGET})
 target_include_directories(ScreenPlayIntegrationsLib PUBLIC inc/public)
 # Add full inc/public/ScreenPlayIntegrations path for moc includes
 target_include_directories(ScreenPlayIntegrationsLib PRIVATE inc/public/ScreenPlayIntegrations)
@@ -302,4 +320,17 @@ if(${SCREENPLAY_TESTS})
 
     qt_add_executable(tst_homeassistant tests/tst_homeassistant.cpp)
     target_link_libraries(tst_homeassistant PRIVATE ScreenPlayIntegrationsLib Qt6::Test Qt6::WebSockets)
+
+    qt_add_executable(tst_bambulab tests/tst_bambulab.cpp)
+    qt_add_resources(
+        tst_bambulab
+        "fake_printer"
+        PREFIX
+        "/"
+        BASE
+        "tests/assets"
+        FILES
+        tests/assets/fake_printer.crt
+        tests/assets/fake_printer.key)
+    target_link_libraries(tst_bambulab PRIVATE ScreenPlayIntegrationsLib Qt6::Test Qt6::Network)
 endif()

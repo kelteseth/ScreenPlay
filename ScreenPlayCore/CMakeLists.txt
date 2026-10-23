@@ -154,6 +154,7 @@ set(RESOURCES
     assets/icons/font-awsome/lock-solid.svg
     assets/icons/font-awsome/patreon-brands.svg
     assets/icons/font-awsome/rotate-right-solid.svg
+    assets/icons/icon_3d_printer.svg
     assets/icons/icon_arrow_left.svg
     assets/icons/icon_arrow_right.svg
     assets/icons/icon_build.svg

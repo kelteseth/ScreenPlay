@@ -91,6 +91,7 @@ public:
         WidgetTwitchAlert,
         WidgetHomeAssistant,
         WidgetGpuUsage,
+        WidgetBambuLab,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

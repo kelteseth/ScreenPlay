@@ -52,7 +52,8 @@ VCPKG_BASE_PACKAGES =  [
         "libarchive",
         "fmt",
         "catch2",
-        "libxml2"
+        "libxml2",
+        "paho-mqtt"
     ]
 PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
 # macOS uses the ffmpeg.martin-riedl.de static builds, which exist for arm64 and

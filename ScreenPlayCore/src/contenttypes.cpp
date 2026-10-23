@@ -67,6 +67,7 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "widget_twitch_alert", ExampleContent::WidgetTwitchAlert },
         { "widget_home_assistant", ExampleContent::WidgetHomeAssistant },
         { "widget_gpu_usage", ExampleContent::WidgetGpuUsage },
+        { "widget_bambulab", ExampleContent::WidgetBambuLab },
     };
     return map.value(folderName, ExampleContent::ExampleOther);
 }

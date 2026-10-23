@@ -9,8 +9,8 @@ import ScreenPlay
 import ScreenPlayCore as SPCore
 import ScreenPlayIntegrations
 
-// Settings ▸ Accounts: the Twitch accounts and Home Assistant servers widgets
-// can use. Logging in happens only here; a widget picks one of these.
+// Settings ▸ Accounts: the Twitch accounts, Home Assistant servers and Bambu
+// Lab printers widgets can use. Logging in happens only here; a widget picks one of these.
 SettingsPage {
     id: root
     objectName: "settingsAccounts"
@@ -21,11 +21,19 @@ SettingsPage {
     readonly property color twitchColor: Material.theme === Material.Dark ? "#a970ff" : "#772ce8"
 
     function serviceName(service: string): string {
-        return service === "twitch" ? qsTr("Twitch") : qsTr("Home Assistant")
+        if (service === "twitch")
+            return qsTr("Twitch")
+        if (service === "bambulab")
+            return qsTr("Bambu Lab printer")
+        return qsTr("Home Assistant")
     }
 
     function serviceIcon(service: string): string {
-        return service === "twitch" ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_twitch.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_home.svg"
+        if (service === "twitch")
+            return "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_twitch.svg"
+        if (service === "bambulab")
+            return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_3d_printer.svg"
+        return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_home.svg"
     }
 
     header: SettingsHeader {
@@ -41,7 +49,7 @@ SettingsPage {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTr("Widgets that show Twitch streams or control your smart home use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
+            text: qsTr("Widgets that show Twitch streams, control your smart home or watch your 3D printer use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
             color: Material.secondaryTextColor
             font.family: App.settings.font
             font.pointSize: 10
@@ -140,6 +148,16 @@ SettingsPage {
                 font.family: App.settings.font
                 onClicked: homeAssistantDialog.open()
             }
+            Button {
+                objectName: "accountsAddBambuLab"
+                text: qsTr("Add Bambu Lab printer")
+                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_3d_printer.svg"
+                font.family: App.settings.font
+                onClicked: {
+                    bambuLabLogin.startDiscovery()
+                    bambuLabDialog.open()
+                }
+            }
         }
     }
 
@@ -151,6 +169,11 @@ SettingsPage {
     HomeAssistantAccountLogin {
         id: homeAssistantLogin
         onAccountAdded: homeAssistantDialog.close()
+    }
+
+    BambuLabAccountLogin {
+        id: bambuLabLogin
+        onAccountAdded: bambuLabDialog.close()
     }
 
     component AccountDialog: Dialog {
@@ -272,6 +295,142 @@ SettingsPage {
                 flat: true
                 enabled: serverField.text.trim() !== "" && tokenField.text.trim() !== "" && homeAssistantLogin.state !== HomeAssistantAccountLogin.State.Connecting
                 onClicked: homeAssistantLogin.add(serverField.text, tokenField.text)
+            }
+        }
+    }
+
+    AccountDialog {
+        id: bambuLabDialog
+        objectName: "bambuLabAccountDialog"
+        title: qsTr("Add a Bambu Lab printer")
+        onClosed: {
+            bambuLabLogin.stopDiscovery()
+            bambuLabLogin.cancel()
+            accessCodeField.clear()
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 18
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Material.secondaryTextColor
+                text: qsTr("ScreenPlay talks to the printer on your network. The access code is on the printer's screen, in its network (WLAN) settings.")
+            }
+            RowLayout {
+                objectName: "bambuLabSearching"
+                Layout.fillWidth: true
+                visible: bambuLabLogin.searching
+                spacing: 10
+
+                BusyIndicator {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    padding: 0
+                    running: bambuLabLogin.searching
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Material.secondaryTextColor
+                    text: qsTr("Searching your network for printers…")
+                }
+            }
+            Label {
+                objectName: "bambuLabNoneFound"
+                Layout.fillWidth: true
+                visible: !bambuLabLogin.searching && bambuLabLogin.discoveredPrinters.length === 0
+                wrapMode: Text.WordWrap
+                color: Material.hintTextColor
+                text: qsTr("No printer found on your network. Enter its IP address and serial number, both on the printer's screen.")
+            }
+            ColumnLayout {
+                objectName: "bambuLabDiscovered"
+                Layout.fillWidth: true
+                visible: bambuLabLogin.discoveredPrinters.length > 0
+                spacing: 4
+
+                Label {
+                    Layout.fillWidth: true
+                    color: Material.secondaryTextColor
+                    text: qsTr("Printers found on your network")
+                }
+                Repeater {
+                    model: bambuLabLogin.discoveredPrinters
+
+                    RowLayout {
+                        id: discoveredPrinter
+                        required property var modelData
+                        required property int index
+                        readonly property bool chosen: hostField.text.trim() === modelData.host && serialField.text.trim().toUpperCase() === modelData.serial
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: qsTr("%1 · %2").arg(discoveredPrinter.modelData.name || discoveredPrinter.modelData.model || discoveredPrinter.modelData.serial).arg(discoveredPrinter.modelData.host)
+                        }
+                        Button {
+                            objectName: "bambuLabUse" + discoveredPrinter.index
+                            text: discoveredPrinter.chosen ? qsTr("Selected") : qsTr("Use")
+                            enabled: !discoveredPrinter.chosen
+                            flat: true
+                            onClicked: {
+                                hostField.text = discoveredPrinter.modelData.host
+                                serialField.text = discoveredPrinter.modelData.serial
+                                accessCodeField.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+            }
+            TextField {
+                id: hostField
+                objectName: "bambuLabHost"
+                Layout.fillWidth: true
+                placeholderText: qsTr("IP address, like 192.168.1.50")
+                onAccepted: serialField.forceActiveFocus()
+            }
+            TextField {
+                id: serialField
+                objectName: "bambuLabSerial"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Serial number")
+                onAccepted: accessCodeField.forceActiveFocus()
+            }
+            TextField {
+                id: accessCodeField
+                objectName: "bambuLabAccessCode"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Access code")
+                echoMode: TextInput.Password
+                onAccepted: bambuLabLogin.add(hostField.text, serialField.text, accessCodeField.text)
+            }
+            Label {
+                objectName: "bambuLabError"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: bambuLabLogin.state === BambuLabAccountLogin.State.Failed
+                text: bambuLabLogin.errorString
+                color: Material.color(Material.Red, Material.Shade300)
+            }
+        }
+
+        footer: DialogButtonBox {
+            Button {
+                text: qsTr("Cancel")
+                flat: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                objectName: "bambuLabConnect"
+                text: bambuLabLogin.state === BambuLabAccountLogin.State.Connecting ? qsTr("Connecting…") : qsTr("Connect")
+                flat: true
+                enabled: hostField.text.trim() !== "" && serialField.text.trim() !== "" && accessCodeField.text.trim() !== "" && bambuLabLogin.state !== BambuLabAccountLogin.State.Connecting
+                onClicked: bambuLabLogin.add(hostField.text, serialField.text, accessCodeField.text)
             }
         }
     }
