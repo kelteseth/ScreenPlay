@@ -14,6 +14,8 @@ Item {
 
     property InstalledDrawer installedDrawer
 
+    signal searchTypeSelected(int searchType)
+
     Rectangle {
         id: nav
 
@@ -88,7 +90,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_installed.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.All)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.All)
                 }
             }
 
@@ -100,7 +102,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_movie.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.Wallpaper)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.Wallpaper)
                 }
             }
 
@@ -112,7 +114,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_qt.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.QML)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.QML)
                 }
             }
 
@@ -124,7 +126,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/html5-brands.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.HTML)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.HTML)
                 }
             }
 
@@ -136,7 +138,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlay/assets/icons/brand_godot.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.Godot)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.Godot)
                 }
             }
 
@@ -166,7 +168,7 @@ Item {
                 icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_widgets.svg"
                 onClicked: {
                     root.installedDrawer.close()
-                    App.installedListFilter.sortBySearchType(SPCore.ContentTypes.SearchType.Widget)
+                    root.searchTypeSelected(SPCore.ContentTypes.SearchType.Widget)
                 }
             }
         }

@@ -49,7 +49,8 @@ async def _visible_types(app: ChuckClient, count: int) -> list[int]:
 
 async def _select_tab(app: ChuckClient, tab: str) -> int:
     await app.click(tab)
-    # The proxy filters synchronously; let the delegates rebuild.
+    # The grid fades out for 100 ms before the filter applies; then let the
+    # delegates rebuild.
     await asyncio.sleep(0.3)
     return await _grid_count(app)
 

@@ -314,16 +314,7 @@ Item {
         running: false
 
         PauseAnimation {
-            duration: {
-                if (root.isInitialLoad) {
-                    // Use wave effect for initial load
-                    return Math.max(0, (root.rowIndex * 100) + (root.columnIndex * 50))
-                } else {
-                    // For scrolled items, use minimal delay or no delay
-                    return Math.max(0, root.columnIndex * 100)
-                    // Just a small column-based delay
-                }
-            }
+            duration: root.isInitialLoad ? (root.rowIndex + root.columnIndex) * 45 : root.columnIndex * 40
         }
 
         ParallelAnimation {
@@ -331,31 +322,25 @@ Item {
                 target: animatedContainer
                 from: 0
                 to: 1
-                duration: 600
-                easing.type: Easing.OutCirc
+                duration: 250
+                easing.type: Easing.OutQuad
             }
 
             YAnimator {
                 target: animatedContainer
-                from: 80
+                from: 40
                 to: 0
-                duration: 500
-                easing.type: Easing.OutCirc
+                duration: 400
+                easing.type: Easing.OutCubic
             }
 
             ScaleAnimator {
                 target: animatedContainer
-                from: 0.3
+                from: 0.85
                 to: 1
-                duration: 250
-                easing.type: Easing.OutCirc
-            }
-            RotationAnimator {
-                target: animatedContainer
-                from: -5
-                to: 0
                 duration: 400
                 easing.type: Easing.OutBack
+                easing.overshoot: 2
             }
         }
     }

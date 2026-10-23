@@ -81,6 +81,36 @@ Item {
         target: App.installedListFilter
     }
 
+    // The filter resets the list on a category change, which would cut the old
+    // items away instantly. Fade them out first, then let the new ones wave in.
+    SequentialAnimation {
+        id: categorySwitchAnimation
+
+        property int searchType
+
+        ParallelAnimation {
+            OpacityAnimator {
+                target: gridView
+                to: 0
+                duration: 100
+                easing.type: Easing.InQuad
+            }
+            ScaleAnimator {
+                target: gridView
+                to: 0.98
+                duration: 100
+                easing.type: Easing.InQuad
+            }
+        }
+        ScriptAction {
+            script: {
+                App.installedListFilter.sortBySearchType(categorySwitchAnimation.searchType)
+                gridView.opacity = 1
+                gridView.scale = 1
+            }
+        }
+    }
+
     SPCore.MaterialGridView {
         id: gridView
         objectName: "gridView"
@@ -801,6 +831,13 @@ Item {
         id: navWrapper
         objectName: "installedNavigation"
         installedDrawer: installedDrawer
+        onSearchTypeSelected: function (searchType) {
+            if (searchType === App.installedListFilter.searchType)
+                return
+            categorySwitchAnimation.searchType = searchType
+            if (!categorySwitchAnimation.running)
+                categorySwitchAnimation.start()
+        }
 
         anchors {
             top: parent.top
