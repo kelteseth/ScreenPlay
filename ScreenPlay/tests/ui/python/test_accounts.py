@@ -144,6 +144,7 @@ class FakeBambuPrinter:
     def __init__(self) -> None:
         self.port = 0
         self._server = None
+        self._clients: list[asyncio.StreamWriter] = []
         self.report = {
             "gcode_state": "RUNNING",
             "stg_cur": 0,
@@ -158,7 +159,8 @@ class FakeBambuPrinter:
             "bed_target_temper": 55,
             "chamber_temper": 31,
             "cooling_fan_speed": "15",
-            "ams": {"tray_now": "1", "ams": [{"id": "0", "tray": [
+            "spd_lvl": 2,
+            "ams": {"tray_now": "0", "ams": [{"id": "0", "tray": [
                 {"id": "0", "tray_type": "PLA", "tray_color": "FF6A13FF", "remain": 80},
                 {"id": "1", "tray_type": "PETG", "tray_color": "1F1F1FFF", "remain": 35},
                 {"id": "2", "tray_type": "PLA", "tray_color": "F2F2F2FF", "remain": 100},
@@ -184,6 +186,13 @@ class FakeBambuPrinter:
     def _publish(self, writer: asyncio.StreamWriter, message: dict) -> None:
         body = _mqtt_string(f"device/{BAMBU_SERIAL}/report".encode()) + json.dumps(message).encode()
         writer.write(_mqtt_packet(0x30, body))
+
+    async def update(self, **fields: object) -> None:
+        """Sends a partial report, as the printer does while it prints."""
+        self.report.update(fields)
+        for writer in self._clients:
+            self._publish(writer, {"print": fields})
+            await writer.drain()
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -222,12 +231,16 @@ class FakeBambuPrinter:
                         self._publish(writer, {"info": {"command": "get_version", "module": [{"name": "ota", "product_name": "Bambu Lab P1S"}]}})
                     elif request.get("pushing", {}).get("command") == "pushall":
                         self._publish(writer, {"print": self.report})
+                        if writer not in self._clients:
+                            self._clients.append(writer)
                 elif kind == 12:
                     writer.write(bytes([0xD0, 0x00]))
                 await writer.drain()
         except (asyncio.IncompleteReadError, ConnectionError, ssl.SSLError):
             pass
         finally:
+            if writer in self._clients:
+                self._clients.remove(writer)
             writer.close()
 
 
@@ -459,9 +472,44 @@ async def test_bambu_lab_widget_shows_the_print(harness_port: int, tmp_path: Pat
                 await app.wait(MANAGER, property="widgetsEditMode", value=True, timeout=5000)
                 await app.click("miWidgetsEditMode")
                 await app.wait(MANAGER, property="widgetsEditMode", value=False, timeout=5000)
-                await asyncio.sleep(0.5)
-                await widget.screenshot(save_to=tmp_path / "bambulab_widget.png")
-                print(f"screenshot: {tmp_path / 'bambulab_widget.png'}")
+                assert (await widget.get("bambuLabToolhead", props="visible"))["visible"]
+
+                async def layout() -> tuple:
+                    speed = await widget.get("bambuLabSpeed", props="x,y")
+                    progress = await widget.get("bambuLabProgress", props="x,y")
+                    boat = await widget.get("bambuLabPrint", props="width,height")
+                    return speed["x"], speed["y"], progress["x"], progress["y"], boat["width"], boat["height"]
+
+                before = await layout()
+                # The boat grows with the printed layers, not the percentage.
+                # Changing readings and stage text must not move anything.
+                for layer, percent in ((61, 42), (180, 76)):
+                    if layer != printer.report["layer_num"]:
+                        await printer.update(layer_num=layer, mc_percent=percent, mc_remaining_time=4, stg_cur=4,
+                                             nozzle_temper=99.4, bed_temper=9.0, cooling_fan_speed="0")
+                        await widget.wait("bambuLabProgress", property="text", value=f"{percent}%", timeout=5000)
+                    await asyncio.sleep(0.8)
+                    assert await layout() == before
+                    fraction = (await widget.get("bambuLabPrint", props="fraction"))["fraction"]
+                    assert abs(fraction - layer / 240) < 0.01, fraction
+                    await widget.screenshot(save_to=tmp_path / f"bambulab_widget_{percent}.png")
+                    print(f"screenshot: {tmp_path / f'bambulab_widget_{percent}.png'}")
+
+                await printer.update(stg_cur=0, nozzle_temper=219.6, bed_temper=54.9, cooling_fan_speed="15")
+                await widget.wait("bambuLabStage", property="visible", value=False, timeout=5000)
+                await asyncio.sleep(0.3)
+                assert await layout() == before
+                # The frame the widget's preview.png is taken from.
+                await widget.screenshot(save_to=tmp_path / "bambulab_widget_preview.png")
+                print(f"screenshot: {tmp_path / 'bambulab_widget_preview.png'}")
+
+                await printer.update(gcode_state="FINISH", layer_num=240, mc_percent=100, mc_remaining_time=0)
+                await widget.wait("bambuLabState", property="text", value="Finished", timeout=5000)
+                await asyncio.sleep(0.8)
+                assert (await widget.get("bambuLabPrint", props="fraction"))["fraction"] == 1
+                assert not (await widget.get("bambuLabToolhead", props="visible"))["visible"]
+                await widget.screenshot(save_to=tmp_path / "bambulab_widget_finished.png")
+                print(f"screenshot: {tmp_path / 'bambulab_widget_finished.png'}")
         finally:
             if (await app.get(MANAGER, props="activeWidgetsCounter"))["activeWidgetsCounter"] > 0:
                 await app.invoke(MANAGER, "removeAllRunningWidgets", False)
