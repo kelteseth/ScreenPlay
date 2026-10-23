@@ -28,9 +28,13 @@ public slots:
 signals:
     void sortChanged();
 
+protected:
+    bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
+
 private:
     const std::shared_ptr<InstalledListModel> m_ilm;
     ScreenPlay::ContentTypes::SearchType m_searchType = ScreenPlay::ContentTypes::SearchType::All;
+    QString m_name;
     Qt::SortOrder m_sortOrder = Qt::SortOrder::DescendingOrder;
 };
 }

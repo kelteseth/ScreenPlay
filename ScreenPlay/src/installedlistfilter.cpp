@@ -2,7 +2,6 @@
 
 #include "ScreenPlay/installedlistfilter.h"
 #include "ScreenPlay/globalvariables.h"
-#include <QRegularExpression>
 
 namespace ScreenPlay {
 
@@ -23,27 +22,25 @@ InstalledListFilter::InstalledListFilter(const std::shared_ptr<InstalledListMode
     , m_ilm(ilm)
 {
     setSourceModel(m_ilm.get());
-    setFilterRole(static_cast<int>(InstalledListModel::ScreenPlayItem::Title));
     setSortRole(static_cast<int>(InstalledListModel::ScreenPlayItem::LastModified));
     sort(0, m_sortOrder);
     emit sortChanged();
 }
 
 /*!
-  \brief Invoked when the user uses the quicksearch at the top right of the installed page.
-  Uses the \a name to sort by name. This name is saved in the project.json title.
+  rief Invoked when the user uses the quicksearch at the top right of the installed page.
+  Filters by  name, which is matched against the project.json title.
 */
 void InstalledListFilter::sortByName(const QString& name)
 {
-    setFilterRole(static_cast<int>(InstalledListModel::ScreenPlayItem::Title));
-    setFilterCaseSensitivity(Qt::CaseInsensitive);
-    setFilterFixedString(name);
-    sort(0, m_sortOrder);
+    beginFilterChange();
+    m_name = name;
+    endFilterChange(Direction::Rows);
     emit sortChanged();
 }
 
 /*!
-    \brief Sort by:
+    rief Sort by:
         All,
         Text,
         Wallpaper,
@@ -54,20 +51,20 @@ void InstalledListFilter::sortByName(const QString& name)
 */
 void InstalledListFilter::sortBySearchType(const ScreenPlay::ContentTypes::SearchType searchType)
 {
-    m_searchType = searchType;
-    if (searchType == ContentTypes::SearchType::All) {
-        resetFilter();
-        emit sortChanged();
+    if (m_searchType == searchType)
         return;
-    }
-    setFilterRole(static_cast<int>(InstalledListModel::ScreenPlayItem::SearchType));
-    setFilterFixedString(QVariant::fromValue(searchType).toString());
-    sort(0, m_sortOrder);
+    // A reset instead of an incremental filter change: switching category
+    // swaps most items, and the view then plays the same entrance animation as
+    // when the page opens, instead of shrinking the old items while the new
+    // ones fly in.
+    beginResetModel();
+    m_searchType = searchType;
+    endResetModel();
     emit sortChanged();
 }
 
 /*!
-    \brief sets the sort order by date.
+    rief sets the sort order by date.
 */
 void InstalledListFilter::setSortOrder(const Qt::SortOrder sortOrder)
 {
@@ -77,14 +74,24 @@ void InstalledListFilter::setSortOrder(const Qt::SortOrder sortOrder)
 }
 
 /*!
- \brief Resets the filter and sorts by title.
+ rief Clears the name search.
 */
 void InstalledListFilter::resetFilter()
 {
-    setFilterRole(static_cast<int>(InstalledListModel::ScreenPlayItem::Title));
-    setFilterWildcard("*");
-    sort(0, m_sortOrder);
-    emit sortChanged();
+    sortByName({ });
+}
+
+bool InstalledListFilter::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
+{
+    const QModelIndex index = sourceModel()->index(sourceRow, 0, sourceParent);
+    if (m_searchType != ContentTypes::SearchType::All) {
+        const auto searchType = index.data(static_cast<int>(InstalledListModel::ScreenPlayItem::SearchType)).value<ContentTypes::SearchType>();
+        if (searchType != m_searchType)
+            return false;
+    }
+    if (m_name.isEmpty())
+        return true;
+    return index.data(static_cast<int>(InstalledListModel::ScreenPlayItem::Title)).toString().contains(m_name, Qt::CaseInsensitive);
 }
 
 }
