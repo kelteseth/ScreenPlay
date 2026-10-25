@@ -21,7 +21,9 @@ from helpers import (
     EXAMPLE_WIDGET_HOME_ASSISTANT,
     MANAGER,
     child_client,
+    choose_add_account,
     find_index_by_example,
+    open_accounts,
     widget_tester_port,
 )
 from websockets.asyncio.server import serve
@@ -244,18 +246,8 @@ class FakeBambuPrinter:
             writer.close()
 
 
-async def _open_accounts(app: ChuckClient) -> None:
-    await app.wait("gridView", property="visible", value=True, timeout=10000)
-    await app.click("Settings")
-    await app.wait("settingsAccounts", property="visible", value=True, timeout=5000)
-    await app.wait("stackView", property="busy", value=False, timeout=5000)
-    y = (await app.get("settingsAccounts", props="y"))["y"]
-    await app.set("settingsFlickable", "contentY", y)
-    await asyncio.sleep(0.3)
-
-
 async def _add_server(app: ChuckClient, address: str, token: str) -> None:
-    await app.click("accountsAddHomeAssistant")
+    await choose_add_account(app, "accountsAddHomeAssistant")
     await app.wait("homeAssistantAccountDialog", property="opened", value=True, timeout=3000)
     await app.click("homeAssistantServer")
     await app.keys("homeAssistantServer", text=address)
@@ -267,7 +259,7 @@ async def _add_server(app: ChuckClient, address: str, token: str) -> None:
 @pytest.mark.asyncio
 async def test_add_and_remove_home_assistant_server(harness_port: int, tmp_path: Path) -> None:
     async with FakeHomeAssistant() as server, ChuckClient(port=harness_port) as app:
-        await _open_accounts(app)
+        await open_accounts(app)
         await app.wait("accountsEmpty", property="visible", value=True, timeout=3000)
 
         await _add_server(app, server.address, "wrong-token")
@@ -298,7 +290,7 @@ async def test_widget_uses_the_only_server(harness_port: int, tmp_path: Path) ->
     Configure page finds an area on that server, the widget shows it, and
     drops back to its note once the account is removed."""
     async with FakeHomeAssistant() as server, ChuckClient(port=harness_port) as app:
-        await _open_accounts(app)
+        await open_accounts(app)
         await _add_server(app, server.address, VALID_TOKEN)
         await app.wait("account0", property="visible", value=True, timeout=10000)
         await app.wait("homeAssistantAccountDialog", property="visible", value=False, timeout=5000)
@@ -399,7 +391,7 @@ async def test_widget_uses_the_only_server(harness_port: int, tmp_path: Path) ->
 
 
 async def _add_printer(app: ChuckClient, address: str, access_code: str) -> None:
-    await app.click("accountsAddBambuLab")
+    await choose_add_account(app, "accountsAddBambuLab")
     await app.wait("bambuLabAccountDialog", property="opened", value=True, timeout=3000)
     await app.click("bambuLabHost")
     await app.keys("bambuLabHost", text=address)
@@ -413,7 +405,7 @@ async def _add_printer(app: ChuckClient, address: str, access_code: str) -> None
 @pytest.mark.asyncio
 async def test_add_bambu_lab_printer(harness_port: int, tmp_path: Path) -> None:
     async with FakeBambuPrinter() as printer, ChuckClient(port=harness_port) as app:
-        await _open_accounts(app)
+        await open_accounts(app)
         await app.wait("accountsEmpty", property="visible", value=True, timeout=3000)
 
         await _add_printer(app, printer.address, "87654321")
@@ -441,7 +433,7 @@ async def test_add_bambu_lab_printer(harness_port: int, tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_bambu_lab_widget_shows_the_print(harness_port: int, tmp_path: Path) -> None:
     async with FakeBambuPrinter() as printer, ChuckClient(port=harness_port) as app:
-        await _open_accounts(app)
+        await open_accounts(app)
         await _add_printer(app, printer.address, BAMBU_ACCESS_CODE)
         await app.wait("bambuLabAccountDialog", property="visible", value=False, timeout=10000)
 

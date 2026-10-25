@@ -92,6 +92,8 @@ public:
         WidgetHomeAssistant,
         WidgetGpuUsage,
         WidgetBambuLab,
+        WidgetFritzBoxNetwork,
+        WidgetFritzBoxCalls,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

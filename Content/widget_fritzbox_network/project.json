@@ -1,0 +1,24 @@
+{
+    "description": "Internet speed right now, external IP and devices online of your FRITZ!Box",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "FRITZ!Box": {
+            "account": {
+                "type": "account",
+                "service": "fritzbox",
+                "text": "FRITZ!Box",
+                "value": ""
+            }
+        }
+    },
+    "tags": [
+        "fritzbox",
+        "router",
+        "network",
+        "internet",
+        "qml"
+    ],
+    "title": "FRITZ!Box Internet",
+    "type": "qmlWidget"
+}

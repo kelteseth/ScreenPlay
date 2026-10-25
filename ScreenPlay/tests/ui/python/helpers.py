@@ -68,6 +68,8 @@ EXAMPLE_WIDGET_TWITCH_ALERT = 28
 EXAMPLE_WIDGET_HOME_ASSISTANT = 29
 EXAMPLE_WIDGET_GPU_USAGE = 30
 EXAMPLE_WIDGET_BAMBULAB = 31
+EXAMPLE_WIDGET_FRITZBOX_NETWORK = 32
+EXAMPLE_WIDGET_FRITZBOX_CALLS = 33
 
 
 def sandbox_appdata_dir() -> Path | None:
@@ -252,6 +254,45 @@ async def drag_handle_to_relative(app: ChuckClient, handle: str, target_rel: flo
     delta_px = round(target_rel * props["lineWidth"] - props["x"])
     await app.drag(handle, by=(delta_px, 0))
     await asyncio.sleep(0.3)
+
+
+async def open_accounts(app: ChuckClient) -> None:
+    """Open Settings and scroll to the Accounts section."""
+    await app.wait("gridView", property="visible", value=True, timeout=10000)
+    await app.click("Settings")
+    await app.wait("settingsAccounts", property="visible", value=True, timeout=5000)
+    await app.wait("stackView", property="busy", value=False, timeout=5000)
+    y = (await app.get("settingsAccounts", props="y"))["y"]
+    await app.set("settingsFlickable", "contentY", y)
+    await asyncio.sleep(0.3)
+
+
+async def choose_add_account(app: ChuckClient, item: str) -> None:
+    """Pick a service from the Add account menu in Settings ▸ Accounts, like
+    "accountsAddHomeAssistant"."""
+    await app.click("accountsAdd")
+    await app.wait("accountsAddMenu", property="opened", value=True, timeout=3000)
+    await app.click(item)
+
+
+async def start_example_widget(app: ChuckClient, example: int) -> bool:
+    """Start the shipped example widget from the Installed tab. False when it
+    is not in the list."""
+    await app.click("Installed")
+    await app.wait("gridView", property="visible", value=True, timeout=10000)
+    index = await find_index_by_example(app, example)
+    if index is None:
+        return False
+    item = f"installedItem{index}"
+    for _ in range(25):
+        await app.hover(item)
+        try:
+            await app.click("btnStartWidget", root=item)
+            break
+        except Exception:  # noqa: BLE001 - the button shows only on hover
+            await asyncio.sleep(0.2)
+    await app.wait(MANAGER, property="activeWidgetsCounter", value=1, timeout=20000)
+    return True
 
 
 async def widget_tester_port(app: ChuckClient, folder: str, timeout_s: float = 10) -> int:

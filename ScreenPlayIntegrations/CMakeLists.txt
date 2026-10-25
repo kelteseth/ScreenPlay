@@ -29,6 +29,9 @@ set(QML_PLUGIN_SOURCES
     src/bambulab.cpp
     src/bambulabaccountlogin.cpp
     src/bambulabapi.h
+    src/fritzbox.cpp
+    src/fritzboxaccountlogin.cpp
+    src/fritzboxapi.h
     src/homeassistant.cpp
     src/homeassistantaccountlogin.cpp
     src/homeassistantapi.h
@@ -36,6 +39,7 @@ set(QML_PLUGIN_SOURCES
     src/twitch.cpp
     src/twitchaccountlogin.cpp
     src/twitchapi.cpp
+    src/tr064client.cpp
     src/twitchapi.h
     src/weather.cpp)
 
@@ -45,9 +49,12 @@ set(QML_PLUGIN_HEADER
     inc/public/ScreenPlayIntegrations/bambulab.h
     inc/public/ScreenPlayIntegrations/bambulabaccountlogin.h
     inc/public/ScreenPlayIntegrations/day.h
+    inc/public/ScreenPlayIntegrations/fritzbox.h
+    inc/public/ScreenPlayIntegrations/fritzboxaccountlogin.h
     inc/public/ScreenPlayIntegrations/homeassistant.h
     inc/public/ScreenPlayIntegrations/homeassistantaccountlogin.h
     inc/public/ScreenPlayIntegrations/mqttclient.h
+    inc/public/ScreenPlayIntegrations/tr064client.h
     inc/public/ScreenPlayIntegrations/twitch.h
     inc/public/ScreenPlayIntegrations/twitchaccountlogin.h
     inc/public/ScreenPlayIntegrations/weather.h)

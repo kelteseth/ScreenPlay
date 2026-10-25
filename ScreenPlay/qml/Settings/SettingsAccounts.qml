@@ -9,8 +9,8 @@ import ScreenPlay
 import ScreenPlayCore as SPCore
 import ScreenPlayIntegrations
 
-// Settings ▸ Accounts: the Twitch accounts, Home Assistant servers and Bambu
-// Lab printers widgets can use. Logging in happens only here; a widget picks one of these.
+// Settings ▸ Accounts: the Twitch accounts, Home Assistant servers, Bambu
+// Lab printers and FRITZ!Boxes widgets can use. Logging in happens only here; a widget picks one of these.
 SettingsPage {
     id: root
     objectName: "settingsAccounts"
@@ -25,6 +25,8 @@ SettingsPage {
             return qsTr("Twitch")
         if (service === "bambulab")
             return qsTr("Bambu Lab printer")
+        if (service === "fritzbox")
+            return qsTr("FRITZ!Box")
         return qsTr("Home Assistant")
     }
 
@@ -33,6 +35,8 @@ SettingsPage {
             return "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_twitch.svg"
         if (service === "bambulab")
             return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_3d_printer.svg"
+        if (service === "fritzbox")
+            return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_router.svg"
         return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_home.svg"
     }
 
@@ -49,7 +53,7 @@ SettingsPage {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTr("Widgets that show Twitch streams, control your smart home or watch your 3D printer use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
+            text: qsTr("Widgets that show Twitch streams, control your smart home, watch your 3D printer or show your FRITZ!Box's internet connection and calls use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
             color: Material.secondaryTextColor
             font.family: App.settings.font
             font.pointSize: 10
@@ -87,6 +91,7 @@ SettingsPage {
                         spacing: 0
 
                         Text {
+                            objectName: "accountName" + accountRow.index
                             Layout.fillWidth: true
                             text: accountRow.modelData.name
                             elide: Text.ElideRight
@@ -127,35 +132,51 @@ SettingsPage {
             font.pointSize: 10
         }
 
-        Row {
-            spacing: 10
+        Button {
+            id: addAccountButton
+            objectName: "accountsAdd"
+            text: qsTr("Add account")
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_plus.svg"
+            font.family: App.settings.font
+            onClicked: addAccountMenu.open()
 
-            Button {
-                objectName: "accountsAddTwitch"
-                text: qsTr("Add Twitch account")
-                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_twitch.svg"
-                icon.color: root.twitchColor
+            Menu {
+                id: addAccountMenu
+                objectName: "accountsAddMenu"
+                width: 260
+                y: addAccountButton.height
                 font.family: App.settings.font
-                onClicked: {
-                    twitchLogin.start()
-                    twitchDialog.open()
+
+                MenuItem {
+                    objectName: "accountsAddTwitch"
+                    text: qsTr("Twitch account")
+                    icon.source: root.serviceIcon("twitch")
+                    icon.color: root.twitchColor
+                    onTriggered: {
+                        twitchLogin.start()
+                        twitchDialog.open()
+                    }
                 }
-            }
-            Button {
-                objectName: "accountsAddHomeAssistant"
-                text: qsTr("Add Home Assistant server")
-                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_home.svg"
-                font.family: App.settings.font
-                onClicked: homeAssistantDialog.open()
-            }
-            Button {
-                objectName: "accountsAddBambuLab"
-                text: qsTr("Add Bambu Lab printer")
-                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_3d_printer.svg"
-                font.family: App.settings.font
-                onClicked: {
-                    bambuLabLogin.startDiscovery()
-                    bambuLabDialog.open()
+                MenuItem {
+                    objectName: "accountsAddHomeAssistant"
+                    text: qsTr("Home Assistant server")
+                    icon.source: root.serviceIcon("homeassistant")
+                    onTriggered: homeAssistantDialog.open()
+                }
+                MenuItem {
+                    objectName: "accountsAddBambuLab"
+                    text: qsTr("Bambu Lab printer")
+                    icon.source: root.serviceIcon("bambulab")
+                    onTriggered: {
+                        bambuLabLogin.startDiscovery()
+                        bambuLabDialog.open()
+                    }
+                }
+                MenuItem {
+                    objectName: "accountsAddFritzBox"
+                    text: qsTr("FRITZ!Box")
+                    icon.source: root.serviceIcon("fritzbox")
+                    onTriggered: fritzBoxDialog.open()
                 }
             }
         }
@@ -176,6 +197,11 @@ SettingsPage {
         onAccountAdded: bambuLabDialog.close()
     }
 
+    FritzBoxAccountLogin {
+        id: fritzBoxLogin
+        onAccountAdded: fritzBoxDialog.close()
+    }
+
     component AccountDialog: Dialog {
         anchors.centerIn: Overlay.overlay
         width: 460
@@ -183,6 +209,40 @@ SettingsPage {
         font.family: App.settings.font
         Overlay.modal: SPCore.ModalBackgroundBlur {
             sourceItem: root.modalSource
+        }
+    }
+
+    // A "How do I get this?" link that unfolds numbered steps.
+    component HowTo: ColumnLayout {
+        id: howTo
+        property list<string> steps
+        property bool expanded: false
+        Layout.fillWidth: true
+        spacing: 6
+
+        Label {
+            objectName: howTo.objectName + "Toggle"
+            text: (howTo.expanded ? "▾ " : "▸ ") + qsTr("How do I get this?")
+            color: Material.accent
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: howTo.expanded = !howTo.expanded
+            }
+        }
+        Repeater {
+            model: howTo.expanded ? howTo.steps : []
+
+            Label {
+                required property string modelData
+                required property int index
+                Layout.fillWidth: true
+                Layout.leftMargin: 12
+                wrapMode: Text.WordWrap
+                color: Material.secondaryTextColor
+                text: (index + 1) + ". " + modelData
+            }
         }
     }
 
@@ -257,6 +317,10 @@ SettingsPage {
                 wrapMode: Text.WordWrap
                 color: Material.secondaryTextColor
                 text: qsTr("Create a long-lived access token on your Home Assistant profile page, under Security.")
+            }
+            HowTo {
+                objectName: "homeAssistantHowTo"
+                steps: [qsTr("Open Home Assistant in your browser and click your user name at the bottom left."), qsTr("Open the Security tab."), qsTr("Under \"Long-lived access tokens\", click Create token and name it, for example ScreenPlay."), qsTr("Copy the token and paste it below. Home Assistant shows it only once.")]
             }
             TextField {
                 id: serverField
@@ -431,6 +495,78 @@ SettingsPage {
                 flat: true
                 enabled: hostField.text.trim() !== "" && serialField.text.trim() !== "" && accessCodeField.text.trim() !== "" && bambuLabLogin.state !== BambuLabAccountLogin.State.Connecting
                 onClicked: bambuLabLogin.add(hostField.text, serialField.text, accessCodeField.text)
+            }
+        }
+    }
+
+    AccountDialog {
+        id: fritzBoxDialog
+        objectName: "fritzBoxAccountDialog"
+        title: qsTr("Add a FRITZ!Box")
+        onClosed: {
+            fritzBoxLogin.cancel()
+            fritzBoxPassword.clear()
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 18
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Material.secondaryTextColor
+                text: qsTr("ScreenPlay logs in with a FRITZ!Box user. Best create one just for ScreenPlay.")
+            }
+            HowTo {
+                objectName: "fritzBoxHowTo"
+                steps: [qsTr("Open fritz.box in your browser and log in."), qsTr("Go to System ▸ FRITZ!Box Users and click Add User. Pick a user name and password."), qsTr("Allow \"FRITZ!Box Settings\" for the internet widget and \"Voice messages, faxes and call list\" for the calls widget, then click Apply."), qsTr("Make sure \"Allow access for applications\" is on under Home Network ▸ Network ▸ Network Settings."), qsTr("To see calls as they ring, dial #96*5* once on a phone connected to the box.")]
+            }
+            TextField {
+                id: fritzBoxHost
+                objectName: "fritzBoxHost"
+                Layout.fillWidth: true
+                text: "fritz.box"
+                placeholderText: qsTr("Address, like fritz.box or 192.168.178.1")
+                onAccepted: fritzBoxUser.forceActiveFocus()
+            }
+            TextField {
+                id: fritzBoxUser
+                objectName: "fritzBoxUser"
+                Layout.fillWidth: true
+                placeholderText: qsTr("User name")
+                onAccepted: fritzBoxPassword.forceActiveFocus()
+            }
+            TextField {
+                id: fritzBoxPassword
+                objectName: "fritzBoxPassword"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Password")
+                echoMode: TextInput.Password
+                onAccepted: fritzBoxLogin.add(fritzBoxHost.text, fritzBoxUser.text, fritzBoxPassword.text)
+            }
+            Label {
+                objectName: "fritzBoxError"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: fritzBoxLogin.state === FritzBoxAccountLogin.State.Failed
+                text: fritzBoxLogin.errorString
+                color: Material.color(Material.Red, Material.Shade300)
+            }
+        }
+
+        footer: DialogButtonBox {
+            Button {
+                text: qsTr("Cancel")
+                flat: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                objectName: "fritzBoxConnect"
+                text: fritzBoxLogin.state === FritzBoxAccountLogin.State.Connecting ? qsTr("Connecting…") : qsTr("Connect")
+                flat: true
+                enabled: fritzBoxHost.text.trim() !== "" && fritzBoxPassword.text !== "" && fritzBoxLogin.state !== FritzBoxAccountLogin.State.Connecting
+                onClicked: fritzBoxLogin.add(fritzBoxHost.text, fritzBoxUser.text, fritzBoxPassword.text)
             }
         }
     }

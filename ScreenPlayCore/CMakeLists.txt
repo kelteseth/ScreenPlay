@@ -192,6 +192,7 @@ set(RESOURCES
     assets/icons/icon_play.svg
     assets/icons/icon_plus.svg
     assets/icons/icon_report_problem.svg
+    assets/icons/icon_router.svg
     assets/icons/icon_schedule.svg
     assets/icons/icon_search.svg
     assets/icons/icon_settings.svg

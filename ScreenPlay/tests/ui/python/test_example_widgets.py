@@ -28,6 +28,8 @@ from helpers import (
     EXAMPLE_WIDGET_CALENDAR,
     EXAMPLE_WIDGET_CPU_CORES,
     EXAMPLE_WIDGET_DIGITAL_CLOCK,
+    EXAMPLE_WIDGET_FRITZBOX_CALLS,
+    EXAMPLE_WIDGET_FRITZBOX_NETWORK,
     EXAMPLE_WIDGET_DISK_USAGE,
     EXAMPLE_WIDGET_GPU_USAGE,
     EXAMPLE_WIDGET_HELLO_WORLD,
@@ -130,6 +132,8 @@ async def _start_widget(app: ChuckClient, example: int) -> None:
         pytest.param(EXAMPLE_WIDGET_HOME_ASSISTANT, "widget_home_assistant", id="home_assistant"),
         pytest.param(EXAMPLE_WIDGET_GPU_USAGE, "widget_gpu_usage", id="gpu_usage"),
         pytest.param(EXAMPLE_WIDGET_BAMBULAB, "widget_bambulab", id="bambulab"),
+        pytest.param(EXAMPLE_WIDGET_FRITZBOX_NETWORK, "widget_fritzbox_network", id="fritzbox_network"),
+        pytest.param(EXAMPLE_WIDGET_FRITZBOX_CALLS, "widget_fritzbox_calls", id="fritzbox_calls"),
     ],
 )
 async def test_example_widget_starts_cleanly(harness_port: int, tmp_path: Path, example: int, folder: str) -> None:

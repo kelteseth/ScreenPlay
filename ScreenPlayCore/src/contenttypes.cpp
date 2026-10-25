@@ -68,6 +68,8 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "widget_home_assistant", ExampleContent::WidgetHomeAssistant },
         { "widget_gpu_usage", ExampleContent::WidgetGpuUsage },
         { "widget_bambulab", ExampleContent::WidgetBambuLab },
+        { "widget_fritzbox_network", ExampleContent::WidgetFritzBoxNetwork },
+        { "widget_fritzbox_calls", ExampleContent::WidgetFritzBoxCalls },
     };
     return map.value(folderName, ExampleContent::ExampleOther);
 }
