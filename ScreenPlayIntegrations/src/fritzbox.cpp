@@ -315,6 +315,11 @@ void FritzBox::loadPhonebooks()
                         return;
                     }
                     m_contacts.insert(FritzBoxApi::phonebook(*xml));
+                    m_contactList.append(FritzBoxApi::phonebookEntries(*xml));
+                    std::ranges::sort(m_contactList, [](const QVariant& a, const QVariant& b) {
+                        return QString::localeAwareCompare(a.toMap().value("name").toString(), b.toMap().value("name").toString()) < 0;
+                    });
+                    emit contactsChanged();
                     // The call list may have come first.
                     const QVariantList calls = withContactNames(m_calls);
                     if (calls != m_calls) {
@@ -385,6 +390,16 @@ void FritzBox::onCallMonitorLine(const QString& line)
         break;
     }
     setActiveCalls(calls);
+}
+
+/*!
+    \brief The phone book name for \a number in any of its spellings, or an
+           empty string.
+*/
+QString FritzBox::contactName(const QString& number) const
+{
+    const QString key = FritzBoxApi::numberKey(number);
+    return key.isEmpty() ? QString() : m_contacts.value(key);
 }
 
 // Fills in the names the box left out from its phone books.
@@ -473,6 +488,10 @@ void FritzBox::setErrorString(const QString& errorString)
 void FritzBox::clearData()
 {
     m_contacts.clear();
+    if (!m_contactList.isEmpty()) {
+        m_contactList.clear();
+        emit contactsChanged();
+    }
     setActiveCalls({ });
     if (!m_network.isEmpty()) {
         m_network.clear();

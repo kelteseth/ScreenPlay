@@ -65,6 +65,8 @@ class FakeFritzBox:
             _call(2, 3, "01715550123", "Ben Krüger", 95, "0:12"),
             _call(1, 1, "0899876543", "", 60 * 26, "0:04"),
         ]
+        # The IP phones the box lists over X_VoIP, see test_fritzbox_phone.py.
+        self.ip_phones = "<List />"
         self._call_monitor = call_monitor
         self._monitor_clients: list[asyncio.StreamWriter] = []
         self._servers: list[asyncio.Server] = []
@@ -171,6 +173,8 @@ class FakeFritzBox:
             return {"NewPhonebookList": "0"}
         if name == "X_AVM-DE_OnTel" and action == "GetPhonebook" and arguments.get("NewPhonebookID") == "0":
             return {"NewPhonebookURL": f"{own}/phonebook.lua?sid={SID}&pbid=0", "NewPhonebookName": "Telefonbuch"}
+        if name == "X_VoIP" and action == "X_AVM-DE_GetClients":
+            return {"NewX_AVM-DE_ClientList": self.ip_phones}
         return 401, "Invalid Action"
 
     def _file(self, path: str) -> str | None:
@@ -241,6 +245,7 @@ async def _add_box(app: ChuckClient, address: str, password: str) -> None:
     await app.keys("fritzBoxHost", shortcut="Ctrl+A")
     await app.keys("fritzBoxHost", text=address)
     await app.click("fritzBoxUser")
+    await app.keys("fritzBoxUser", shortcut="Ctrl+A")
     await app.keys("fritzBoxUser", text=USER)
     await app.click("fritzBoxPassword")
     await app.keys("fritzBoxPassword", text=password)

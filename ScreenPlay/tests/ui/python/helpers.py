@@ -70,6 +70,7 @@ EXAMPLE_WIDGET_GPU_USAGE = 30
 EXAMPLE_WIDGET_BAMBULAB = 31
 EXAMPLE_WIDGET_FRITZBOX_NETWORK = 32
 EXAMPLE_WIDGET_FRITZBOX_CALLS = 33
+EXAMPLE_WIDGET_FRITZBOX_PHONE = 34
 
 
 def sandbox_appdata_dir() -> Path | None:
@@ -256,15 +257,20 @@ async def drag_handle_to_relative(app: ChuckClient, handle: str, target_rel: flo
     await asyncio.sleep(0.3)
 
 
-async def open_accounts(app: ChuckClient) -> None:
-    """Open Settings and scroll to the Accounts section."""
+async def open_settings_section(app: ChuckClient, section: str) -> None:
+    """Open Settings and scroll to a section, like "settingsPhone"."""
     await app.wait("gridView", property="visible", value=True, timeout=10000)
     await app.click("Settings")
-    await app.wait("settingsAccounts", property="visible", value=True, timeout=5000)
+    await app.wait(section, property="visible", value=True, timeout=5000)
     await app.wait("stackView", property="busy", value=False, timeout=5000)
-    y = (await app.get("settingsAccounts", props="y"))["y"]
+    y = (await app.get(section, props="y"))["y"]
     await app.set("settingsFlickable", "contentY", y)
     await asyncio.sleep(0.3)
+
+
+async def open_accounts(app: ChuckClient) -> None:
+    """Open Settings and scroll to the Accounts section."""
+    await open_settings_section(app, "settingsAccounts")
 
 
 async def choose_add_account(app: ChuckClient, item: str) -> None:

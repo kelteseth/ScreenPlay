@@ -159,6 +159,7 @@ set(RESOURCES
     assets/icons/icon_arrow_right.svg
     assets/icons/icon_build.svg
     assets/icons/icon_cached.svg
+    assets/icons/icon_call.svg
     assets/icons/icon_cake.svg
     assets/icons/icon_cancel_presentation.svg
     assets/icons/icon_close.svg
@@ -181,6 +182,7 @@ set(RESOURCES
     assets/icons/icon_info.svg
     assets/icons/icon_installed.svg
     assets/icons/icon_launch.svg
+    assets/icons/icon_mic.svg
     assets/icons/icon_minimize.svg
     assets/icons/icon_move.svg
     assets/icons/icon_movie.svg

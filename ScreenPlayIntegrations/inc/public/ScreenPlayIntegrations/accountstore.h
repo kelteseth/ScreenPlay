@@ -45,8 +45,9 @@ public:
     // Adds an account, or updates the one of the same service with the same
     // key (the Twitch user id, the Home Assistant address). Returns its id.
     QString add(const QString& service, const QString& key, const QString& name, const QVariantMap& details, const QJsonObject& secret);
+    void setDetails(const QString& accountId, const QVariantMap& details);
     void readSecret(const QString& accountId, QObject* context, std::function<void(std::optional<QJsonObject>)> handler);
-    void writeSecret(const QString& accountId, const QJsonObject& secret);
+    void writeSecret(const QString& accountId, const QJsonObject& secret, std::function<void()> written = { });
 
 signals:
     void accountsChanged();

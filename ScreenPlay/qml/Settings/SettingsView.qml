@@ -517,6 +517,8 @@ Item {
                 modalSource: root.modalSource
             }
 
+            SettingsPhone {}
+
             SettingsPage {
 
                 header: SettingsHeader {

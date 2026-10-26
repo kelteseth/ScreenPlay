@@ -94,6 +94,7 @@ public:
         WidgetBambuLab,
         WidgetFritzBoxNetwork,
         WidgetFritzBoxCalls,
+        WidgetFritzBoxPhone,
         ExampleOther,
     };
     Q_ENUM(ExampleContent)

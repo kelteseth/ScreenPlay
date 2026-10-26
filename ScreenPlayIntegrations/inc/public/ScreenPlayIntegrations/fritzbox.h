@@ -49,6 +49,8 @@ class FritzBox : public QObject {
     Q_PROPERTY(QString callsErrorString READ callsErrorString NOTIFY callsChanged FINAL)
     Q_PROPERTY(QVariantList activeCalls READ activeCalls NOTIFY activeCallsChanged FINAL)
     Q_PROPERTY(bool callMonitorConnected READ callMonitorConnected NOTIFY callMonitorConnectedChanged FINAL)
+    // Every number in the box's phone books: name and number, by name.
+    Q_PROPERTY(QVariantList contacts READ contacts NOTIFY contactsChanged FINAL)
 
 public:
     enum class ConnectionState {
@@ -75,6 +77,9 @@ public:
     QString callsErrorString() const { return m_callsErrorString; }
     QVariantList activeCalls() const { return m_activeCalls; }
     bool callMonitorConnected() const { return m_callMonitor.state() == QAbstractSocket::ConnectedState; }
+    QVariantList contacts() const { return m_contactList; }
+
+    Q_INVOKABLE QString contactName(const QString& number) const;
 
     void setAccountId(const QString& accountId);
     void setWatchNetwork(bool watch);
@@ -91,6 +96,7 @@ signals:
     void callsChanged();
     void activeCallsChanged();
     void callMonitorConnectedChanged();
+    void contactsChanged();
 
 private:
     void useAccount();
@@ -137,4 +143,5 @@ private:
     QString m_callsErrorString;
     QVariantList m_activeCalls;
     QHash<QString, QString> m_contacts;
+    QVariantList m_contactList;
 };

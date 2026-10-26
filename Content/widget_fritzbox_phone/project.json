@@ -1,0 +1,24 @@
+{
+    "description": "Use this computer as a phone of your FRITZ!Box: take calls, call out and call back",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "FRITZ!Box": {
+            "account": {
+                "type": "account",
+                "service": "fritzbox",
+                "text": "FRITZ!Box",
+                "value": ""
+            }
+        }
+    },
+    "tags": [
+        "fritzbox",
+        "phone",
+        "calls",
+        "sip",
+        "qml"
+    ],
+    "title": "FRITZ!Box Phone",
+    "type": "qmlWidget"
+}

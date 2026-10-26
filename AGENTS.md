@@ -22,7 +22,7 @@ and widget processes and talks to them over an SDK/IPC channel.
 | `ScreenPlayWidget/` | The widget render process |
 | `ScreenPlayWorkshop/` | Steam Workshop browse/upload/profile (`SteamSDK`, `steam_appid.txt`) |
 | `ScreenPlaySysInfo/` | QML module for local machine info: CPU, RAM, GPU, battery, Wi-Fi, now playing, audio spectrum |
-| `ScreenPlayIntegrations/` | QML module for online services widgets talk to: Weather (open-meteo), Twitch, Home Assistant |
+| `ScreenPlayIntegrations/` | QML module for the services widgets talk to: Weather (open-meteo), Twitch, Home Assistant, Bambu Lab printers, FRITZ!Box (TR-064, and a SIP phone on libre), the accounts and the phone's microphone and speaker |
 | `ScreenPlayShader/` | Bundled shader effect module |
 | `Tools/` | Python build & dev tooling — see `Tools/AGENTS.md` |
 | `ThirdParty/` | Vendored / submoduled deps (Steam, Godot, ffmpeg, QArchive, qqcoro, chuck_tester) |

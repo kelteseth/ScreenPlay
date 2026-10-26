@@ -152,15 +152,38 @@ void AccountStore::readSecret(const QString& accountId, QObject* context, std::f
     job->start();
 }
 
-void AccountStore::writeSecret(const QString& accountId, const QJsonObject& secret)
+/*!
+    \brief Replaces the details of \a accountId with \a details, keeping its
+           id.
+*/
+void AccountStore::setDetails(const QString& accountId, const QVariantMap& details)
+{
+    const auto it = std::ranges::find_if(m_accounts, [&accountId](const QVariantMap& account) { return account.value("id").toString() == accountId; });
+    if (it == m_accounts.end()) {
+        qCWarning(integrationsAccounts) << "No account" << accountId;
+        return;
+    }
+    it->insert("details", details);
+    save();
+    emit accountsChanged();
+}
+
+/*!
+    \brief Stores \a secret of \a accountId in the password store.
+
+    \a written runs once it is stored, or failed to be.
+*/
+void AccountStore::writeSecret(const QString& accountId, const QJsonObject& secret, std::function<void()> written)
 {
     auto* job = new QKeychain::WritePasswordJob(keychainService());
     job->setKey(accountId);
     job->setInsecureFallback(true);
     job->setTextData(QString::fromUtf8(QJsonDocument(secret).toJson(QJsonDocument::Compact)));
-    connect(job, &QKeychain::Job::finished, this, [](QKeychain::Job* job) {
+    connect(job, &QKeychain::Job::finished, this, [written = std::move(written)](QKeychain::Job* job) {
         if (job->error() != QKeychain::NoError)
             qCWarning(integrationsAccounts) << "Could not store the account's tokens:" << job->errorString();
+        if (written)
+            written();
     });
     job->start();
 }

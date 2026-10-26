@@ -59,6 +59,7 @@ int main(int argc, char* argv[])
         { "/widget_bambulab", ContentTypes::InstalledType::QMLWidget }, // 23
         { "/widget_fritzbox_network", ContentTypes::InstalledType::QMLWidget }, // 24
         { "/widget_fritzbox_calls", ContentTypes::InstalledType::QMLWidget }, // 25
+        { "/widget_fritzbox_phone", ContentTypes::InstalledType::QMLWidget }, // 26
     };
     const int index = 17;
 

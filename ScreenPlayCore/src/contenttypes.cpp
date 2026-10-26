@@ -70,6 +70,7 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "widget_bambulab", ExampleContent::WidgetBambuLab },
         { "widget_fritzbox_network", ExampleContent::WidgetFritzBoxNetwork },
         { "widget_fritzbox_calls", ExampleContent::WidgetFritzBoxCalls },
+        { "widget_fritzbox_phone", ExampleContent::WidgetFritzBoxPhone },
     };
     return map.value(folderName, ExampleContent::ExampleOther);
 }

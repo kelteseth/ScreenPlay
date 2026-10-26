@@ -129,6 +129,7 @@ set(QML
     qml/Settings/SettingsHeader.qml
     qml/Settings/SettingsHorizontalSeperator.qml
     qml/Settings/SettingsPage.qml
+    qml/Settings/SettingsPhone.qml
     qml/Settings/SettingsView.qml
     qml/Workshop/WorkshopView.qml)
 

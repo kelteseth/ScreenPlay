@@ -53,7 +53,7 @@ SettingsPage {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTr("Widgets that show Twitch streams, control your smart home, watch your 3D printer or show your FRITZ!Box's internet connection and calls use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
+            text: qsTr("Widgets that show Twitch streams, control your smart home, watch your 3D printer, show your FRITZ!Box's internet connection and calls or make this computer a phone use these accounts. With one account of a kind, widgets use it on their own; with several, you pick one in the widget's settings on the Configure page. Logins are kept in your system's password store.")
             color: Material.secondaryTextColor
             font.family: App.settings.font
             font.pointSize: 10
@@ -100,11 +100,32 @@ SettingsPage {
                             font.pointSize: 11
                         }
                         Text {
+                            objectName: "accountDetail" + accountRow.index
                             Layout.fillWidth: true
-                            text: root.serviceName(accountRow.modelData.service)
+                            text: {
+                                const details = accountRow.modelData.details
+                                const service = root.serviceName(accountRow.modelData.service)
+                                if (accountRow.modelData.service !== "fritzbox" || !details.phoneUsername)
+                                    return service
+                                const phone = details.phoneNumber ? qsTr("%1 · %2").arg(details.phoneName).arg(details.phoneNumber) : details.phoneName
+                                return qsTr("%1 · Phone: %2").arg(service).arg(phone)
+                            }
+                            elide: Text.ElideRight
                             color: Material.secondaryTextColor
                             font.family: App.settings.font
                             font.pointSize: 9
+                        }
+                    }
+                    Button {
+                        objectName: "accountPhone" + accountRow.index
+                        visible: accountRow.modelData.service === "fritzbox"
+                        flat: true
+                        text: qsTr("Phone")
+                        icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_call.svg"
+                        font.family: App.settings.font
+                        onClicked: {
+                            phoneDialog.account = accountRow.modelData
+                            phoneDialog.open()
                         }
                     }
                     Button {
@@ -200,6 +221,11 @@ SettingsPage {
     FritzBoxAccountLogin {
         id: fritzBoxLogin
         onAccountAdded: fritzBoxDialog.close()
+    }
+
+    FritzBoxAccountLogin {
+        id: phoneLogin
+        onPhoneSaved: phoneDialog.close()
     }
 
     component AccountDialog: Dialog {
@@ -567,6 +593,128 @@ SettingsPage {
                 flat: true
                 enabled: fritzBoxHost.text.trim() !== "" && fritzBoxPassword.text !== "" && fritzBoxLogin.state !== FritzBoxAccountLogin.State.Connecting
                 onClicked: fritzBoxLogin.add(fritzBoxHost.text, fritzBoxUser.text, fritzBoxPassword.text)
+            }
+        }
+    }
+
+    AccountDialog {
+        id: phoneDialog
+        objectName: "fritzBoxPhoneDialog"
+        property var account: null
+        readonly property bool hasPhone: account !== null && !!account.details.phoneUsername
+        readonly property bool loading: phoneLogin.state === FritzBoxAccountLogin.State.Connecting
+        readonly property var choices: phoneLogin.phones.map(phone => ({
+                    "text": phone.number ? qsTr("%1 · %2").arg(phone.name).arg(phone.number) : phone.name,
+                    "value": phone.username
+                }))
+        title: qsTr("Use this computer as a phone")
+        onOpened: {
+            phonePassword.clear()
+            phoneUser.text = hasPhone ? account.details.phoneUsername : ""
+            phoneLogin.loadPhones(account.id)
+        }
+        onClosed: phoneLogin.cancel()
+
+        Connections {
+            target: phoneLogin
+            function onPhonesLoaded() {
+                const current = phoneDialog.hasPhone ? phoneDialog.account.details.phoneUsername : ""
+                const index = phoneDialog.choices.findIndex(choice => choice.value === current)
+                phoneChoice.currentIndex = index >= 0 ? index : 0
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 18
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Material.secondaryTextColor
+                text: qsTr("The phone widget makes this computer one of your FRITZ!Box's IP phones, with the microphone and speaker from Settings ▸ Phone. Pick the IP phone you set up for it and enter its password.")
+            }
+            HowTo {
+                objectName: "fritzBoxPhoneHowTo"
+                steps: [qsTr("Open fritz.box in your browser and log in."), qsTr("Go to Telephony ▸ Telephony Devices and click Set Up New Device."), qsTr("Choose Telephone (with and without answering machine), then LAN/WLAN (IP telephone). Name it, for example ScreenPlay."), qsTr("Enter a user name and a password of at least 8 characters, then pick the numbers it calls out with and rings for."), qsTr("Come back here, pick the new phone and enter its password.")]
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: phoneDialog.loading
+                spacing: 10
+
+                BusyIndicator {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    padding: 0
+                    running: phoneDialog.loading
+                }
+                Label {
+                    Layout.fillWidth: true
+                    color: Material.secondaryTextColor
+                    text: qsTr("Asking the FRITZ!Box for its IP phones…")
+                }
+            }
+            ComboBox {
+                id: phoneChoice
+                objectName: "fritzBoxPhoneChoice"
+                Layout.fillWidth: true
+                visible: !phoneDialog.loading && phoneDialog.choices.length > 0
+                model: phoneDialog.choices
+                textRole: "text"
+                valueRole: "value"
+            }
+            // The box's user may not be allowed to list its phones.
+            TextField {
+                id: phoneUser
+                objectName: "fritzBoxPhoneUser"
+                Layout.fillWidth: true
+                visible: !phoneDialog.loading && phoneDialog.choices.length === 0
+                placeholderText: qsTr("User name of the IP phone")
+                onAccepted: phonePassword.forceActiveFocus()
+            }
+            TextField {
+                id: phonePassword
+                objectName: "fritzBoxPhonePassword"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Password of the IP phone")
+                echoMode: TextInput.Password
+                onAccepted: phoneSave.clicked()
+            }
+            Label {
+                objectName: "fritzBoxPhoneError"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: phoneLogin.state === FritzBoxAccountLogin.State.Failed
+                text: phoneLogin.errorString
+                color: Material.color(Material.Red, Material.Shade300)
+            }
+        }
+
+        footer: DialogButtonBox {
+            Button {
+                objectName: "fritzBoxPhoneRemove"
+                visible: phoneDialog.hasPhone
+                text: qsTr("Remove phone")
+                flat: true
+                Material.foreground: Material.color(Material.Red, Material.Shade300)
+                onClicked: {
+                    phoneLogin.removePhone(phoneDialog.account.id)
+                    phoneDialog.close()
+                }
+            }
+            Button {
+                text: qsTr("Cancel")
+                flat: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                id: phoneSave
+                objectName: "fritzBoxPhoneSave"
+                text: qsTr("Save")
+                flat: true
+                enabled: !phoneDialog.loading && phonePassword.text !== "" && (phoneChoice.visible || phoneUser.text.trim() !== "")
+                onClicked: phoneLogin.setPhone(phoneDialog.account.id, phoneChoice.visible ? phoneChoice.currentValue : phoneUser.text, phonePassword.text)
             }
         }
     }

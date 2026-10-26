@@ -10,9 +10,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(LibArchive REQUIRED)
 find_package(eclipse-paho-mqtt-c CONFIG REQUIRED)
+find_package(libre CONFIG REQUIRED)
+# vcpkg's speexdsp ships only a pkg-config file, which Windows has no tool for.
+find_path(SPEEXDSP_INCLUDE_DIR speex/speex_resampler.h REQUIRED)
+find_library(SPEEXDSP_LIBRARY NAMES speexdsp libspeexdsp REQUIRED)
 find_package(
     Qt6
     COMPONENTS Core
+               Multimedia
                Network
                Quick
                Test
@@ -32,10 +37,18 @@ set(QML_PLUGIN_SOURCES
     src/fritzbox.cpp
     src/fritzboxaccountlogin.cpp
     src/fritzboxapi.h
+    src/g722.cpp
+    src/g722.h
     src/homeassistant.cpp
     src/homeassistantaccountlogin.cpp
     src/homeassistantapi.h
     src/mqttclient.cpp
+    src/phoneaudio.cpp
+    src/phoneaudiostream.cpp
+    src/phoneaudiostream.h
+    src/sipengine.cpp
+    src/sipengine.h
+    src/sipphone.cpp
     src/twitch.cpp
     src/twitchaccountlogin.cpp
     src/twitchapi.cpp
@@ -54,6 +67,8 @@ set(QML_PLUGIN_HEADER
     inc/public/ScreenPlayIntegrations/homeassistant.h
     inc/public/ScreenPlayIntegrations/homeassistantaccountlogin.h
     inc/public/ScreenPlayIntegrations/mqttclient.h
+    inc/public/ScreenPlayIntegrations/phoneaudio.h
+    inc/public/ScreenPlayIntegrations/sipphone.h
     inc/public/ScreenPlayIntegrations/tr064client.h
     inc/public/ScreenPlayIntegrations/twitch.h
     inc/public/ScreenPlayIntegrations/twitchaccountlogin.h
@@ -292,14 +307,16 @@ qt_add_library(ScreenPlayIntegrationsLib STATIC)
 target_compile_features(ScreenPlayIntegrationsLib PRIVATE cxx_std_23)
 target_link_libraries(
     ScreenPlayIntegrationsLib
-    PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin
+    PUBLIC ScreenPlayCoreLib ScreenPlayCoreLibplugin Qt6::Multimedia
     PRIVATE Qt6::Network
             Qt6::WebSockets
             qt6keychain
+            libre::re
+            ${SPEEXDSP_LIBRARY}
             ${PAHO_MQTT_TARGET})
 target_include_directories(ScreenPlayIntegrationsLib PUBLIC inc/public)
 # Add full inc/public/ScreenPlayIntegrations path for moc includes
-target_include_directories(ScreenPlayIntegrationsLib PRIVATE inc/public/ScreenPlayIntegrations)
+target_include_directories(ScreenPlayIntegrationsLib PRIVATE inc/public/ScreenPlayIntegrations ${SPEEXDSP_INCLUDE_DIR})
 
 qt_add_qml_module(
     ScreenPlayIntegrationsLib
@@ -327,6 +344,10 @@ if(${SCREENPLAY_TESTS})
 
     qt_add_executable(tst_homeassistant tests/tst_homeassistant.cpp)
     target_link_libraries(tst_homeassistant PRIVATE ScreenPlayIntegrationsLib Qt6::Test Qt6::WebSockets)
+
+    qt_add_executable(tst_phoneaudio tests/tst_phoneaudio.cpp)
+    target_include_directories(tst_phoneaudio PRIVATE src)
+    target_link_libraries(tst_phoneaudio PRIVATE ScreenPlayIntegrationsLib Qt6::Test)
 
     qt_add_executable(tst_bambulab tests/tst_bambulab.cpp)
     qt_add_resources(

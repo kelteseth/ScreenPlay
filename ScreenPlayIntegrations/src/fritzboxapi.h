@@ -34,6 +34,22 @@ inline constexpr Service wanIp { "urn:dslforum-org:service:WANIPConnection:1", "
 inline constexpr Service wanPpp { "urn:dslforum-org:service:WANPPPConnection:1", "/upnp/control/wanpppconn1" };
 inline constexpr Service hosts { "urn:dslforum-org:service:Hosts:1", "/upnp/control/hosts" };
 inline constexpr Service onTel { "urn:dslforum-org:service:X_AVM-DE_OnTel:1", "/upnp/control/x_contact" };
+inline constexpr Service voip { "urn:dslforum-org:service:X_VoIP:1", "/upnp/control/x_voip" };
+
+/*!
+    \namespace FritzBoxApi::Phone
+    \inmodule ScreenPlayIntegrations
+    \brief The keys of an account's IP phone: in its details, and the password
+           in its secret.
+*/
+namespace Phone {
+    inline constexpr const char* username = "phoneUsername";
+    inline constexpr const char* name = "phoneName";
+    inline constexpr const char* number = "phoneNumber";
+    inline constexpr const char* registrar = "phoneRegistrar";
+    inline constexpr const char* registrarPort = "phoneRegistrarPort";
+    inline constexpr const char* password = "phonePassword";
+}
 
 // The address the user typed, which may carry a port, as the TR-064 base URL.
 inline QUrl baseUrl(const QString& host)
@@ -86,9 +102,13 @@ inline QString numberKey(const QString& number)
     return digits.size() > 9 ? digits.right(9) : digits;
 }
 
-inline QHash<QString, QString> phonebook(const QByteArray& xml)
+/*!
+    \brief Every number of every contact in the phone book \a xml: name and
+           number.
+*/
+inline QVariantList phonebookEntries(const QByteArray& xml)
 {
-    QHash<QString, QString> names;
+    QVariantList entries;
     QXmlStreamReader reader(xml);
     QString name;
     QStringList numbers;
@@ -105,13 +125,46 @@ inline QHash<QString, QString> phonebook(const QByteArray& xml)
             }
         } else if (reader.isEndElement() && reader.name() == u"contact" && !name.isEmpty()) {
             for (const QString& number : std::as_const(numbers)) {
-                const QString key = numberKey(number);
-                if (!key.isEmpty())
-                    names.insert(key, name);
+                if (!numberKey(number).isEmpty())
+                    entries.append(QVariantMap { { "name", name }, { "number", number.trimmed() } });
             }
         }
     }
+    return entries;
+}
+
+inline QHash<QString, QString> phonebook(const QByteArray& xml)
+{
+    QHash<QString, QString> names;
+    for (const QVariant& entry : phonebookEntries(xml)) {
+        const QVariantMap contact = entry.toMap();
+        names.insert(numberKey(contact.value("number").toString()), contact.value("name").toString());
+    }
     return names;
+}
+
+/*!
+    \brief The IP phones in \a xml, the answer of \c X_AVM-DE_GetClients:
+           username, name, number (the internal one, like "**620"), registrar
+           and registrarPort.
+*/
+inline QVariantList ipPhones(const QString& xml)
+{
+    QVariantList phones;
+    for (const QMap<QString, QString>& client : items(xml.toUtf8(), u"Item")) {
+        const QString username = client.value("X_AVM-DE_ClientUsername");
+        if (username.isEmpty())
+            continue;
+        const QString internal = client.value("X_AVM-DE_InternalNumber");
+        phones.append(QVariantMap {
+            { "username", username },
+            { "name", client.value("X_AVM-DE_PhoneName", username) },
+            { "number", internal.isEmpty() ? QString() : "**" + internal },
+            { "registrar", client.value("X_AVM-DE_ClientRegistrar") },
+            { "registrarPort", client.value("X_AVM-DE_ClientRegistrarPort", "5060").toInt() },
+        });
+    }
+    return phones;
 }
 
 // The call list, newest first: direction ("incoming", "missed", "outgoing",
