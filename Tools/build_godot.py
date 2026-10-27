@@ -10,6 +10,7 @@ from pathlib import Path
 from execute_util import execute
 import argparse
 import subprocess
+import tempfile
 
 
 def detect_preset_from_path(abs_build_path: Path) -> str:
@@ -92,6 +93,7 @@ def main():
     parser.add_argument('--skip_if_exists', dest="skip_if_exists", default=False, action="store_true", help='Skips the build if the exported executable already exists. Used for faster CMake configure')
     parser.add_argument('--skip_extension_build', dest="skip_extension_build", default=False, action="store_true", help='Skip rebuilding the GDExtension via CMake before exporting. Use when invoking from inside a CMake build to avoid recursion.')
     parser.add_argument('--preset', dest="preset", type=str, default="", help='CMake build preset to use for building the GDExtension before export. Auto-detected from --build_path if not specified.')
+    parser.add_argument('--project_path', dest="project_path", type=str, default="", help='Folder the Godot project is copied to and exported from. Defaults to <build root>/GodotProject.')
     parser.add_argument('--build_type', dest="build_type", choices=["debug", "release"], default="", help='Export type. CMake passes this from the build config. Auto-detected from --build_path if not specified.')
 
     args = parser.parse_args()
@@ -129,10 +131,11 @@ def main():
             print("⚠️ Could not detect CMake preset, skipping GDExtension build. "
                   "Pass --preset explicitly if needed.")
 
-    build_godot(abs_build_path, build_type)
+    stage_path = Path(args.project_path).resolve() if args.project_path else default_stage_path(abs_build_path)
+    build_godot(abs_build_path, build_type, stage_path)
 
 
-def build_godot(abs_build_path: Path, build_type: str):
+def build_godot(abs_build_path: Path, build_type: str, stage_path: Path):
     project_path = Path(util.repo_root_path(), "ScreenPlayWallpaper/Godot/ScreenPlayGodot").resolve()
     godot_executable = Path(defines.THIRDPATH_PATH, "Godot", defines.GODOT_EDITOR_EXECUTABLE)
     if sys.platform == "darwin":
@@ -154,94 +157,83 @@ def build_godot(abs_build_path: Path, build_type: str):
 
     screenPlayWallpaperGodot_executable = (abs_build_path / defines.SCREENPLAYWALLPAPER_GODOT_EXECUTABLE).resolve()
 
-    # Determine platform-specific export target and library folder
     is_debug = 'debug' in build_type.lower()
     if sys.platform == "win32":
         platform_folder = "Windows-AMD64"
         export_target = "Windows Desktop MSVC Debug" if is_debug else "Windows Desktop MSVC Release"
-        lib_extensions = ["*.dll"]
+        lib_prefix, lib_suffix = "", ".dll"
     elif sys.platform == "darwin":
         platform_folder = "macOS-universal"
         export_target = "macOS"
-        lib_extensions = ["*.dylib"]
+        lib_prefix, lib_suffix = "lib", ".dylib"
     elif sys.platform == "linux":
         platform_folder = "Linux-x86_64"
         export_target = "Linux"
-        lib_extensions = ["*.so"]
+        lib_prefix, lib_suffix = "lib", ".so"
     else:
         print(f"❌ Unsupported platform: {sys.platform}")
         sys.exit(1)
 
-    if is_debug:
-        export_type = "--export-debug"
-    else:
-        export_type = "--export-release"
+    # CMake copies the built extension next to the app; the .gdextension file
+    # looks for it under the project's lib/<platform> folder.
+    extension_lib = abs_build_path / f"{lib_prefix}ScreenPlayGodotWallpaper{'d' if is_debug else ''}{lib_suffix}"
+    if not extension_lib.exists():
+        print(f"❌ {extension_lib} not found. Build the ScreenPlayGodotWallpaper target first.")
+        sys.exit(1)
 
+    stage_godot_project(project_path, stage_path)
+    lib_folder = stage_path / "ScreenPlayGodotWallpaper" / "lib" / platform_folder
+    lib_folder.mkdir(parents=True, exist_ok=True)
+    # The headless editor that runs the export loads the extension through its
+    # debug entry, the export packs the one matching its template. Stage the
+    # library under both names so a release build does not need a debug one.
+    for suffix in ("", "d"):
+        staged_name = f"{lib_prefix}ScreenPlayGodotWallpaper{suffix}{lib_suffix}"
+        print(f"  📄 Staging {extension_lib.name} as {staged_name}")
+        shutil.copy2(extension_lib, lib_folder / staged_name)
+
+    export_type = "--export-debug" if is_debug else "--export-release"
     export_command = f'"{godot_executable}" -v --headless {export_type} "{export_target}" "{screenPlayWallpaperGodot_executable}"'
 
     print(f"Executing: ", export_command)
 
     # Godot may return non-zero even on successful export, so we ignore the exit code
     # but verify the output file exists afterwards
-    execute(command=export_command, workingDir=project_path, ignore_error=True)
+    execute(command=export_command, workingDir=stage_path, ignore_error=True)
 
-    # Verify the export actually produced output
     if not screenPlayWallpaperGodot_executable.exists():
         print(f"❌ Export failed: {screenPlayWallpaperGodot_executable} was not created")
         print("   Check the Godot output above for errors.")
         sys.exit(1)
 
-    # Copy GDExtension libraries to build directory
-    lib_source_folder = project_path / "ScreenPlayGodotWallpaper" / "lib" / platform_folder
 
-    if not lib_source_folder.exists():
-        print(f"⚠️ Library folder {lib_source_folder} does not exist, checking for alternative naming...")
+def stage_godot_project(project_path: Path, stage_path: Path):
+    """Mirror the Godot project into the build tree and export from there.
 
-        lib_base_folder = project_path / "ScreenPlayGodotWallpaper" / "lib"
-        if lib_base_folder.exists():
-            available_folders = [f.name for f in lib_base_folder.iterdir() if f.is_dir()]
-            print(f"Available library folders: {available_folders}")
+    Godot writes its import cache (.godot/) into the project, and the extension
+    must sit inside it too. Keeping both in the build tree means deleting the
+    build folder leaves nothing stale behind in the source tree.
+    """
+    print(f"📁 Staging Godot project in {stage_path}")
+    stage_path.mkdir(parents=True, exist_ok=True)
+    # .godot is only a cache, keep it so re-exports skip the import step.
+    for entry in stage_path.iterdir():
+        if entry.name == ".godot":
+            continue
+        if entry.is_dir():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    shutil.copytree(project_path, stage_path, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(".godot", "lib"))
 
-            if sys.platform == "win32":
-                platform_folder = next((folder for folder in available_folders if "Windows" in folder), platform_folder)
-            elif sys.platform == "darwin":
-                for candidate in ("macOS", "Darwin"):
-                    match = next((folder for folder in available_folders if candidate in folder), None)
-                    if match:
-                        platform_folder = match
-                        break
-            elif sys.platform == "linux":
-                platform_folder = next((folder for folder in available_folders if "Linux" in folder), platform_folder)
 
-            lib_source_folder = lib_base_folder / platform_folder
-
-    if not lib_source_folder.exists():
-        print(f"❌ Error: Library folder {lib_source_folder} does not exist")
-        sys.exit(1)
-
-    print(f"📁 Copying libraries from {lib_source_folder} to {abs_build_path}")
-
-    copied_files = []
-    for extension in lib_extensions:
-        for lib_file in lib_source_folder.glob(extension):
-            # Skip temporary files
-            if lib_file.name.startswith('~') or lib_file.suffix in ['.tmp', '.ilk']:
-                continue
-
-            # Skip debug PDB files in release builds
-            if 'release' in build_type and lib_file.suffix == '.pdb':
-                continue
-
-            dest_path = abs_build_path / lib_file.name
-            print(f"  📄 Copying {lib_file.name}")
-            shutil.copy2(lib_file, dest_path)
-            copied_files.append(lib_file.name)
-
-    if copied_files:
-        print(f"✅ Successfully copied {len(copied_files)} library files: {', '.join(copied_files)}")
-    else:
-        print(f"⚠️ No library files found to copy from {lib_source_folder}")
-
+def default_stage_path(abs_build_path: Path) -> Path:
+    """<cmake build root>/GodotProject, or a temp folder outside a build tree (AppImage)."""
+    for folder in (abs_build_path, *abs_build_path.parents):
+        if (folder / "CMakeCache.txt").exists():
+            return folder / "GodotProject"
+    return Path(tempfile.mkdtemp(prefix="ScreenPlayGodot_"))
 
 if __name__ == "__main__":
     main()
