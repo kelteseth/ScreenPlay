@@ -104,6 +104,26 @@ async def test_wallpaper_tab_opens(harness_port: int, tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_timeline_follows_split_width(harness_port: int, tmp_path: Path) -> None:
+    """Dragging the split handle resizes the timeline; its section lines must
+    follow. They were assigned once and kept their old width."""
+    async with ChuckClient(port=harness_port) as app:
+        await _open_configure(app, "contentSettingsTabWallpaper")
+        await app.wait("settingsTimelineIndicator0", timeout=5000)
+        before_timeline = (await app.get("settingsTimelineRoot", props="width"))["width"]
+        before_line = (await app.get("settingsTimelineIndicator0", props="width"))["width"]
+
+        await app.drag("wallpaperSettingsSplitHandle", by=(-300, 0), steps=10)
+        await asyncio.sleep(0.3)
+
+        after_timeline = (await app.get("settingsTimelineRoot", props="width"))["width"]
+        after_line = (await app.get("settingsTimelineIndicator0", props="width"))["width"]
+        await app.screenshot(save_to=tmp_path / "configure_wallpaper_resized.png")
+        assert after_timeline < before_timeline - 200
+        assert after_line - before_line == pytest.approx(after_timeline - before_timeline, abs=2)
+
+
+@pytest.mark.asyncio
 async def test_widget_setting_reaches_widget_and_is_saved(harness_port: int, tmp_path: Path) -> None:
     async with ChuckClient(port=harness_port) as app:
         await app.wait("gridView", property="visible", value=True, timeout=10000)

@@ -452,8 +452,9 @@ Control {
                 // Left edge = this section's left drag bound (previous handle
                 // + minGap) converted to pixels; right edge = this handle's x.
                 // Both derive from the seconds model — no pixel state to drift.
-                lineIndicator.x = handle.minSeconds / 86400 * handle.lineWidth
-                lineIndicator.width = handle.x - lineIndicator.x
+                // Bound, not assigned, so they follow the track width on resize.
+                lineIndicator.x = Qt.binding(() => handle.minSeconds / 86400 * handle.lineWidth)
+                lineIndicator.width = Qt.binding(() => handle.x - lineIndicator.x)
             }
         }
 

@@ -87,6 +87,11 @@ set(QML
     qml/ContentSettings/MonitorsProjectSettingItem.qml
     qml/ContentSettings/SaveNotification.qml
     qml/ContentSettings/SectionLabel.qml
+    qml/ContentSettings/SettingComboBox.qml
+    qml/ContentSettings/SettingHeadline.qml
+    qml/ContentSettings/SettingRow.qml
+    qml/ContentSettings/SettingSlider.qml
+    qml/ContentSettings/SettingValue.qml
     qml/ContentSettings/WallpaperFpsControl.qml
     qml/ContentSettings/WallpaperSettingsPage.qml
     qml/ContentSettings/WidgetDetailsPanel.qml

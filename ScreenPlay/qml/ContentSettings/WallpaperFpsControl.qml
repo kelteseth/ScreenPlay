@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
-import QtQuick.Layouts
 import ScreenPlay
 import ScreenPlayCore
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
@@ -11,7 +9,7 @@ import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 // means "inherit the global setting", so an untouched wallpaper shows the
 // global value as its selection; picking any entry stores an explicit override
 // in the profile and applies it live.
-ColumnLayout {
+SettingRow {
     id: root
 
     property int monitorIndex
@@ -19,7 +17,7 @@ ColumnLayout {
     property string sectionIdentifier
     property var wallpaperData
 
-    spacing: 6
+    text: qsTr("FPS limit")
 
     function reload(): void {
         if (!wallpaperData)
@@ -28,24 +26,13 @@ ColumnLayout {
         cbFpsLimit.currentIndex = cbFpsLimit.indexOfValue(fps)
     }
 
+    // A recreated header gets wallpaperData through its initial binding, which emits no change signal.
+    Component.onCompleted: root.reload()
     onWallpaperDataChanged: root.reload()
 
-    Text {
-        height: 20
-        font.pointSize: 14
-        text: qsTr("FPS limit")
-        verticalAlignment: Text.AlignVCenter
-        font.family: App.settings.font
-        color: Material.primaryTextColor
-        wrapMode: Text.WrapAnywhere
-        Layout.fillWidth: true
-    }
-
-    ComboBox {
+    SettingComboBox {
         id: cbFpsLimit
-        Layout.fillWidth: true
-        textRole: "text"
-        valueRole: "value"
+        objectName: "wallpaperFpsLimitComboBox"
 
         model: ListModel {
             ListElement {

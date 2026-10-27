@@ -46,7 +46,7 @@ Item {
         id: txtDescription
 
         text: root.name
-        width: root.stacked ? root.width : root.widgetAppID !== "" ? root.width * 0.6 : 100
+        width: root.stacked ? root.width : root.widgetAppID !== "" ? root.width * 0.6 : root.width * 0.4
         elide: Text.ElideRight
         font.pointSize: root.isHeadline ? (root.widgetAppID !== "" ? 13 : 18) : (root.widgetAppID !== "" ? 11 : 12)
         font.family: App.settings.font
@@ -138,7 +138,8 @@ Item {
                     loadedItem.to = root.value["to"] !== undefined ? root.value["to"] : 100
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : 0
                     loadedItem.stepSize = root.value["stepSize"] !== undefined ? root.value["stepSize"] : 1
-                    loadedItem.text = parseFloat(loadedItem.value.toFixed(2))
+                    loadedItem.settingName = root.name
+                    loadedItem.loaded = true
                     break
                 case "bool":
                     loadedItem.value = root.value["value"] !== undefined ? root.value["value"] : false
@@ -608,11 +609,22 @@ Item {
             Item {
                 id: root
 
-                property int from
-                property string text
-                property int to
-                property int value
-                property int stepSize: 1
+                property real from
+                property real to
+                property real value
+                property real stepSize: 1
+                property string settingName
+                // from, to and value are set one by one on load, which makes the
+                // slider clamp to values in between; none of those may be saved.
+                property bool loaded: false
+                readonly property int decimals: {
+                    const step = String(root.stepSize)
+                    return step.includes(".") ? step.length - step.indexOf(".") - 1 : 0
+                }
+
+                function format(value: real): string {
+                    return value.toFixed(root.decimals)
+                }
 
                 signal save(var value)
 
@@ -620,17 +632,30 @@ Item {
 
                 Slider {
                     id: slider
+                    objectName: "settingSlider_" + root.settingName
 
                     from: root.from
                     to: root.to
                     stepSize: root.stepSize
                     live: false
                     value: root.value
-                    onVisualPositionChanged: root.text = (slider.visualPosition * root.to).toFixed(0)
+
+                    // With live off, value only changes on release; the label
+                    // follows the handle meanwhile.
+                    onMoved: {
+                        const raw = root.from + slider.position * (root.to - root.from)
+                        const snapped = root.stepSize > 0 ? root.from + Math.round((raw - root.from) / root.stepSize) * root.stepSize : raw
+                        txtSliderValue.text = root.format(snapped)
+                    }
 
                     onValueChanged: {
-                        const value = parseFloat(slider.value.toFixed(2))
-                        root.text = value
+                        const value = parseFloat(root.format(slider.value))
+                        if (!root.loaded)
+                            return
+                        txtSliderValue.text = root.format(value)
+                        if (value === parseFloat(root.format(root.value)))
+                            return
+                        root.value = value
                         let obj = {
                             "from": root.from,
                             "to": root.to,
@@ -652,7 +677,7 @@ Item {
 
                 Text {
                     id: txtSliderValue
-                    text: root.text
+                    text: root.format(root.value)
                     color: Material.foreground
                     horizontalAlignment: Text.AlignRight
                     font.family: App.settings.font
