@@ -43,8 +43,6 @@ Include, if it is visible to a user or a developer:
 - Dependency and toolchain versions (Qt, FFmpeg, vcpkg, Steam SDK, Python)
 - Build/deploy changes that alter how someone builds or ships the app
   (new submodule, new install rule, changed preset behaviour)
-- New test suites/targets — developers need to know they exist and how to run
-  them
 
 ## What does not belong
 
@@ -56,6 +54,10 @@ Include, if it is visible to a user or a developer:
 - Changelog commits themselves
 - Per-commit narration: "then we also tried X" — see net-effect rule
 - Praise, effort, or process ("large refactor", "took several iterations")
+- Test suites, test helpers and what a test covers: that belongs in the commit
+  and the MR description
+- Internals: how a feature is built, private classes, threads, protocols,
+  codecs, the list of OS APIs per platform
 
 ## Structure
 
@@ -83,13 +85,20 @@ One `##` section per merge request, newest at the bottom of the year file:
 
 ## Writing the bullets
 
-- Lead with the effect, then the mechanism: *what changed for me*, then *how*.
-- One bullet = one change the reader can act on or notice.
-- A non-obvious fix earns one sentence of root cause — it is the only place
-  that knowledge survives. Example: the `fi`-ligature entry explains the
-  duplicate font family, because that is what makes it findable next time.
-- Name the real symbols: `IpcFrameBuffer`, `WallpaperFpsControl`,
-  `ContentTypes::ExampleContent` — developers grep for these.
+**Nobody reads long entries.** A bullet is at most two short sentences,
+about 30 words. If it needs more, the extra belongs in the commit message or
+the MR description, not here. A whole MR section should fit on one or two
+screens.
+
+- Format: `**Term**: what changed.` Effect only; leave out *how*.
+- One bullet = one change the reader can act on or notice. Merge small
+  related fixes into one bullet ("Example widgets: wrong clock times, wrong
+  weather icons").
+- Name a symbol only when a developer must act on it: a renamed or removed
+  QML type or API, a changed meaning, a new module to import. Otherwise use
+  the words a user sees.
+- When a later commit changes a feature already in the section, rewrite its
+  bullet to the end state. Never append to it.
 - Use the user-facing wording for user-facing things: the setting label, the
   menu entry, the shortcut (`Ctrl+Shift+F`).
 - Past tense for fixes, plain present for features. No "we".
