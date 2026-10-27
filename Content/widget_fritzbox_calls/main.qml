@@ -25,7 +25,10 @@ Item {
 
     readonly property real designWidth: 360
     readonly property real designHeight: 260
-    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
+    // Below this the header plus one call (or the live call card) no longer
+    // fits. Above it a taller widget shows more calls instead of growing.
+    readonly property real minimumDesignHeight: 130
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / minimumDesignHeight) : 1
 
     implicitWidth: designWidth
     implicitHeight: designHeight
@@ -293,15 +296,23 @@ Item {
         }
 
         ColumnLayout {
+            id: callList
+
+            readonly property real rowHeight: root.px(28)
+            readonly property int rowCapacity: Math.max(0, Math.floor(height / (rowHeight + spacing)))
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // The row count follows the height, so the rows must not feed back
+            // into the height the layout hands out.
+            Layout.preferredHeight: 0
+            Layout.minimumHeight: 0
             visible: root.connected && box.calls.length > 0
             spacing: root.px(2)
             clip: true
 
             Repeater {
-                // Room for five rows, three while a call is going on.
-                model: box.calls.slice(0, root.activeCall ? 3 : 5)
+                model: box.calls.slice(0, callList.rowCapacity)
 
                 RowLayout {
                     id: row
@@ -310,7 +321,7 @@ Item {
                     objectName: "fritzBoxCall" + index
                     readonly property string callerText: root.caller(modelData)
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.px(28)
+                    Layout.preferredHeight: callList.rowHeight
                     spacing: root.px(10)
 
                     Text {
@@ -362,7 +373,7 @@ Item {
         Text {
             objectName: "fritzBoxMonitorHint"
             Layout.fillWidth: true
-            visible: root.connected && !box.callMonitorConnected
+            visible: root.connected && !box.callMonitorConnected && root.height >= root.px(200)
             wrapMode: Text.WordWrap
             text: qsTr("Dial #96*5* on a phone at the FRITZ!Box to see calls as they ring.")
             color: Qt.alpha(Material.foreground, 0.45)
