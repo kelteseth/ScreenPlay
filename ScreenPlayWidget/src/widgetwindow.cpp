@@ -74,7 +74,13 @@ WidgetWindow::WidgetWindow(
     if (!m_debugMode) {
         m_sdk = std::make_unique<ScreenPlaySDK>(appID, type);
         m_sdk->setMainAppPID(mainAppPID);
-        QObject::connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, &WidgetWindow::qmlExit);
+        QObject::connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, [this]() {
+            emit qmlExit();
+            // The QML fade-out is what normally quits, but its animator never
+            // runs in a window that was not shown yet, e.g. a widget removed
+            // while it was still loading. Without this it would never exit.
+            QTimer::singleShot(2000, this, &WidgetWindow::destroyThis);
+        });
         QObject::connect(m_sdk.get(), &ScreenPlaySDK::incomingMessage, this, &WidgetWindow::messageReceived);
         sdk()->start();
         // Do not trigger position changed save reuqest on startup

@@ -52,7 +52,10 @@ void ScreenPlaySDK::start()
 
     m_socket.connectToServer(QString::fromStdString(ScreenPlay::ipcServerName()));
     if (!m_socket.waitForConnected(1000)) {
-        disconnected();
+        qCWarning(screenPlaySDK) << "Unable to connect to ScreenPlay:" << m_socket.errorString();
+        // disconnected() ignores a socket that never connected, but the
+        // process still has to close: nothing else would ever end it.
+        emit sdkDisconnected();
     }
 }
 

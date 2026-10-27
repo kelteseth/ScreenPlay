@@ -91,7 +91,12 @@ void BaseWindow::connectToMainApp()
         m_sdk->setMainAppPID(m_mainAppPID);
         connect(m_sdk.get(), &ScreenPlaySDK::incomingMessage, this, &BaseWindow::messageReceived);
         connect(m_sdk.get(), &ScreenPlaySDK::replaceWallpaper, this, &BaseWindow::replaceWallpaper);
-        connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, &BaseWindow::destroyThis);
+        connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, [this]() {
+            destroyThis();
+            // destroyThis() only starts the QML exit fade (1 s), whose last
+            // step calls terminate(). Quit anyway if that never completes.
+            QTimer::singleShot(3000, this, &BaseWindow::terminate);
+        });
         sdk()->start();
     }
 }
