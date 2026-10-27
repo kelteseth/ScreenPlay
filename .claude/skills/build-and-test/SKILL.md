@@ -230,3 +230,13 @@ For a C++ change: format (`uv run Tools/check_format_cpp.py`) → build →
 relevant `tst_*` → UI suite if the change is user-visible. For QML: format →
 build `ScreenPlayApp` → UI suite or a live chuck check. Report what you ran and
 what it printed. "It builds" is not "it works".
+
+**Run only the tests that cover what you changed**, not whole files or the
+whole suite. Each UI test starts its own app process, so a broad run costs
+minutes and tells you nothing extra. Pick tests with `-k`:
+`uv run pytest test_accounts.py -k open_accounts -q`. If no test touches the
+change, check it live with chuck instead. Run the broad suite only when asked.
+
+The build links `ScreenPlayApp.exe`, which fails with `LNK1104` while the app
+is open. Tests then run the old exe, so their result says nothing about the
+change. Ask the user to close the app first.

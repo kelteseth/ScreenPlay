@@ -191,3 +191,8 @@ What the plugin cannot know:
   writing a one-off.
 - `uint64` IDs (`publishedFileID`, `workshopid`) are coerced to `String` before
   JS touches them. A JS number is a double and loses precision on a real Steam ID.
+- **Look up the Qt 6.12 docs (Qt docs MCP) before hand-writing view math.**
+  Recent Qt keeps adding helpers that training data misses. Example: to scroll
+  a `Flickable` to an item, use `flickToChild(item, Flickable.AlignVCenter)` /
+  `positionViewAtChild` (Qt 6.11), not a `NumberAnimation` on `contentY` with
+  `mapToItem` arithmetic.
