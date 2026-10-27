@@ -12,8 +12,7 @@ config_version=5
 
 config/name="Fjord"
 run/main_scene="res://wallpaper.tscn"
-config/features=PackedStringArray("4.2", "Mobile")
-config/icon="res://icon.svg"
+config/features=PackedStringArray("4.7", "Mobile")
 
 [rendering]
 

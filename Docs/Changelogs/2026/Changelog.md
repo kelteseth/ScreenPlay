@@ -351,6 +351,10 @@ Period: 2026-01-01 – present
 **Content editing**
 - **Edit installed content in place.** A new "Edit…" entry in the installed content menu (for your own content; shipped examples and Workshop items are not editable) opens a popup to change an item's title, description and tags, and to capture a fresh preview image straight from running QML content — with a frame-scrub slider for video wallpapers. The installed grid refreshes its thumbnail as soon as a preview changes (a `previewRevision` token busts the image cache), and previews are overwritten in place so the file watcher keeps firing. A captured preview is only written when you press Save. A picked image is re-encoded, so a JPEG really becomes `preview.png`, and a file that cannot be decoded is rejected without touching the existing preview. ([`05c4dc7b`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/05c4dc7b))
 
+**Wallpapers**
+- **Fjord Cave Godot wallpaper**: a warm campfire in a cave high above a fjord at sunset, with snow blowing past the entrance, an aurora and a crackling fire. Fog, sun, sky, aurora, water, fire, snow and the fire sound can be changed in the wallpaper settings.
+- **Godot wallpapers get their own settings**: the settings in a Godot wallpaper's `project.json` now reach the running scene, which applies them in a `set_wallpaper_property(key, value)` function. They are applied again when the scene reloads.
+
 #### Fixed
 
 **System info**
