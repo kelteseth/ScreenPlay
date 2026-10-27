@@ -24,54 +24,65 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
     , m_settings(settings)
     , m_wallpaperData(wallpaperData)
 {
-    Util util;
-    std::optional<QJsonObject> projectOpt = util.openJsonFileToObject(m_wallpaperData.absolutePath() + "/project.json");
-    if (projectOpt.has_value()) {
-        m_projectJson = projectOpt.value();
-    }
+    loadProject();
+}
+
+/*!
+    \brief Reads the project.json of the current wallpaper data and rebuilds
+    the settings model from it.
+*/
+void ScreenPlayWallpaper::loadProject()
+{
+    m_projectJson = Util().openJsonFileToObject(m_wallpaperData.absolutePath() + "/project.json").value_or(QJsonObject { });
 
     QJsonObject projectSettingsListModelProperties;
     if (m_wallpaperData.type() == ContentTypes::InstalledType::VideoWallpaper) {
         projectSettingsListModelProperties.insert("volume", m_wallpaperData.volume());
-    } else {
-        // Load base settings from project.json
-        if (auto obj = util.openJsonFileToObject(m_wallpaperData.absolutePath() + "/project.json")) {
-            if (obj->contains("properties")) {
-                projectSettingsListModelProperties = obj->value("properties").toObject();
+    } else if (m_projectJson.contains("properties")) {
+        projectSettingsListModelProperties = m_projectJson.value("properties").toObject();
 
-                // Apply any user-modified properties over the base settings
-                const QJsonObject& userProperties = m_wallpaperData.properties();
-                for (auto it = userProperties.begin(); it != userProperties.end(); ++it) {
-                    const QString& category = it.key();
-                    const QJsonObject& categoryProperties = it.value().toObject();
+        // Apply any user-modified properties over the base settings
+        const QJsonObject& userProperties = m_wallpaperData.properties();
+        for (auto it = userProperties.begin(); it != userProperties.end(); ++it) {
+            const QString& category = it.key();
+            const QJsonObject& categoryProperties = it.value().toObject();
 
-                    // If this category exists in project settings, merge the properties
-                    if (projectSettingsListModelProperties.contains(category)) {
-                        QJsonObject baseCategory = projectSettingsListModelProperties[category].toObject();
+            // If this category exists in project settings, merge the properties
+            if (projectSettingsListModelProperties.contains(category)) {
+                QJsonObject baseCategory = projectSettingsListModelProperties[category].toObject();
 
-                        // Update each property in the category
-                        for (auto propIt = categoryProperties.begin(); propIt != categoryProperties.end(); ++propIt) {
-                            const QString& property = propIt.key();
-                            if (baseCategory.contains(property)) {
-                                QJsonObject propObj = baseCategory[property].toObject();
-                                propObj["value"] = propIt.value();
-                                baseCategory[property] = propObj;
-                            }
-                        }
-
-                        projectSettingsListModelProperties[category] = baseCategory;
+                // Update each property in the category
+                for (auto propIt = categoryProperties.begin(); propIt != categoryProperties.end(); ++propIt) {
+                    const QString& property = propIt.key();
+                    if (baseCategory.contains(property)) {
+                        QJsonObject propObj = baseCategory[property].toObject();
+                        propObj["value"] = propIt.value();
+                        baseCategory[property] = propObj;
                     }
                 }
+
+                projectSettingsListModelProperties[category] = baseCategory;
             }
         }
     }
 
+    m_projectSettingsListModel.reset();
     if (!projectSettingsListModelProperties.isEmpty()) {
         m_projectSettingsListModel = std::make_shared<ProjectSettingsListModel>();
         m_projectSettingsListModel->init(m_wallpaperData.type(), projectSettingsListModelProperties);
     }
+}
 
-    // Set up wallpaper-specific arguments
+/*!
+    \brief Builds the command line for the current wallpaper data.
+
+    A timeline section keeps its ScreenPlayWallpaper across closes and
+    restarts, and a live replace hands a running one to another section with
+    new data. So the arguments are built on every start(), never cached from
+    the constructor, or a restart launches the old content.
+*/
+QStringList ScreenPlayWallpaper::appArguments() const
+{
     QString tmpScreenNumber;
     if (m_wallpaperData.monitors().length() > 1) {
         for (const int number : m_wallpaperData.monitors()) {
@@ -87,7 +98,7 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
 
     const QString screens = "{" + tmpScreenNumber + "}";
 
-    m_appArgumentsList = QStringList {
+    QStringList arguments {
         "--screens", screens,
         "--projectpath", m_wallpaperData.absolutePath(),
         "--appID", m_appID,
@@ -100,31 +111,31 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
 
     const bool hasReapplySpacesValue = m_settings->desktopEnvironment() == Settings::DesktopEnvironment::OSX && m_settings->macReapplySpaces();
     if (hasReapplySpacesValue) {
-        m_appArgumentsList.append({ "--reapplyspaces", "true" });
+        arguments.append({ "--reapplyspaces", "true" });
     }
 
     // Fixes issue 84 media key overlay in Qt apps
     if (m_wallpaperData.type() != ContentTypes::InstalledType::GodotWallpaper) {
-        m_appArgumentsList.append(" --disable-features=HardwareMediaKeyHandling");
+        arguments.append(" --disable-features=HardwareMediaKeyHandling");
 
         // Add graphics API argument (not for Godot wallpapers)
-        m_appArgumentsList.append({ "--graphicsapi", QString::number(static_cast<int>(m_settings->graphicsApi())) });
+        arguments.append({ "--graphicsapi", QString::number(static_cast<int>(m_settings->graphicsApi())) });
 
         // Per-wallpaper fps limit overrides the global default; -1 inherits it.
         const int fpsLimit = m_wallpaperData.fpsLimit() >= 0 ? m_wallpaperData.fpsLimit() : m_settings->wallpaperFpsLimit();
         if (fpsLimit > 0) {
-            m_appArgumentsList.append({ "--fpslimit", QString::number(fpsLimit) });
+            arguments.append({ "--fpslimit", QString::number(fpsLimit) });
         }
     }
 
     // Add anonymous telemetry setting
-    m_appArgumentsList.append({ "--anonymoustelemetry", m_settings->anonymousTelemetry() ? "true" : "false" });
+    arguments.append({ "--anonymoustelemetry", m_settings->anonymousTelemetry() ? "true" : "false" });
 
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
         if (m_projectJson.contains("version")) {
             const quint64 version = m_projectJson.value("version").toInt();
             const QString packageFileName = QString("project-v%1.zip").arg(version);
-            m_appArgumentsList.append({ "--projectPackageFile", packageFileName });
+            arguments.append({ "--projectPackageFile", packageFileName });
         }
 
         // Add FPS limit argument for Godot wallpapers
@@ -161,10 +172,10 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
             fpsValue = "vsync";
             break;
         }
-        m_appArgumentsList.append({ "--fps", fpsValue });
+        arguments.append({ "--fps", fpsValue });
 
         // Add 3D scale argument
-        m_appArgumentsList.append({ "--3d-scale", QString::number(m_wallpaperData.godot3DScale()) });
+        arguments.append({ "--3d-scale", QString::number(m_wallpaperData.godot3DScale()) });
 
         // Add 3D scale mode argument
         QString scaleModeValue;
@@ -179,7 +190,7 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
             scaleModeValue = "2";
             break;
         }
-        m_appArgumentsList.append({ "--3d-scale-mode", scaleModeValue });
+        arguments.append({ "--3d-scale-mode", scaleModeValue });
 
         // Add rendering driver argument
         QString renderingDriver;
@@ -197,17 +208,17 @@ ScreenPlayWallpaper::ScreenPlayWallpaper(
             renderingDriver = "opengl3_angle";
             break;
         }
-        m_appArgumentsList.append({ "--rendering-driver", renderingDriver });
+        arguments.append({ "--rendering-driver", renderingDriver });
     }
+
+    return arguments;
 }
 
 bool ScreenPlayWallpaper::start()
 {
     setState(ScreenPlayEnums::AppState::Starting);
 
-    // Update dynamic arguments with current values before starting
-    // This ensures restarted wallpapers receive the latest settings
-    updateDynamicArguments();
+    m_appArgumentsList = appArguments();
 
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
         QString godotWallpaperPath = m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
@@ -466,7 +477,7 @@ bool ScreenPlayWallpaper::replaceLive(const WallpaperData wallpaperData)
         return false;
     }
 
-    m_wallpaperData = wallpaperData;
+    applyWallpaperData(wallpaperData);
 
     // Resolve -1 (inherit) to the global default; a negative value has no
     // meaning to the wallpaper process.
@@ -487,11 +498,6 @@ bool ScreenPlayWallpaper::replaceLive(const WallpaperData wallpaperData)
     // command carries everything main.gd's replace handler needs to swap the
     // content and re-apply the Godot settings (fps, 3D scale/mode).
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
-        // Resolve the package file for the *new* wallpaper from its project.json;
-        // m_projectJson still holds the previous wallpaper's data at this point.
-        if (auto projectOpt = Util().openJsonFileToObject(m_wallpaperData.absolutePath() + "/project.json")) {
-            m_projectJson = projectOpt.value();
-        }
         if (m_projectJson.contains("version")) {
             const quint64 version = m_projectJson.value("version").toInt();
             obj.insert("projectPackageFile", QString("project-v%1.zip").arg(version));
@@ -544,30 +550,16 @@ bool ScreenPlayWallpaper::setWallpaperData(const WallpaperData wallpaperData)
         qCCritical(screenPlayWallpaper) << "setWallpaperData was called on a live wallpaper. This will not work";
         return false;
     }
-    m_wallpaperData = wallpaperData;
+    applyWallpaperData(wallpaperData);
     return true;
 }
 
-/*!
-    \brief Updates command-line arguments with current wallpaper settings.
-
-    The command-line arguments (m_appArgumentsList) are built once in the
-    constructor with initial values. When the user changes settings like
-    volume or fillmode, m_wallpaperData is updated but m_appArgumentsList
-    is not. This function refreshes the dynamic arguments before start()
-    so that restarted wallpapers (e.g., after a crash) receive the latest
-    user-configured values instead of the stale initial ones.
-*/
-void ScreenPlayWallpaper::updateDynamicArguments()
+void ScreenPlayWallpaper::applyWallpaperData(const WallpaperData& wallpaperData)
 {
-    auto updateArg = [this](const QString& key, const QString& value) {
-        int i = m_appArgumentsList.indexOf(key);
-        if (i >= 0 && i + 1 < m_appArgumentsList.size())
-            m_appArgumentsList[i + 1] = value;
-    };
-
-    updateArg("--volume", QString::number(static_cast<double>(m_wallpaperData.volume())));
-    updateArg("--fillmode", QVariant::fromValue(m_wallpaperData.fillMode()).toString());
+    m_wallpaperData = wallpaperData;
+    // absolutePath() and type() read the base class copy.
+    m_contentData = wallpaperData;
+    loadProject();
 }
 
 void ScreenPlayWallpaper::setMonitors(QVector<int> monitors)

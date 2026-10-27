@@ -39,6 +39,7 @@ public:
     bool setWallpaperData(const WallpaperData wallpaperData);
     bool replaceLive(const WallpaperData wallpaperData);
     const WallpaperData wallpaperData() const { return m_wallpaperData; }
+    QStringList appArguments() const;
 
     // Getters for WallpaperData properties
     QVector<int> monitors() const { return m_wallpaperData.monitors(); }
@@ -90,7 +91,8 @@ protected:
 
 private:
     void syncAllProperties();
-    void updateDynamicArguments();
+    void applyWallpaperData(const WallpaperData& wallpaperData);
+    void loadProject();
 
 private:
     const std::shared_ptr<Settings> m_settings;
