@@ -357,6 +357,9 @@ Period: 2026-01-01 – present
 
 #### Fixed
 
+**Wallpapers**
+- **Video wallpapers no longer fast forward after the PC wakes from sleep** on Windows. Qt's FFmpeg player kept its clock running during sleep and then raced through the video to catch up. The wallpaper now notices the resume and resyncs the video at its current position.
+
 **System info**
 - **`NetworkInterface` started with a huge speed spike.** Its first sample was timed against a timestamp taken a millisecond earlier, so the bytes counted since boot were reported as the speed of that millisecond. The first sample now only primes the counters.
 - **`Uptime` reported overlapping units.** `hours`, `days` and `years` were running totals rather than the remainder within the next larger unit, so a machine up for one day and two hours reported `DAYS 1` next to `HOURS 26`. `widget_system_stats` prints them together, so it read as nonsense. Each value is now the remainder within its parent unit.
