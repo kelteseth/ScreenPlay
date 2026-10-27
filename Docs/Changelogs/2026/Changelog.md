@@ -439,6 +439,9 @@ Period: 2026-01-01 – present
 **Quitting**
 - **Quitting shows a closing screen.** While the running wallpapers and widgets close, the window shows "Closing ScreenPlay" with a progress bar instead of briefly showing the empty widget and wallpaper pages. `App.isExiting` tells QML that the shutdown has started.
 
+**Settings page**
+- **The settings page has a sidebar.** It lists every section and its settings; a click scrolls there, and the entry of the part you are reading stays highlighted. The settings use the full width of the window.
+
 **App settings**
 - **App settings moved from the Windows registry to an INI file.** The `QSettings` store is now a `settings.ini` next to `profiles.json`, one location on every platform. Clean break — old registry values are not migrated. `Util::settingsFilePath()` is the single source for the path. ([`7f1618c5`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/7f1618c5))
 

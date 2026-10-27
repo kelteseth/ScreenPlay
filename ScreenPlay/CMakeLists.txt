@@ -133,8 +133,10 @@ set(QML
     qml/Settings/SettingsExpander.qml
     qml/Settings/SettingsHeader.qml
     qml/Settings/SettingsHorizontalSeperator.qml
+    qml/Settings/SettingsNavigation.qml
     qml/Settings/SettingsPage.qml
     qml/Settings/SettingsPhone.qml
+    qml/Settings/SettingsScrollAnimation.qml
     qml/Settings/SettingsView.qml
     qml/Workshop/WorkshopView.qml)
 
