@@ -131,7 +131,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     source: monitor.modelData.previewImage === "" ? "" : Qt.resolvedUrl("file:///" + monitor.modelData.previewImage)
-                    sourceSize: Qt.size(width, height)
+                    // A size tied to the item would reload the image, hiding it,
+                    // on every pixel the minimap gets resized.
+                    sourceSize.width: 1280
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     visible: status === Image.Ready
@@ -223,7 +225,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 2
                         source: marker.previewSource
-                        sourceSize: Qt.size(width * 2, height * 2)
+                        sourceSize.width: 512
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         visible: status === Image.Ready

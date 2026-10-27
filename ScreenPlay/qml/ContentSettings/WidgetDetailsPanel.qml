@@ -7,7 +7,7 @@ import QtQuick.Controls.Material.impl
 import QtQuick.Layouts
 import ScreenPlay
 
-// Preview, size and settings of the widget selected on the minimap.
+// Size and settings of the widget selected on the minimap.
 Rectangle {
     id: root
     objectName: "widgetDetailsPanel"
@@ -37,32 +37,6 @@ Rectangle {
         anchors.margins: 20
         spacing: 16
         visible: root.widget !== null
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: width * 9 / 16
-            radius: 4
-            color: Material.theme === Material.Light ? "#eceef2" : "#12151c"
-            clip: true
-
-            Image {
-                id: preview
-                anchors.fill: parent
-                source: root.widget && root.widget.previewImage ? Qt.resolvedUrl("file:///" + root.widget.absolutePath + "/" + root.widget.previewImage) : ""
-                sourceSize: Qt.size(width * 2, height * 2)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-            ColorImage {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                visible: preview.status !== Image.Ready
-                source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_widgets.svg"
-                sourceSize: Qt.size(32, 32)
-                color: Material.secondaryTextColor
-            }
-        }
 
         ColumnLayout {
             Layout.fillWidth: true

@@ -44,39 +44,66 @@ Item {
         }
     }
 
-    RowLayout {
-        anchors.fill: parent
-        anchors.margins: 20
-        spacing: 20
+    SplitView {
+        objectName: "widgetsSettingsSplit"
+        orientation: Qt.Horizontal
         visible: root.widgets.length > 0
 
-        Card {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        anchors {
+            fill: parent
+            margins: 20
+        }
 
-            ColumnLayout {
+        handle: Item {
+            objectName: "widgetsSettingsSplitHandle"
+            implicitWidth: 20
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 4
+                height: 48
+                radius: 2
+                color: parent.SplitHandle.pressed || parent.SplitHandle.hovered ? Material.accent : Material.dividerColor
+            }
+        }
+
+        // The layer effect item is created as a sibling of its source, so
+        // without these wrappers SplitView would adopt it as an extra pane.
+        Item {
+            SplitView.fillWidth: true
+            SplitView.minimumWidth: 400
+
+            Card {
                 anchors.fill: parent
-                anchors.margins: 20
-                spacing: 12
 
-                SectionLabel {
-                    text: qsTr("Your desktop")
-                }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 12
 
-                WidgetMinimap {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    widgets: root.widgets
-                    selectedAppID: root.selectedAppID
-                    onSelected: appID => root.select(appID)
+                    SectionLabel {
+                        text: qsTr("Your desktop")
+                    }
+
+                    WidgetMinimap {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        widgets: root.widgets
+                        selectedAppID: root.selectedAppID
+                        onSelected: appID => root.select(appID)
+                    }
                 }
             }
         }
 
-        WidgetDetailsPanel {
-            Layout.preferredWidth: 380
-            Layout.fillHeight: true
-            widget: root.selectedWidget
+        Item {
+            SplitView.preferredWidth: 440
+            SplitView.minimumWidth: 340
+
+            WidgetDetailsPanel {
+                anchors.fill: parent
+                widget: root.selectedWidget
+            }
         }
     }
 
