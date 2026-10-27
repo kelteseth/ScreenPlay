@@ -398,3 +398,136 @@ async def child_client(port: int, timeout_s: float = 15) -> AsyncIterator[ChuckC
             await client.__aexit__(None, None, None)
         return
     pytest.fail(f"could not connect to the child tester on port {port}: {last}")
+
+
+def _window_of_port(port: int) -> int | None:
+    """The largest visible top-level window of the process listening on port.
+    Windows only."""
+    import ctypes
+    import ctypes.wintypes as wt
+
+    netstat = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True).stdout
+    pid = next((int(p[4]) for p in map(str.split, netstat.splitlines())
+                if len(p) >= 5 and p[1].endswith(f":{port}") and p[3] == "LISTENING"), None)
+    if pid is None:
+        return None
+    windows = []
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def visit(hwnd, _):
+        owner = wt.DWORD()
+        ctypes.windll.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and ctypes.windll.user32.IsWindowVisible(hwnd):
+            rect = wt.RECT()
+            ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
+            windows.append(((rect.right - rect.left) * (rect.bottom - rect.top), hwnd))
+        return True
+
+    ctypes.windll.user32.EnumWindows(visit, 0)
+    return max(windows, default=(0, None))[1]
+
+
+class _WindowGrabber:
+    """Draws one window, title bar included, into an image with PrintWindow.
+    Unlike a screen grab it never shows other windows that cover it."""
+
+    def __init__(self, hwnd: int) -> None:
+        import ctypes
+        import ctypes.wintypes as wt
+
+        self._ct, self._wt = ctypes, wt
+        self._user32, self._gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+        self._user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # per monitor v2, physical pixels
+        for fn, res, args in (
+            (self._user32.GetDC, ctypes.c_void_p, [ctypes.c_void_p]),
+            (self._user32.ReleaseDC, ctypes.c_int, [ctypes.c_void_p, ctypes.c_void_p]),
+            (self._user32.PrintWindow, wt.BOOL, [ctypes.c_void_p, ctypes.c_void_p, wt.UINT]),
+            (self._gdi32.CreateCompatibleDC, ctypes.c_void_p, [ctypes.c_void_p]),
+            (self._gdi32.CreateCompatibleBitmap, ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]),
+            (self._gdi32.SelectObject, ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_void_p]),
+            (self._gdi32.GetDIBits, ctypes.c_int, [ctypes.c_void_p, ctypes.c_void_p, wt.UINT, wt.UINT, ctypes.c_void_p, ctypes.c_void_p, wt.UINT]),
+            (self._gdi32.DeleteObject, wt.BOOL, [ctypes.c_void_p]),
+            (self._gdi32.DeleteDC, wt.BOOL, [ctypes.c_void_p]),
+        ):
+            fn.restype, fn.argtypes = res, args
+        self._hwnd = ctypes.c_void_p(hwnd)
+
+    def grab(self):
+        from PIL import Image
+
+        ct, wt = self._ct, self._wt
+        rect, frame = wt.RECT(), wt.RECT()
+        self._user32.GetWindowRect(self._hwnd, ct.byref(rect))
+        # The extended frame bounds leave out the invisible resize border
+        # that GetWindowRect counts in.
+        ct.windll.dwmapi.DwmGetWindowAttribute(self._hwnd, 9, ct.byref(frame), ct.sizeof(frame))
+        width, height = rect.right - rect.left, rect.bottom - rect.top
+        screen = self._user32.GetDC(None)
+        dc = self._gdi32.CreateCompatibleDC(screen)
+        bitmap = self._gdi32.CreateCompatibleBitmap(screen, width, height)
+        self._gdi32.SelectObject(dc, bitmap)
+        self._user32.PrintWindow(self._hwnd, dc, 2)  # PW_RENDERFULLCONTENT, needed for GPU-drawn windows
+        header = (ct.c_uint32 * 10)(40, width, ct.c_uint32(-height).value, 1 | (32 << 16), 0, 0, 0, 0, 0, 0)
+        pixels = ct.create_string_buffer(width * height * 4)
+        self._gdi32.GetDIBits(dc, bitmap, 0, height, pixels, header, 0)
+        self._gdi32.DeleteObject(bitmap)
+        self._gdi32.DeleteDC(dc)
+        self._user32.ReleaseDC(None, screen)
+        image = Image.frombuffer("RGB", (width, height), pixels.raw, "raw", "BGRX", 0, 1)
+        left, top = frame.left - rect.left, frame.top - rect.top
+        return image.crop((left, top, left + (frame.right - frame.left) // 2 * 2, top + (frame.bottom - frame.top) // 2 * 2))
+
+
+@asynccontextmanager
+async def record_window(client: ChuckClient, port: int, name: str, fps: int = 30) -> AsyncIterator[None]:
+    """Records the window behind client (tester port port) to
+    <SCREENPLAY_RECORD_DIR>/<name>.mp4 while the block runs. Does nothing when
+    SCREENPLAY_RECORD_DIR is not set, so normal test runs stay fast.
+
+    On Windows the whole window is recorded, title bar included, and only
+    that window, even when others cover it. Elsewhere the frames are chuck
+    screenshots of the window content."""
+    out_dir = os.environ.get("SCREENPLAY_RECORD_DIR")
+    if not out_dir:
+        yield
+        return
+    out = Path(out_dir) / f"{name}.mp4"
+    hwnd = _window_of_port(port) if sys.platform == "win32" else None
+    grabber = _WindowGrabber(hwnd) if hwnd else None
+    frames_dir = Path(out_dir) / f"{name}_frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    for old in frames_dir.glob("*.png"):
+        old.unlink()
+    stop = asyncio.Event()
+
+    def save_frame(path: Path) -> None:
+        grabber.grab().save(path, compress_level=1)
+
+    async def grab() -> tuple[int, float]:
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        count = 0
+        while not stop.is_set():
+            path = frames_dir / f"{count:05d}.png"
+            if grabber:
+                await asyncio.to_thread(save_frame, path)
+            else:
+                await client.screenshot(save_to=path)
+            count += 1
+            await asyncio.sleep(max(0.0, count / fps - (loop.time() - start)))
+        return count, loop.time() - start
+
+    task = asyncio.create_task(grab())
+    try:
+        yield
+    finally:
+        stop.set()
+        count, seconds = await task
+    # Grabbing a big window can be slower than fps; encode at the rate that was
+    # really reached so the clip plays in real time.
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-framerate", f"{count / seconds:.3f}", "-i", str(frames_dir / "%05d.png"),
+         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-r", str(fps), "-c:v", "libx264", "-crf", "23",
+         "-preset", "slow", "-movflags", "+faststart", "-an", str(out)],
+        check=True,
+    )
