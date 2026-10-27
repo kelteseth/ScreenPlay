@@ -49,10 +49,10 @@ set(QML_PLUGIN_SOURCES
     src/sipengine.cpp
     src/sipengine.h
     src/sipphone.cpp
+    src/tr064client.cpp
     src/twitch.cpp
     src/twitchaccountlogin.cpp
     src/twitchapi.cpp
-    src/tr064client.cpp
     src/twitchapi.h
     src/weather.cpp)
 

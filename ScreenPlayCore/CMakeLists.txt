@@ -159,8 +159,8 @@ set(RESOURCES
     assets/icons/icon_arrow_right.svg
     assets/icons/icon_build.svg
     assets/icons/icon_cached.svg
-    assets/icons/icon_call.svg
     assets/icons/icon_cake.svg
+    assets/icons/icon_call.svg
     assets/icons/icon_cancel_presentation.svg
     assets/icons/icon_close.svg
     assets/icons/icon_close_black_24dp.svg
