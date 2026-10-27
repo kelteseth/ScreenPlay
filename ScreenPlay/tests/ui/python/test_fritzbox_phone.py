@@ -458,8 +458,9 @@ async def test_phone_incoming_call(harness_port: int, tmp_path: Path) -> None:
                 await _wait_text(widget, "fritzBoxPhoneRemoteName", "Anna Berger", timeout_s=10)
                 assert await _text(widget, "fritzBoxPhoneRemoteNumber") == "0301234567"
                 await asyncio.sleep(0.8)
-                await widget.screenshot(save_to=tmp_path / "phone_incoming.png")
-                print(f"screenshot: {tmp_path / 'phone_incoming.png'}")
+                # The frame the widget's preview.png is taken from.
+                await widget.screenshot(save_to=tmp_path / "fritzbox_phone_preview.png")
+                print(f"screenshot: {tmp_path / 'fritzbox_phone_preview.png'}")
 
                 await widget.click("fritzBoxPhoneAnswer")
                 ok = await sip.expect(lambda m: m.status == 200 and m.cseq_method == "INVITE")
@@ -513,9 +514,8 @@ async def test_phone_outgoing_call(harness_port: int, tmp_path: Path) -> None:
                 await _leave_edit_mode(app)
                 await _wait_text(widget, "fritzBoxPhoneCallName0", "Anna Berger", timeout_s=10)
                 await asyncio.sleep(0.5)
-                # The frame the widget's preview.png is taken from.
-                await widget.screenshot(save_to=tmp_path / "fritzbox_phone_preview.png")
-                print(f"screenshot: {tmp_path / 'fritzbox_phone_preview.png'}")
+                await widget.screenshot(save_to=tmp_path / "phone_recent.png")
+                print(f"screenshot: {tmp_path / 'phone_recent.png'}")
 
                 await widget.click("fritzBoxPhoneTabKeypad")
                 for digit in "01715550123":
