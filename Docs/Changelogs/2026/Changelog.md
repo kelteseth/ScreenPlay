@@ -315,6 +315,7 @@ Period: 2026-01-01 – present
 
 **Wallpapers & widgets**
 - **Video wallpapers fast forwarded after the PC woke from sleep** on Windows.
+- **The wallpaper disappeared after the PC woke from sleep** on Windows, or when Explorer restarted. It now comes back on its own.
 - **Widgets came to the front** on Windows and macOS. They now stay below your app windows. On Linux they are frameless and out of the taskbar.
 - **Widgets and wallpapers kept running** after ScreenPlay let go of them.
 - **A widget closed with its close button came back** on the next start.

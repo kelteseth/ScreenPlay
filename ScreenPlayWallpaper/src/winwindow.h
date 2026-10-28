@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <QAbstractNativeEventFilter>
 #include <QDebug>
 #include <QObject>
 #include <QQmlContext>
@@ -21,11 +22,12 @@
 
 namespace ScreenPlay {
 
-class WinWindow : public BaseWindow {
+class WinWindow : public BaseWindow, public QAbstractNativeEventFilter {
     Q_OBJECT
 
 public:
     WallpaperExit::Code start() override;
+    bool nativeEventFilter(const QByteArray& eventType, void* message, qintptr* result) override;
 
 public slots:
     void setVisible(bool show) override;
@@ -39,6 +41,7 @@ private:
     void setupWallpaperForAllScreens();
     void setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
     void configureWindowGeometry();
+    void recreateWindow();
     std::tuple<int, QString> mapVirtualKeyToQtKey(UINT vkCode);
 
 private slots:
@@ -50,5 +53,6 @@ private:
     WindowsIntegration m_windowsIntegration;
     QTimer m_checkForFullScreenWindowTimer;
     QTimer m_reconfigureTimer;
+    bool m_terminating = false;
 };
 }
