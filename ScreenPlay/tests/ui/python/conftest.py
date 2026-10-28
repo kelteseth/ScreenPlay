@@ -131,16 +131,19 @@ def _wipe_sandbox_profile() -> None:
         profile.unlink(missing_ok=True)
 
 
-def _seed_sandbox_profile(profile: dict) -> None:
+def _seed_sandbox_profile(profile: dict | bytes) -> None:
     path = sandbox_profile_path()
     if path is None:
         pytest.skip("isolated appdata path is not known on this platform")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(profile, indent=4), encoding="utf-8")
+    if isinstance(profile, bytes):
+        path.write_bytes(profile)
+    else:
+        path.write_text(json.dumps(profile, indent=4), encoding="utf-8")
 
 
 @contextmanager
-def _run_app(profile: dict | None = None) -> Iterator[int]:
+def _run_app(profile: dict | bytes | None = None) -> Iterator[int]:
     app_exe = _find_app()
     port = _pick_free_port()
     if profile is None:
@@ -209,7 +212,8 @@ def harness_port(tmp_path: Path) -> Iterator[int]:
 @pytest.fixture
 def seeded_profile_harness(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[int]:
     """Run the app with profiles.json pre-seeded from the indirect parameter,
-    a callable that receives tmp_path and returns the profile dict.
+    a callable that receives tmp_path and returns the profile dict, or raw
+    bytes to seed a broken file.
 
         @pytest.mark.parametrize("seeded_profile_harness", [make_profile], indirect=True)
     """

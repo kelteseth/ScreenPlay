@@ -15,6 +15,7 @@
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QRandomGenerator>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <algorithm>
@@ -70,16 +71,26 @@ std::optional<QJsonObject> Util::openJsonFileToObject(const QString& path) const
 */
 bool Util::writeJsonObjectToFile(const QString& absoluteFilePath, const QJsonObject& object, bool truncate)
 {
-    QFile configTmp;
-    configTmp.setFileName(absoluteFilePath);
-    QIODevice::OpenMode openMode;
+    // Truncating the real file in place leaves it empty or zero-filled when the
+    // system dies before the cache is flushed. QSaveFile syncs a temp file and
+    // swaps it in, so a crash keeps either the old or the new content.
     if (truncate) {
-        openMode = QIODevice::ReadWrite | QIODevice::Truncate;
-    } else {
-        openMode = QIODevice::ReadWrite | QIODevice::Append;
+        QSaveFile file(absoluteFilePath);
+        if (!file.open(QIODevice::WriteOnly)) {
+            qCWarning(coreUtil) << "Could not open out file!" << file.errorString();
+            return false;
+        }
+        file.write(QJsonDocument(object).toJson());
+        if (!file.commit()) {
+            qCWarning(coreUtil) << "Could not write" << absoluteFilePath << file.errorString();
+            return false;
+        }
+        return true;
     }
 
-    if (!configTmp.open(openMode)) {
+    QFile configTmp;
+    configTmp.setFileName(absoluteFilePath);
+    if (!configTmp.open(QIODevice::ReadWrite | QIODevice::Append)) {
         qCWarning(coreUtil) << "Could not open out file!" << configTmp.errorString();
         return false;
     }

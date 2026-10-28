@@ -109,6 +109,9 @@ void ScreenPlayManager::init(
     if (!loadProfiles()) {
         qCInfo(screenPlayManager) << "Reset default profiles.json at:" << m_globalVariables->localSettingsPath();
         m_settings->writeDefaultProfiles();
+        // Writing the file alone leaves the timeline empty until the next start.
+        if (!loadProfiles())
+            qCCritical(screenPlayManager) << "Could not load the default profiles.json";
     }
 }
 

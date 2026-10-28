@@ -7,6 +7,9 @@ fix the profile was then saved with the gap, and no section was active while
 the clock was inside it. Now the neighbouring section is stretched over the
 gap, the current time always has an active section, and the repaired timeline
 is written back to profiles.json.
+
+A profiles.json that cannot be parsed at all (zero-filled or cut off by a
+crash) is reset to the default and loaded, so the timeline is never empty.
 """
 from __future__ import annotations
 
@@ -117,3 +120,31 @@ async def test_unloadable_section_does_not_leave_a_gap(
         await app.wait(MANAGER, property="activeTimelineIndex", value=_index_for_now(expected), timeout=5000)
 
         assert await _saved_ranges() == expected
+
+
+def zero_filled_profile(tmp_path: Path) -> bytes:
+    # What a hard reset leaves behind when the file size was written but the
+    # data never reached the disk.
+    return b"\0" * 4096
+
+
+def truncated_profile(tmp_path: Path) -> bytes:
+    return json.dumps(missing_last_section(tmp_path)).encode()[:120]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "seeded_profile_harness",
+    [zero_filled_profile, truncated_profile],
+    indirect=True,
+    ids=["zero_filled", "truncated"],
+)
+async def test_broken_profile_resets_to_one_timeline(seeded_profile_harness: int) -> None:
+    # Before the fix the default profiles.json was written, but not loaded,
+    # so the timeline stayed empty until the next start.
+    async with ChuckClient(port=seeded_profile_harness) as app:
+        await app.wait(MANAGER, property="timelineSectionCount", value=1, timeout=10000)
+        await app.wait(MANAGER, property="activeTimelineIndex", value=0, timeout=5000)
+
+    profile = json.loads(sandbox_profile_path().read_text(encoding="utf-8"))
+    assert len(profile["profiles"][0]["timelineWallpaper"]) == 1

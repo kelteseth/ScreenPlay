@@ -328,6 +328,7 @@ Period: 2026-01-01 – present
 - **Wrong values**: a network speed spike at start, overlapping uptime units, drives shown as read-only, and the wrong GPU name.
 
 **App**
+- **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.
 - **Loading the Installed list could crash the app.**
 - **The Steam version could not find the Workshop folder** outside a Steam library. The "no content folder" popup now helps you pick one.
 - **Settings ▸ Set save location** saved the wrong folder.
