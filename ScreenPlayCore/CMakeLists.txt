@@ -208,6 +208,8 @@ set(RESOURCES
     assets/icons/icon_thumb_up.svg
     assets/icons/icon_upload.svg
     assets/icons/icon_video_settings.svg
+    assets/icons/icon_video_settings_cog.svg
+    assets/icons/icon_video_settings_screen.svg
     assets/icons/icon_volume.svg
     assets/icons/icon_volume_mute.svg
     assets/icons/icon_volume_up.svg

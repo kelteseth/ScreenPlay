@@ -342,6 +342,7 @@ Period: 2026-01-01 – present
 
 #### Changed
 - **Configure tab**: content settings are a page instead of a popup. Wallpaper settings are one compact list next to the timeline.
+- **The Configure tab glows** while a wallpaper or widget runs, and lights up when one starts.
 - **Installed tabs**: Video, QML, HTML and Godot wallpapers each get a tab, and switching tabs is smoother.
 - **Example widgets redesigned**: one compact look that works in light and dark. Weather, Analog clock (now a world clock), System stats, Hacker News, The Guardian and xkcd got new layouts.
 - **Widget look**: widgets and wallpapers use the app's theme. Windows 11 and macOS widgets get a native blurred, rounded background.
