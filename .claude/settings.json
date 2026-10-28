@@ -10,6 +10,19 @@
   "enabledPlugins": {
     "qt-development-skills@qt-skills-and-tools": true
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet \"$CLAUDE_PROJECT_DIR/.claude/hooks/require_skill.py\""
+          }
+        ]
+      }
+    ]
+  },
   "skillOverrides": {
     "qt-gui-design": "off",
     "qt-development-skills:qt-gui-design": "off"

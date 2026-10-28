@@ -1,6 +1,6 @@
 ---
 name: cpp-style
-description: 'ScreenPlay C++23 / Qt 6 conventions. Load before writing, editing, refactoring or reviewing any .h or .cpp in this repo, and before proposing C++ in a plan or an answer. Covers the SPDX header, moc includes, QObject and QML exposure, Q_PROPERTY, ownership, threads and coroutines, logging categories, error handling (bool / std::optional / std::expected / Result), containers, platform guards and qdoc placement, plus the ScreenPlay-specific QML conventions. Generic Qt practice comes from the qt-development-skills plugin. Not for CMake-only or Python-only work.'
+description: 'ScreenPlay C++23 / Qt 6 conventions. Load before writing, editing, refactoring or reviewing any .h or .cpp in this repo, and before proposing C++ in a plan or an answer. Covers the SPDX header, moc includes, QObject and QML exposure, Q_PROPERTY, ownership, threads and coroutines, logging categories, error handling (bool / std::optional / std::expected / Result), containers, platform guards and qdoc placement. It does not replace qt-qml: load qt-qml before editing any .qml file. Generic Qt practice comes from the qt-development-skills plugin. Not for CMake-only or Python-only work.'
 ---
 
 # ScreenPlay C++ style

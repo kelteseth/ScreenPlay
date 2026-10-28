@@ -23,3 +23,6 @@ Qt's skills (qt-qml, qt-qml-test, qt-cpp-review, docs, ...) are NOT copied —
 they come from the `qt-development-skills` plugin enabled in
 `.claude/settings.json` (marketplace: TheQtCompanyRnD/agent-skills).
 `qt-gui-design` is disabled there via `skillOverrides`.
+
+A `PreToolUse` hook (`.claude/hooks/require_skill.py`) blocks edits to
+`.h`/`.cpp` until `cpp-style` is loaded, and to `.qml` until `qt-qml` is.
