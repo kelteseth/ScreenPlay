@@ -296,6 +296,7 @@ Period: 2026-01-01 – present
 
 **Wallpapers**
 - **Fjord Cave**: a new Godot wallpaper, a campfire in a cave above a fjord.
+- **Godot Hello World**: the Godot example is now a spinning cube under a sunset sky, with color, speed and text settings. A good start for your own Godot wallpaper.
 - **Godot wallpapers have settings**, and the same audio and system info as QML.
 
 **Content**
@@ -338,6 +339,7 @@ Period: 2026-01-01 – present
 - **Workshop pages faded to white** in the dark theme.
 
 #### Removed
+- **The AV1 "Mantissa.Xyz Loop 091" example video**: at 137 MB it was too big to ship. It stays in the repo for the video tests.
 - **The "Configure Content" button**: the Configure tab replaces it.
 - **`SearchType.Scene`**: use `QML`, `HTML` or `Godot`.
 - **WMI dependency** of `ScreenPlaySysInfo`. `CPU.socketDesignation` is now always empty.
@@ -347,6 +349,7 @@ Period: 2026-01-01 – present
 - **The Configure tab glows** while a wallpaper or widget runs, and lights up when one starts.
 - **Installed tabs**: Video, QML, HTML and Godot wallpapers each get a tab, and switching tabs is smoother.
 - **Example widgets redesigned**: one compact look that works in light and dark. Weather, Analog clock (now a world clock), System stats, Hacker News, The Guardian and xkcd got new layouts.
+- **Create ▸ Example Content**: now "Start from an Example", a grid of cards with big previews. "Add" copies an example into your library to edit it.
 - **Widget look**: widgets and wallpapers use the app's theme. Windows 11 and macOS widgets get a native blurred, rounded background.
 - **"Close all" keeps widgets closed** after a restart.
 - **Settings page**: a sidebar jumps to any section.

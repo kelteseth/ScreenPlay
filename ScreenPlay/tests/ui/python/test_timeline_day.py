@@ -18,10 +18,10 @@ import os
 import pytest
 from chuck import ChuckClient
 from helpers import (
+    EXAMPLE_QML,
     EXAMPLE_QML_PARTICLES,
     EXAMPLE_VIDEO_ASTRONAUT_VP9,
     EXAMPLE_VIDEO_NEBULA_H264,
-    EXAMPLE_VIDEO_SHAPES_AV1,
     MANAGER,
     active_wallpapers,
     find_index_by_example,
@@ -41,9 +41,9 @@ BOUNDARIES = sorted(SPLIT_ORDER)
 SECTIONS = [
     (EXAMPLE_VIDEO_NEBULA_H264, "night"),
     (EXAMPLE_QML_PARTICLES, "wake up"),
-    (EXAMPLE_VIDEO_SHAPES_AV1, "work"),
+    (EXAMPLE_QML, "work"),
     (EXAMPLE_VIDEO_ASTRONAUT_VP9, "lunch"),
-    (EXAMPLE_VIDEO_SHAPES_AV1, "work"),
+    (EXAMPLE_QML, "work"),
     (EXAMPLE_VIDEO_NEBULA_H264, "free time"),
 ]
 STEP_S = 1.0 if os.environ.get("SCREENPLAY_RECORD_DIR") else 0.0

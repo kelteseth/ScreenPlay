@@ -39,7 +39,6 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
     static const QHash<QString, ExampleContent> map {
         { "wallpaper_video_astronaut_vp9", ExampleContent::VideoAstronautVP9 },
         { "wallpaper_video_nebula_h264", ExampleContent::VideoNebulaH264 },
-        { "wallpaper_video_shapes_av1", ExampleContent::VideoShapesAV1 },
         { "wallpaper_html", ExampleContent::Html },
         { "wallpaper_qml", ExampleContent::Qml },
         { "wallpaper_qml_particles", ExampleContent::QmlParticles },

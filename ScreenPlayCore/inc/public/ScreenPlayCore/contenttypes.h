@@ -63,7 +63,6 @@ public:
         UserInstalled = 0,
         VideoAstronautVP9,
         VideoNebulaH264,
-        VideoShapesAV1,
         Html,
         Qml,
         QmlParticles,

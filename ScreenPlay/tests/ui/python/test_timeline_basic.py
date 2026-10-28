@@ -21,8 +21,8 @@ import pytest
 from chuck import ChuckClient
 from helpers import (
     EXAMPLE_HTML,
+    EXAMPLE_VIDEO_ASTRONAUT_VP9,
     EXAMPLE_VIDEO_NEBULA_H264,
-    EXAMPLE_VIDEO_SHAPES_AV1,
     MANAGER,
     active_wallpapers,
     drag_handle_to_relative,
@@ -129,7 +129,7 @@ async def _drag_center_handle_to(app: ChuckClient, handle_count: int, target_rel
 @pytest.mark.parametrize(
     "b_example",
     [
-        pytest.param(EXAMPLE_VIDEO_SHAPES_AV1, id="video-to-video"),
+        pytest.param(EXAMPLE_VIDEO_ASTRONAUT_VP9, id="video-to-video"),
         pytest.param(
             EXAMPLE_HTML,
             id="video-to-html",

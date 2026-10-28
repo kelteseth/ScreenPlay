@@ -85,7 +85,7 @@ private slots:
         m_astronautWebm = QString(SCREENPLAY_SOURCE_DIR)
             + "/Content/wallpaper_video_astronaut_vp9/mantissa.xyz_loop_075.webm";
         m_shapesAv1 = QString(SCREENPLAY_SOURCE_DIR)
-            + "/Content/wallpaper_video_shapes_av1/Mantissa.Xyz Loop 091.mkv";
+            + "/ScreenPlay/tests/videos/Mantissa.Xyz Loop 091.mkv";
 
         m_tmpDir = ScreenPlay::createTestTmpDir("GifOptimizer");
         QVERIFY2(!m_tmpDir.isEmpty(), "Failed to create test tmp dir");
