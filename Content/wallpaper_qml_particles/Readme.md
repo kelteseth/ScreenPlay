@@ -1,12 +1,8 @@
-# QML Particle System Wallpaper
+# Rising Embers
 
-An interactive particle system wallpaper with mouse attraction effects and customizable properties.
+Glowing embers drift up from a warm, pulsing horizon under a sky of twinkling
+stars. Hold the mouse button to pull the embers towards the cursor.
 
-## Features
-- Interactive mouse-controlled particle attractor
-- Configurable particle emission rate and lifetime
-- Gradient background from blue to dark blue
-- Real-time particle physics simulation
-- Customizable via properties panel
-
-Move your mouse to attract particles and create dynamic visual effects.
+The colors, the amount, size and life span of the embers and the pull strength
+can be changed in ScreenPlay. They are listed under `properties` in
+`project.json` and set the matching properties at the top of `main.qml`.

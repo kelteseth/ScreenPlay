@@ -1,0 +1,53 @@
+{
+    "description": "Green and violet aurora curtains dance over dark mountains under a starry sky",
+    "file": "main.qml",
+    "preview": "preview.jpg",
+    "properties": {
+        "Aurora": {
+            "highColor": {
+                "text": "Upper color",
+                "type": "color",
+                "value": "#994dff"
+            },
+            "intensity": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Brightness",
+                "to": 10,
+                "type": "slider",
+                "value": 4
+            },
+            "lowColor": {
+                "text": "Lower color",
+                "type": "color",
+                "value": "#40ff8c"
+            },
+            "speed": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Speed",
+                "to": 5,
+                "type": "slider",
+                "value": 1
+            }
+        },
+        "Sky": {
+            "skyColor": {
+                "text": "Sky color",
+                "type": "color",
+                "value": "#0b1a3a"
+            }
+        }
+    },
+    "tags": [
+        "aurora",
+        "mountains",
+        "night",
+        "qml",
+        "shader",
+        "stars"
+    ],
+    "title": "Aurora",
+    "type": "qmlWallpaper",
+    "visibility": "public"
+}

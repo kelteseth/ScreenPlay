@@ -66,6 +66,7 @@ public:
         Html,
         Qml,
         QmlParticles,
+        QmlAurora,
         Godot,
         WidgetAnalogClock,
         WidgetDigitalClock,

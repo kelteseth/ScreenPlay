@@ -1,13 +1,14 @@
 {
-    "description": "HTML wallpaper example with web technologies",
+    "description": "Drifting colors, a shimmering greeting and a clock. A small starting point for your own HTML wallpaper",
     "file": "index.html",
-    "preview": "preview.png",
+    "preview": "preview.jpg",
     "tags": [
-        "html",
-        "web",
-        "javascript",
+        "beginner",
+        "clock",
         "css",
-        "example"
+        "html",
+        "javascript",
+        "starter"
     ],
     "title": "Hello World HTML Wallpaper",
     "type": "HTMLWallpaper"

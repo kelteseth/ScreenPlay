@@ -297,6 +297,8 @@ Period: 2026-01-01 – present
 **Wallpapers**
 - **Fjord Cave**: a new Godot wallpaper, a campfire in a cave above a fjord.
 - **Godot Hello World**: the Godot example is now a spinning cube under a sunset sky, with color, speed and text settings. A good start for your own Godot wallpaper.
+- **Aurora**: a new QML wallpaper with aurora curtains over dark mountains, with color, brightness and speed settings.
+- **Hello World HTML and QML and Rising Embers**: the HTML, QML and particle examples got a new look. The QML ones have settings that now work, and every example scales to any screen size.
 - **Godot wallpapers have settings**, and the same audio and system info as QML.
 
 **Content**

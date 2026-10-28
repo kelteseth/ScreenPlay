@@ -42,6 +42,7 @@ ContentTypes::ExampleContent ContentTypes::exampleContentFromFolderName(const QS
         { "wallpaper_html", ExampleContent::Html },
         { "wallpaper_qml", ExampleContent::Qml },
         { "wallpaper_qml_particles", ExampleContent::QmlParticles },
+        { "wallpaper_qml_aurora", ExampleContent::QmlAurora },
         { "wallpaper_godot", ExampleContent::Godot },
         { "widget_analog_clock", ExampleContent::WidgetAnalogClock },
         { "widget_digital_clock", ExampleContent::WidgetDigitalClock },

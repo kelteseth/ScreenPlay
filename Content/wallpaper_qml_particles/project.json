@@ -1,79 +1,66 @@
 {
-    "description": "Interactive particle system wallpaper with mouse attraction effects",
+    "description": "Glowing embers drift up from a warm horizon under a starry sky. Hold the mouse button to pull them in",
     "file": "main.qml",
-    "preview": "preview.png",
+    "preview": "preview.jpg",
     "properties": {
-        "Attractor": {
-            "attStrength": {
-                "from": 0,
-                "stepSize": 100,
-                "to": 100000,
-                "type": "slider",
-                "value": 8000000
+        "Colors": {
+            "glowColor": {
+                "text": "Glow",
+                "type": "color",
+                "value": "#ff5c8a"
+            },
+            "particleColor": {
+                "text": "Embers",
+                "type": "color",
+                "value": "#ffb36b"
             }
         },
-        "Emitter": {
+        "Embers": {
             "emitRate": {
                 "from": 0,
-                "stepSize": 1,
-                "to": 2500,
+                "stepSize": 5,
+                "text": "Amount",
+                "to": 300,
                 "type": "slider",
-                "value": 25
-            },
-            "endSize": {
-                "from": 0,
-                "stepSize": 1,
-                "to": 100,
-                "type": "slider",
-                "value": 18
-            },
-            "isEnabled": {
-                "type": "bool",
-                "value": true
+                "value": 80
             },
             "lifeSpan": {
-                "from": 0,
-                "stepSize": 100,
-                "to": 10000,
+                "from": 1000,
+                "stepSize": 500,
+                "text": "Life span (ms)",
+                "to": 20000,
                 "type": "slider",
-                "value": 5000
+                "value": 9000
             },
-            "sizeVariation": {
-                "from": 0,
+            "particleSize": {
+                "from": 2,
                 "stepSize": 1,
-                "to": 10,
+                "text": "Size",
+                "to": 64,
                 "type": "slider",
-                "value": 4
+                "value": 28
             }
         },
-        "ImageParticle": {
-            "color": {
-                "type": "color",
-                "value": "#ffffff"
-            },
-            "imgOpacity": {
+        "Mouse": {
+            "attStrength": {
                 "from": 0,
-                "stepSize": 1,
-                "to": 1,
+                "stepSize": 500000,
+                "text": "Pull strength",
+                "to": 20000000,
                 "type": "slider",
-                "value": 1
-            },
-            "source": {
-                "formats": "*.png,*.jpg",
-                "type": "file",
-                "value": "backgroundGlow.png"
+                "value": 8000000
             }
         }
     },
     "tags": [
-        "particles",
-        "interactive",
-        "physics",
-        "mouse",
         "animation",
-        "qml"
+        "embers",
+        "interactive",
+        "particles",
+        "qml",
+        "stars"
     ],
-    "title": "QML particles",
+    "title": "Rising Embers",
     "type": "qmlWallpaper",
     "visibility": "public"
 }
