@@ -6,9 +6,10 @@ import ScreenPlayCore
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
 // Per-wallpaper render fps cap for non-Godot wallpapers. The stored value -1
-// means "inherit the global setting", so an untouched wallpaper shows the
-// global value as its selection; picking any entry stores an explicit override
-// in the profile and applies it live.
+// means "inherit": the global setting, capped by the fpsLimit in the content's
+// project.json. An untouched wallpaper shows that inherited value as its
+// selection; picking any entry stores an explicit override in the profile and
+// applies it live.
 SettingRow {
     id: root
 
@@ -22,7 +23,8 @@ SettingRow {
     function reload(): void {
         if (!wallpaperData)
             return
-        const fps = wallpaperData.fpsLimit >= 0 ? wallpaperData.fpsLimit : App.settings.wallpaperFpsLimit
+        // The serialized wallpaper leaves fpsLimit out while it inherits (-1).
+        const fps = App.util.effectiveFpsLimit(wallpaperData.fpsLimit ?? -1, App.settings.wallpaperFpsLimit, App.util.projectFpsLimit(wallpaperData.absolutePath))
         cbFpsLimit.currentIndex = cbFpsLimit.indexOfValue(fps)
     }
 

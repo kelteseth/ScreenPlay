@@ -1259,17 +1259,20 @@ void ScreenPlayTimelineManager::setWallpaperFrameStats(const bool visible)
 
 /*!
     \brief Applies the global fps limit to every connected wallpaper that still
-    inherits it (per-wallpaper fpsLimit == -1). Wallpapers with an explicit
-    override keep their own value. Forwarded from the settings page.
+    inherits it (per-wallpaper fpsLimit == -1), capped by the fpsLimit in its
+    project.json. Wallpapers with an explicit override keep their own value.
+    Forwarded from the settings page.
 */
 void ScreenPlayTimelineManager::setWallpaperFpsLimit(const int fps)
 {
-    QJsonObject msg;
-    msg.insert("fpsLimit", fps);
+    Util util;
     for (const auto& section : std::as_const(m_wallpaperTimelineSectionsList)) {
         for (const auto& wallpaper : section->wallpaperList) {
-            if (wallpaper->fpsLimit() < 0)
-                wallpaper->sendJsonMessage(msg);
+            if (wallpaper->fpsLimit() >= 0)
+                continue;
+            QJsonObject msg;
+            msg.insert("fpsLimit", util.effectiveFpsLimit(-1, fps, util.projectFpsLimit(wallpaper->wallpaperData().absolutePath())));
+            wallpaper->sendJsonMessage(msg);
         }
     }
 }

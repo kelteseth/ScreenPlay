@@ -121,8 +121,7 @@ QStringList ScreenPlayWallpaper::appArguments() const
         // Add graphics API argument (not for Godot wallpapers)
         arguments.append({ "--graphicsapi", QString::number(static_cast<int>(m_settings->graphicsApi())) });
 
-        // Per-wallpaper fps limit overrides the global default; -1 inherits it.
-        const int fpsLimit = m_wallpaperData.fpsLimit() >= 0 ? m_wallpaperData.fpsLimit() : m_settings->wallpaperFpsLimit();
+        const int fpsLimit = effectiveFpsLimit();
         if (fpsLimit > 0) {
             arguments.append({ "--fpslimit", QString::number(fpsLimit) });
         }
@@ -479,16 +478,12 @@ bool ScreenPlayWallpaper::replaceLive(const WallpaperData wallpaperData)
 
     applyWallpaperData(wallpaperData);
 
-    // Resolve -1 (inherit) to the global default; a negative value has no
-    // meaning to the wallpaper process.
-    const int effectiveFpsLimit = m_wallpaperData.fpsLimit() >= 0 ? m_wallpaperData.fpsLimit() : m_settings->wallpaperFpsLimit();
-
     QJsonObject obj;
     obj.insert("command", "replace");
     obj.insert("type", QVariant::fromValue(m_wallpaperData.type()).toString());
     obj.insert("fillMode", QVariant::fromValue(m_wallpaperData.fillMode()).toString());
     obj.insert("volume", std::floor(m_wallpaperData.volume() * 100.0F) / 100.0f);
-    obj.insert("fpsLimit", effectiveFpsLimit);
+    obj.insert("fpsLimit", effectiveFpsLimit());
     obj.insert("absolutePath", m_wallpaperData.absolutePath());
     obj.insert("file", m_wallpaperData.file());
     obj.insert("checkWallpaperVisible", false);
@@ -602,6 +597,17 @@ void ScreenPlayWallpaper::setFillMode(Video::FillMode fillMode)
         return;
     m_wallpaperData.setFillMode(fillMode);
     emit fillModeChanged(fillMode);
+}
+
+/*!
+  rief Resolves the stored fps limit, where -1 inherits, to the value the
+  wallpaper process renders at. Reads the project.json each time, because a
+  timeline replace can swap in other content.
+*/
+int ScreenPlayWallpaper::effectiveFpsLimit() const
+{
+    Util util;
+    return util.effectiveFpsLimit(m_wallpaperData.fpsLimit(), m_settings->wallpaperFpsLimit(), util.projectFpsLimit(m_wallpaperData.absolutePath()));
 }
 
 void ScreenPlayWallpaper::setFpsLimit(int fpsLimit)

@@ -1,6 +1,7 @@
 {
     "description": "Glowing embers drift up from a warm horizon under a starry sky. Hold the mouse button to pull them in",
     "file": "main.qml",
+    "fpsLimit": 30,
     "preview": "preview.jpg",
     "properties": {
         "Colors": {

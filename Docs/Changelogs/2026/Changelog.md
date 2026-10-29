@@ -307,6 +307,7 @@ Period: 2026-01-01 – present
 **For developers**
 - **`ScreenPlayIntegrations`**: new QML module for online services (`Weather`, `Twitch`, `HomeAssistant`, `BambuLab`, `FritzBox`, `SipPhone`).
 - **Widget settings in `project.json`**, like wallpapers, with new `text`, `list` and `account` types.
+- **`"fpsLimit"` in `project.json`** caps the frame rate a wallpaper needs. It applies while you have not picked an FPS for that wallpaper, and a lower global FPS setting still wins. Aurora uses 12 and Rising Embers 30.
 - **Plain `.frag` and `.vert` shaders work in QML wallpapers and widgets.** ScreenPlay compiles them when the content loads and again when you save one, so `ShaderEffect` can point at the `.frag` file and you no longer need Qt's `qsb` tool.
 - **`SPWidget --standalone`** runs a widget without ScreenPlay; `Tools/run_widget.py` wraps it.
 - **UI tests reach widget and wallpaper windows**, and can profile, inspect, live-preview and record a run.

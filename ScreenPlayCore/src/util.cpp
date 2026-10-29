@@ -615,6 +615,37 @@ QVariantMap Util::readProjectJson(const QUrl& projectFolder) const
 }
 
 /*!
+    \brief Returns the \c fpsLimit from the project.json in \a projectFolder:
+           the highest frame rate the content needs. 0 when it sets none.
+*/
+int Util::projectFpsLimit(const QString& projectFolder) const
+{
+    const auto jsonObjOpt = openJsonFileToObject(projectFolder + "/project.json");
+    if (!jsonObjOpt.has_value())
+        return 0;
+    return std::max(0, jsonObjOpt.value().value("fpsLimit").toInt(0));
+}
+
+/*!
+    \brief Returns the frame rate cap a wallpaper renders at. 0 means unlimited.
+
+    A per-wallpaper choice (\a wallpaperFpsLimit >= 0) always wins. Otherwise
+    the global setting applies, capped by what the content says it needs
+    (\a projectFpsLimit), so slow content does not render at 144 Hz by default
+    while a lower global limit, for example to save battery, still holds.
+*/
+int Util::effectiveFpsLimit(int wallpaperFpsLimit, int globalFpsLimit, int projectFpsLimit) const
+{
+    if (wallpaperFpsLimit >= 0)
+        return wallpaperFpsLimit;
+    if (projectFpsLimit <= 0)
+        return globalFpsLimit;
+    if (globalFpsLimit <= 0)
+        return projectFpsLimit;
+    return std::min(globalFpsLimit, projectFpsLimit);
+}
+
+/*!
     \brief Merges the given fields into the project.json in the given content
            folder, preserving all other fields. Returns true on success.
 */

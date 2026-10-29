@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from chuck import ChuckClient
 from helpers import (
+    EXAMPLE_QML_AURORA,
     EXAMPLE_WIDGET_ANALOG_CLOCK,
     EXAMPLE_WIDGET_DIGITAL_CLOCK,
     EXAMPLE_WIDGET_HELLO_WORLD,
@@ -21,6 +22,7 @@ from helpers import (
     MANAGER,
     child_client,
     find_index_by_example,
+    open_example_drawer,
     sandbox_profile_path,
     widget_tester_port,
 )
@@ -101,6 +103,30 @@ async def test_wallpaper_tab_opens(harness_port: int, tmp_path: Path) -> None:
         await asyncio.sleep(0.5)
         await app.screenshot(save_to=tmp_path / "configure_wallpaper.png")
         print(f"screenshot: {tmp_path / 'configure_wallpaper.png'}")
+
+
+@pytest.mark.asyncio
+async def test_project_fps_limit_caps_inherited_fps(harness_port: int) -> None:
+    """Aurora's project.json sets an "fpsLimit". With the global limit left at
+    unlimited, the wallpaper's inherited FPS is that cap."""
+    project = Path(__file__).resolve().parents[4] / "Content" / "wallpaper_qml_aurora" / "project.json"
+    fps_limit = json.loads(project.read_text(encoding="utf-8"))["fpsLimit"]
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", timeout=10000)
+        try:
+            await open_example_drawer(app, EXAMPLE_QML_AURORA)
+            await app.wait("drawerTimelineRoot", property="length", value=1, timeout=5000)
+            await app.click("drawerTimelineSelect0")
+            await app.click("monitorItem0")
+            await app.click("btnLaunchContent")
+            await app.wait("miCloseAll", property="enabled", value=True, timeout=20000)
+
+            await _open_configure(app, "contentSettingsTabWallpaper")
+            await app.wait("wallpaperFpsLimitComboBox", property="currentValue", value=fps_limit, timeout=5000)
+        finally:
+            if (await app.get("miCloseAll", props="enabled"))["enabled"]:
+                await app.click("miCloseAll")
+            await app.wait("miCloseAll", property="enabled", value=False, timeout=20000)
 
 
 @pytest.mark.asyncio

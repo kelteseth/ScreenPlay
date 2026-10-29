@@ -93,6 +93,7 @@ private:
     void syncAllProperties();
     void applyWallpaperData(const WallpaperData& wallpaperData);
     void loadProject();
+    int effectiveFpsLimit() const;
 
 private:
     const std::shared_ptr<Settings> m_settings;
