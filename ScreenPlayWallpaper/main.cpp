@@ -12,8 +12,8 @@
 #include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/globalenums.h"
 #include "ScreenPlayCore/graphicsapi.h"
-#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/util.h"
 #include <tester/TesterServer.h>
 
@@ -252,7 +252,12 @@ int main(int argc, char* argv[])
     // Live fps limit updates arrive from the main app as an "fpsLimit"
     // SDK message (see BaseWindow::messageReceived).
     window->setFpsLimit(fpsLimitValue);
-    QObject::connect(window.get(), &BaseWindow::fpsLimitChanged, &frameRateLimiter, &FrameRateLimiter::setMaxFps);
+    // A one second fade at a low limit like 12 FPS shows as a few visible steps.
+    const auto applyFpsLimit = [&frameRateLimiter, window = window.get()]() {
+        frameRateLimiter.setMaxFps(window->fading() ? 0 : window->fpsLimit());
+    };
+    QObject::connect(window.get(), &BaseWindow::fpsLimitChanged, &frameRateLimiter, applyFpsLimit);
+    QObject::connect(window.get(), &BaseWindow::fadingChanged, &frameRateLimiter, applyFpsLimit);
 
     auto activeScreensList = util.parseStringToIntegerList(screens);
     if (!activeScreensList.has_value()) {

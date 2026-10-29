@@ -37,7 +37,8 @@ wrapper under `Godot/`, which links no Qt — see the IPC note in
   back `UpdateRequest` events on an absolute time grid; the threaded render loop
   paces itself without `UpdateRequest` and would bypass the filter, so the
   wallpaper always forces the basic loop. Video additionally lowers decode power
-  via `playbackRate = clamp(limit / nativeFps, 0.1, 1.0)`.
+  via `playbackRate = clamp(limit / nativeFps, 0.1, 1.0)`. While the startup or
+  exit fade runs, QML sets `Wallpaper.fading` and `main.cpp` lifts the limit.
 - **Graphics API** goes through `ScreenPlay::applyGraphicsApi()` (in
   `ScreenPlayCore`). Qt WebEngine (6.11) has no D3D12 path — HTML wallpapers fall
   back to software under DX12.

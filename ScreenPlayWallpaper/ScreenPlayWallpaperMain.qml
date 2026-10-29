@@ -21,6 +21,7 @@ Rectangle {
     // Desktop-background crossfade length, used for both the startup fade-in and
     // the close fade-out.
     readonly property int fadeDuration: 1000
+    readonly property bool fading: fadeInTransition.running || exitTransition.running
     anchors.fill: parent
     Material.accent: Material.color(Material.Orange)
 
@@ -295,6 +296,8 @@ Rectangle {
         ]
         transitions: [
             Transition {
+                id: fadeInTransition
+
                 from: "showDefaultBackgroundImage"
                 to: "hideDefaultBackgroundImage"
                 reversible: true
@@ -312,6 +315,8 @@ Rectangle {
                 }
             },
             Transition {
+                id: exitTransition
+
                 // Runs from any state so terminate() is always reached, even if
                 // the wallpaper is closed before the startup fade finished.
                 to: "exit"
@@ -329,6 +334,12 @@ Rectangle {
                 }
             }
         ]
+    }
+
+    Binding {
+        target: Wallpaper
+        property: "fading"
+        value: root.fading
     }
 
     // Frame pacing overlay, toggled together with the main app's overlay
