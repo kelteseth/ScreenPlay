@@ -23,6 +23,7 @@
 #include <QProcessEnvironment>
 #include <QQmlPropertyMap>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTextStream>
@@ -218,7 +219,6 @@ void Settings::setupProfilesSettings()
 void Settings::writeDefaultProfiles()
 {
     QFileInfo fileInfo(m_globalVariables->localSettingsPath().toString() + "/profiles.json");
-    QFile profilesFile(fileInfo.absoluteFilePath());
 
     qInfo() << "Writing default profiles config to: " << fileInfo.absoluteFilePath();
     QDir directory(m_globalVariables->localSettingsPath().toString());
@@ -226,24 +226,20 @@ void Settings::writeDefaultProfiles()
         directory.mkpath(directory.path());
     }
     QFile defaultProfileFile(":/qt/qml/ScreenPlay/profiles.json");
-
-    if (!profilesFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCWarning(settings) << "Could not open profiles file for writing:" << profilesFile.fileName();
-        return;
-    }
-    if (!defaultProfileFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    if (!defaultProfileFile.open(QIODevice::ReadOnly)) {
         qCWarning(settings) << "Could not open default profiles file from resources";
-        profilesFile.close();
         return;
     }
 
-    QTextStream out(&profilesFile);
-    QTextStream defaultOut(&defaultProfileFile);
-
-    out << defaultOut.readAll();
-
-    profilesFile.close();
-    defaultProfileFile.close();
+    // Same reason as Util::writeJsonObjectToFile: never truncate in place.
+    QSaveFile profilesFile(fileInfo.absoluteFilePath());
+    if (!profilesFile.open(QIODevice::WriteOnly)) {
+        qCWarning(settings) << "Could not open profiles file for writing:" << profilesFile.fileName() << profilesFile.errorString();
+        return;
+    }
+    profilesFile.write(defaultProfileFile.readAll());
+    if (!profilesFile.commit())
+        qCWarning(settings) << "Could not write" << profilesFile.fileName() << profilesFile.errorString();
 }
 
 QVersionNumber Settings::getProfilesVersion() const
