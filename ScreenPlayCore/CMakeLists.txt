@@ -16,6 +16,7 @@ find_package(
                Quick
                Gui
                ShaderTools
+               ShaderToolsPrivate
     REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
@@ -67,6 +68,7 @@ set(SOURCES
     src/logginghandler.cpp
     src/processmanager.cpp
     src/projectfile.cpp
+    src/shaderurlinterceptor.cpp
     src/sparchive.cpp
     src/steamenumsgenerated.cpp
     src/timezones.cpp
@@ -88,6 +90,7 @@ set(HEADER
     inc/public/ScreenPlayCore/processmanager.h
     inc/public/ScreenPlayCore/projectfile.h
     inc/public/ScreenPlayCore/PropertyHelpers.h
+    inc/public/ScreenPlayCore/shaderurlinterceptor.h
     inc/public/ScreenPlayCore/sparchive.h
     inc/public/ScreenPlayCore/steamenumsgenerated.h
     inc/public/ScreenPlayCore/timezones.h
@@ -266,7 +269,8 @@ target_link_libraries(
            ScreenPlayCoreDesktopBackgroundLib
            fmt::fmt-header-only
            LibArchive::LibArchive
-           QArchive)
+           QArchive
+    PRIVATE Qt6::ShaderToolsPrivate)
 
 if(WIN32)
     # Used for query windows monitor data

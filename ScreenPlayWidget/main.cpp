@@ -14,6 +14,7 @@
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "src/widgetwindow.h"
 #include <tester/TesterServer.h>
 
@@ -211,7 +212,10 @@ int main(int argc, char* argv[])
 #endif
     }
 
+    // Declared before the view so it outlives the engine that points to it.
+    ShaderUrlInterceptor shaderUrlInterceptor;
     auto quickView = std::make_shared<QQuickView>();
+    quickView->engine()->addUrlInterceptor(&shaderUrlInterceptor);
     WidgetWindow spwmw(
         projectPath,
         appID,

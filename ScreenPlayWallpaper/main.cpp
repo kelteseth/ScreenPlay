@@ -12,6 +12,7 @@
 #include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/globalenums.h"
 #include "ScreenPlayCore/graphicsapi.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
 #include <tester/TesterServer.h>
@@ -217,7 +218,10 @@ int main(int argc, char* argv[])
             qInfo() << "Wallpaper fps limit set to" << fpsLimitValue;
     }
 
+    // Declared before the view so it outlives the engine that points to it.
+    ShaderUrlInterceptor shaderUrlInterceptor;
     auto quickView = std::make_shared<QQuickView>();
+    quickView->engine()->addUrlInterceptor(&shaderUrlInterceptor);
     // QQuickWindow clears to white by default; with fractional Retina scaling a
     // 1px edge of that clear colour shows around the wallpaper. Clear to black.
     quickView->setColor(Qt::black);

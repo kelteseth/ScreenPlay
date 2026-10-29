@@ -9,11 +9,5 @@ wallpaper resolution.
 
 ## Files
 
-- `audiovisualizer.frag` — GLSL source (Qt 6 RHI, `#version 440`).
-- `audiovisualizer.frag.qsb` — precompiled shader loaded at runtime.
-
-If you edit the `.frag`, recompile with the `qsb` tool that ships with Qt:
-
-```
-qsb --glsl "100es,120,150" --hlsl 50 --msl 12 -o audiovisualizer.frag.qsb audiovisualizer.frag
-```
+- `audiovisualizer.frag` — GLSL source (Qt 6 RHI, `#version 440`). ScreenPlay
+  compiles it when the widget starts and again when you save it.

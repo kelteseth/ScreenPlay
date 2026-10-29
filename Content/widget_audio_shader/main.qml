@@ -77,7 +77,7 @@ Item {
         property vector2d resolution: Qt.vector2d(width, height)
         property variant spectrum: spectrumTex
 
-        fragmentShader: "audiovisualizer.frag.qsb"
+        fragmentShader: "audiovisualizer.frag"
 
         FrameAnimation {
             running: true

@@ -261,7 +261,7 @@ void WidgetWindow::setMainAppPID(qint64 mainAppPID)
 
 void WidgetWindow::setupLiveReloading()
 {
-    QDirIterator projectFilesIter(projectPath(), { "*.qml", "*.html", "*.css", "*.js" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    QDirIterator projectFilesIter(projectPath(), { "*.qml", "*.html", "*.css", "*.js", "*.frag", "*.vert" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
     m_fileSystemWatcher.addPath(projectPath());
     while (projectFilesIter.hasNext()) {
         m_fileSystemWatcher.addPath(projectFilesIter.next());
