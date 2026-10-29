@@ -41,7 +41,7 @@ private:
     void setupWallpaperForAllScreens();
     void setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
     void configureWindowGeometry();
-    void recreateWindow();
+    void recreateWindow(int attempt);
     std::tuple<int, QString> mapVirtualKeyToQtKey(UINT vkCode);
 
 private slots:
