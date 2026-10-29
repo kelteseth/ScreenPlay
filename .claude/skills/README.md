@@ -8,6 +8,8 @@ Written for this repo:
   findings in the terminal and never posts to GitLab.
 - **`build-and-test`** — building via `Tools/build.py --log`, unit tests, runtime logs, chuck UI tests.
 - **`changelog`** — authoring `Docs/Changelogs/<year>/Changelog.md`.
+- **`qml-wallpaper-performance`** — keeping animated QML wallpapers and widgets
+  cheap: `fpsLimit` in `project.json`, lower-resolution layers, measuring GPU load.
 
 The `chuck-*` and `tester-integration` skills are **copies** from the
 `ThirdParty/chuck_tester` submodule (chuck_tester has no Claude plugin
