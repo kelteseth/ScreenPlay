@@ -326,6 +326,7 @@ Period: 2026-01-01 – present
 - **Widget and wallpaper settings**: checkboxes saved the opposite, sliders only knew whole numbers, and text values broke the widget.
 - **Example widgets**: wrong Analog clock times, wrong Weather icons, missing Hacker News points, Year countdown too small.
 - **Logs lost their last lines** before a crash or close.
+- **Old log files piled up.** Logs nothing wrote to for 30 days are now deleted.
 - **A timeline section that failed to load** left hours without a wallpaper. The next section now fills the gap.
 
 **System info**
