@@ -1,10 +1,12 @@
 #version 440
 
-// Night sky with aurora curtains over two mountain ridges. The curtains work
-// like the ones in the Fjord Cave Godot wallpaper: a curtain is a wavy line on
-// a ground plane, and every pixel's view ray samples it at stacked altitudes,
-// so its rays stand upright with a bright lower edge and fade out upwards. The
-// slice heights are jittered per pixel to hide the steps.
+// Aurora curtains. They work like the ones in the Fjord Cave Godot wallpaper:
+// a curtain is a wavy line on a ground plane, and every pixel's view ray
+// samples it at stacked altitudes, so its rays stand upright with a bright
+// lower edge and fade out upwards. The slice heights are jittered per pixel to
+// hide the steps. The colors drift through the ScreenPlay palette along the
+// curtains. Alpha is 0, so with Qt's premultiplied blending the aurora adds
+// its light to the sky below instead of covering it.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -14,22 +16,35 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float time;
     float intensity;
+    float colorful;
     vec2 resolution;
     vec4 lowColor;
     vec4 highColor;
-    vec4 skyColor;
 };
 
 const float HORIZON = 0.76;
 
+// The colors of the shine on an active timeline (RainbowGradient.qml).
+const vec3 PALETTE[8] = vec3[8](
+    vec3(0.969, 0.584, 0.200),
+    vec3(0.953, 0.439, 0.333),
+    vec3(0.937, 0.306, 0.482),
+    vec3(0.631, 0.400, 0.671),
+    vec3(0.314, 0.451, 0.722),
+    vec3(0.063, 0.596, 0.678),
+    vec3(0.027, 0.702, 0.608),
+    vec3(0.435, 0.729, 0.510));
+
+vec3 palette(float x)
+{
+    x = fract(x) * 8.0;
+    int i = int(floor(x));
+    return mix(PALETTE[i], PALETTE[(i + 1) % 8], smoothstep(0.0, 1.0, fract(x)));
+}
+
 float hash(float n)
 {
     return fract(sin(n) * 43758.5453);
-}
-
-float hash2(vec2 p)
-{
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 float noise(float x)
@@ -54,57 +69,30 @@ float curtain(vec2 p, float depth, float t, float seed)
     return band * rays * (0.25 + patches);
 }
 
-float ridge(float x, float scale, float height, float seed)
-{
-    float h = 0.0;
-    float amplitude = 0.5;
-    for (int i = 0; i < 4; i++) {
-        // Folded noise gives sharp peaks instead of round hills.
-        h += amplitude * (1.0 - abs(2.0 * noise(x * scale + seed) - 1.0));
-        scale *= 2.1;
-        amplitude *= 0.45;
-    }
-    return HORIZON + 0.02 - h * height;
-}
-
 void main()
 {
     vec2 uv = qt_TexCoord0;
     float aspect = resolution.x / max(resolution.y, 1.0);
     vec3 dir = normalize(vec3((uv.x - 0.5) * aspect, (HORIZON - uv.y) * 1.2, -1.0));
 
-    vec3 color = mix(skyColor.rgb, skyColor.rgb * 0.15, smoothstep(0.0, 0.7, dir.y));
-
-    vec2 cell = floor(uv * resolution / 2.0);
-    float star = step(0.998, hash2(cell)) * (0.3 + 0.7 * hash2(cell + 3.0));
-    float twinkle = 0.6 + 0.4 * sin(time * 2.0 + hash2(cell + 7.0) * 40.0);
-    color += vec3(star * twinkle * smoothstep(0.02, 0.2, dir.y) * 0.8);
-
+    vec3 aurora = vec3(0.0);
     if (dir.y > 0.01) {
         float t = time * 0.02;
-        float jitter = hash2(gl_FragCoord.xy);
+        float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         const int STEPS = 32;
-        vec3 aurora = vec3(0.0);
         for (int i = 0; i < STEPS; i++) {
             float f = (float(i) + jitter) / float(STEPS);
             float altitude = 1.0 + f * 2.2;
             vec2 p = vec2(dir.x, -dir.z) * (altitude / dir.y);
             float c = curtain(p, 4.5, t, 0.0) + 0.7 * curtain(p, 8.0, t * 0.8, 0.43);
-            vec3 tint = mix(lowColor.rgb, highColor.rgb, smoothstep(0.1, 0.8, f));
+            vec3 classic = mix(lowColor.rgb, highColor.rgb, smoothstep(0.1, 0.8, f));
+            // The palette is muted for UI use; deepen and brighten it for the sky.
+            vec3 shine = pow(palette(p.x * 0.04 + t * 1.5 + f * 0.3), vec3(1.4)) * 2.6;
+            vec3 tint = mix(classic, shine, colorful);
             aurora += tint * c * (exp(-f * 3.0) + 1.5 * exp(-f * 25.0)) * smoothstep(0.0, 0.04, f);
         }
-        color += aurora * intensity / float(STEPS) * smoothstep(0.01, 0.08, dir.y);
+        aurora *= intensity / float(STEPS) * smoothstep(0.01, 0.08, dir.y);
     }
 
-    // A soft glow on the horizon, lit by the aurora above it.
-    color += lowColor.rgb * 0.12 * exp(-abs(uv.y - HORIZON) * 18.0);
-
-    float far = ridge(uv.x * aspect, 1.4, 0.2, 3.0);
-    float near = ridge(uv.x * aspect, 0.9, 0.14, 11.0) + 0.09;
-    float px = 1.5 / resolution.y;
-    vec3 farColor = mix(skyColor.rgb * 0.45, lowColor.rgb * 0.12, 0.4) * (1.0 - 0.5 * smoothstep(far, far + 0.15, uv.y));
-    color = mix(color, farColor, smoothstep(far - px, far + px, uv.y));
-    color = mix(color, skyColor.rgb * 0.08, smoothstep(near - px, near + px, uv.y));
-
-    fragColor = vec4(color, 1.0) * qt_Opacity;
+    fragColor = vec4(aurora * qt_Opacity, 0.0);
 }

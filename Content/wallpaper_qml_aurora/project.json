@@ -1,9 +1,18 @@
 {
-    "description": "Green and violet aurora curtains dance over dark mountains under a starry sky",
+    "description": "Aurora curtains in the ScreenPlay colors dance over snowy mountains and pines under a starry sky",
     "file": "main.qml",
+    "fpsLimit": 12,
     "preview": "preview.jpg",
     "properties": {
         "Aurora": {
+            "colorful": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Colorful",
+                "to": 1,
+                "type": "slider",
+                "value": 0.7
+            },
             "highColor": {
                 "text": "Upper color",
                 "type": "color",
@@ -45,6 +54,7 @@
         "night",
         "qml",
         "shader",
+        "snow",
         "stars"
     ],
     "title": "Aurora",

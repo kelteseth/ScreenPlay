@@ -1,21 +1,21 @@
 # Aurora
 
-Green and violet aurora curtains dance over two dark mountain ridges under a
-starry sky. The curtains work like the aurora in the Fjord Cave Godot
-wallpaper.
+Aurora curtains dance over snowy mountains and a line of pines under a starry
+sky with a faint milky way. The curtains work like the aurora in the Fjord Cave
+Godot wallpaper, and their colors drift through the ScreenPlay palette, the
+same colors as the shine on an active timeline. Turn "Colorful" down to get a
+classic green and violet aurora.
 
 ## Files
 
-- `main.qml`: runs the shader and passes the settings to it
-- `aurora.frag`: draws the sky, stars, aurora and mountains
-- `aurora.frag.qsb`: the compiled shader that QML loads
+- `main.qml`: stacks the three shaders and passes the settings to them
+- `sky.frag`: sky, stars and milky way
+- `aurora.frag`: the aurora curtains, drawn at half size and added to the sky
+- `land.frag`: three mountain ridges with snow and pines
 
-The colors, brightness and speed can be changed in ScreenPlay. They are listed
-under `properties` in `project.json` and set the matching properties at the top
-of `main.qml`.
+The colors, brightness, speed and how colorful the aurora is can be changed in
+ScreenPlay. They are listed under `properties` in `project.json` and set the
+matching properties at the top of `main.qml`.
 
-If you edit `aurora.frag`, recompile it with the `qsb` tool that ships with Qt:
-
-```
-qsb --glsl "100es,120,150" --hlsl 50 --msl 12 -o aurora.frag.qsb aurora.frag
-```
+ScreenPlay compiles the `.frag` files when the wallpaper starts and again
+when you save one, so you can edit them while the wallpaper runs.
