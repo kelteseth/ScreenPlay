@@ -110,6 +110,13 @@ else()
     endif()
 endif()
 
+# godot-cpp writes to <build>/bin and, on Windows, creates a bin folder in the source tree for its PDB.
+if(TARGET godot-cpp)
+    get_target_property(_godot_cpp_binary_dir godot-cpp BINARY_DIR)
+    set_target_properties(godot-cpp PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${_godot_cpp_binary_dir}" PDB_OUTPUT_DIRECTORY
+                                                                                                   "${_godot_cpp_binary_dir}")
+endif()
+
 set(SOURCES
     src/ScreenPlayGodotWallpaper.h
     src/ScreenPlayGodotWallpaper.cpp
