@@ -400,10 +400,10 @@ void ScreenPlayGodotWallpaper::exit()
 
     if (!scene_tree) {
         UtilityFunctions::print("Unable to exit with invalid scene_tree");
-        m_localSocket.write("Unable to exit with invalid scene_tree");
+        (void)m_localSocket.write("Unable to exit with invalid scene_tree");
         return;
     }
-    m_localSocket.write("ScreenPlayGodotWallpaper::exit");
+    (void)m_localSocket.write("ScreenPlayGodotWallpaper::exit");
     UtilityFunctions::print("ScreenPlayGodotWallpaper::exit");
 
     scene_tree->quit();

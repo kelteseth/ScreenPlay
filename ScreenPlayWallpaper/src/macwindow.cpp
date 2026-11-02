@@ -31,7 +31,7 @@ WallpaperExit::Code MacWindow::start()
 
     // WARNING: Setting Window flags must be called *here*!
     Qt::WindowFlags flags = m_quickView->flags();
-    m_quickView->setFlags(flags | Qt::FramelessWindowHint | Qt::Desktop);
+    m_quickView->setFlags(flags | Qt::FramelessWindowHint);
     m_quickView->setResizeMode(QQuickView::ResizeMode::SizeRootObjectToView);
 
     // MacIntegration::enableSpaceChangeReapply(m_reapplySpacesEnabled);

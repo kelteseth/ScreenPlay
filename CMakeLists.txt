@@ -36,6 +36,16 @@ project(
     HOMEPAGE_URL "https://screen-play.app/"
     LANGUAGES CXX)
 
+# Static libraries repeat on the link line because CMake and Qt's QML plugin linking add them more than once. That is harmless, but Apple's
+# ld warns about each one.
+if(APPLE)
+    include(CheckLinkerFlag)
+    check_linker_flag(CXX "LINKER:-no_warn_duplicate_libraries" SCREENPLAY_LINKER_HAS_NO_WARN_DUPLICATE_LIBRARIES)
+    if(SCREENPLAY_LINKER_HAS_NO_WARN_DUPLICATE_LIBRARIES)
+        add_link_options("LINKER:-no_warn_duplicate_libraries")
+    endif()
+endif()
+
 # Add this section after your existing find_package calls
 find_package(LibArchive REQUIRED)
 find_package(BZip2 REQUIRED)

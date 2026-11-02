@@ -205,7 +205,7 @@ ScreenPlay is a **multi-process** app, and most real bugs live at its seams.
   only compiles on one platform: platform headers (`qt_windows.h`, Cocoa),
   platform-only APIs or symbols, and `.mm` files.
 - Where an `#ifdef` is needed, use Qt's macros only: `Q_OS_WIN`, `Q_OS_MACOS`,
-  `Q_OS_LINUX` (`Q_OS_MAC` / `Q_OS_WINDOWS` also occur; prefer the first three
+  `Q_OS_LINUX` (`Q_OS_WINDOWS` also occurs; `Q_OS_MAC` is deprecated; prefer the first three
   in new code). Never `_WIN32`, `__APPLE__` or `__linux__`.
 - Centralised platform helpers already exist — `Util::ffmpegExecutable()`,
   `Util::isFFmpegBundled()`, `Util::bundledExampleContentPath()`,
