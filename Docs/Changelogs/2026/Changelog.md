@@ -343,6 +343,7 @@ Period: 2026-01-01 – present
 - **Refreshing the monitor list** hid the wallpaper previews.
 - **Create wizards**: the scrollbar covered the content and tags were off-centre.
 - **Workshop pages faded to white** in the dark theme.
+- **Tray menu icons were missing** on macOS 27.
 
 #### Removed
 - **The AV1 "Mantissa.Xyz Loop 091" example video**: at 137 MB it was too big to ship. It stays in the repo for the video tests.

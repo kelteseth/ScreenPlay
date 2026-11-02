@@ -53,6 +53,9 @@ App::App(QObject* parent)
     : QObject(parent)
 {
     Util::loadBundledFonts();
+#if defined(Q_OS_MACOS)
+    MacUtils::showMenuItemImages();
+#endif
     using std::make_shared, std::make_unique;
 
     m_errorManager = make_shared<ErrorManager>();
