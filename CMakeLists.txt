@@ -42,6 +42,11 @@ find_package(BZip2 REQUIRED)
 find_package(LibXml2 REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(LibLZMA REQUIRED)
+# Qt's QML config looks up every QML plugin it ships. This one needs the separate qttasktree module, which we do not install or use, and
+# warns.
+set(CMAKE_DISABLE_FIND_PACKAGE_Qt6QmlAssetDownloaderPrivate ON)
+# ShaderTools and Multimedia are only linked by subdirectories, but Qt walks the dependencies of every target that uses those libraries from
+# that target's own directory scope, so they must be visible from here or each target warns.
 find_package(
     Qt6
     COMPONENTS Core
@@ -54,6 +59,8 @@ find_package(
                Svg
                Xml
                LinguistTools
+               ShaderTools
+               Multimedia
                Test)
 
 include(QtDeploy)
