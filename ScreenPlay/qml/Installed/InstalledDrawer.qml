@@ -177,6 +177,7 @@ Drawer {
                 Layout.horizontalStretchFactor: 4
 
                 Text {
+                    id: timelineHeadline
                     Layout.leftMargin: 20
                     text: {
                         if (App.globalVariables.isBasicVersion()) {
@@ -190,6 +191,16 @@ Drawer {
                     verticalAlignment: Text.AlignVCenter
                     font.pointSize: 14
                     color: Material.secondaryTextColor
+
+                    FreeDuringBetaButton {
+                        objectName: "drawerTimelineBetaButton"
+                        featureName: qsTr("The timeline")
+                        anchors {
+                            left: parent.left
+                            leftMargin: timelineHeadline.contentWidth + 10
+                            verticalCenter: parent.verticalCenter
+                        }
+                    }
                 }
                 Item {
                     Layout.fillWidth: true
@@ -630,6 +641,19 @@ Drawer {
                 root.close()
                 installedDrawerWrapper.state = "inactive"
             }
+        }
+    }
+
+    FreeDuringBetaButton {
+        objectName: "drawerGodotBetaButton"
+        parent: root.contentItem
+        featureName: qsTr("The Godot wallpaper")
+        visible: App.globalVariables.isProFreeDuringBeta() && root.type === SPCore.ContentTypes.InstalledType.GodotWallpaper
+        anchors {
+            top: parent.top
+            right: parent.right
+            topMargin: 8
+            rightMargin: 48
         }
     }
 }

@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import ScreenPlay
 import ScreenPlayCore
+import "../Components"
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
 // The settings every Godot wallpaper has. Used as the header of the
@@ -51,7 +52,18 @@ Item {
         }
 
         SettingHeadline {
+            id: godotHeadline
             text: qsTr("Godot")
+
+            FreeDuringBetaButton {
+                objectName: "godotSettingsBetaButton"
+                featureName: qsTr("The Godot wallpaper")
+                anchors {
+                    left: parent.left
+                    leftMargin: godotHeadline.contentWidth + 12
+                    verticalCenter: parent.verticalCenter
+                }
+            }
         }
 
         SettingRow {

@@ -32,6 +32,7 @@ public:
     Q_INVOKABLE bool isSteamVersion() const;
     Q_INVOKABLE bool isProVersion() const;
     Q_INVOKABLE bool isUltraVersion() const;
+    Q_INVOKABLE bool isProFreeDuringBeta() const;
     Q_INVOKABLE QString getLicenseFilePath() const;
     Q_INVOKABLE QString getLicenseFolderPath() const;
     // Directory of the shipped example content, copied next to the executable

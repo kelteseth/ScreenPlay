@@ -73,6 +73,7 @@ set(QML
     qml/Community/XMLNewsfeed.qml
     qml/Components/ClosingOverlay.qml
     qml/Components/ErrorManagerPopup.qml
+    qml/Components/FreeDuringBetaButton.qml
     qml/Components/LineHandle.qml
     qml/Components/LineIndicator.qml
     qml/Components/ScreenPlayProPopup.qml
@@ -162,7 +163,10 @@ set(RESOURCES
     "legal/Qt LGPLv3.txt"
     assets/icons/app.ico
     assets/icons/app_macos.png
+    assets/icons/brand_apple.svg
     assets/icons/brand_godot.svg
+    assets/icons/brand_linux.svg
+    assets/icons/brand_windows.svg
     assets/icons/steam_default_avatar.png
     assets/images/first_startup_mask.png
     assets/images/installed_item_mask.png

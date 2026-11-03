@@ -27,9 +27,13 @@ GlobalVariables::GlobalVariables(QObject* parent)
     : QObject(parent)
 {
     setLocalSettingsPath(QUrl { QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) });
+    if (isProFreeDuringBeta()) {
+        setVersion(SCREENPLAY_STEAM_VERSION ? ScreenPlayEnums::Version::OpenSourceProSteam : ScreenPlayEnums::Version::OpenSourceProStandalone);
+        qInfo() << "ScreenPlay version set to:" << QVariant::fromValue(m_version).toString();
+        return;
+    }
+
     const bool startedViaSteam = QGuiApplication::instance()->arguments().contains("--steam");
-    // setVersion(ScreenPlayEnums::Version::OpenSourceSteam);
-    // return;
     // Check if we're running the Steam version
     if (SCREENPLAY_STEAM_VERSION) {
         // Always check dlc status is started with the --steam flag, to check
@@ -106,6 +110,16 @@ bool GlobalVariables::isUltraVersion() const
 {
     return (m_version == ScreenPlayEnums::Version::OpenSourceUltraStandalone
         || m_version == ScreenPlayEnums::Version::OpenSourceUltraSteam);
+}
+
+/*!
+    \brief Pro is free for everyone until the public 1.0 release. Returning false brings back the
+    Steam DLC and license checks and removes the beta notes from the UI. Pro stays free on Linux after
+    that, which those checks do not handle yet.
+*/
+bool GlobalVariables::isProFreeDuringBeta() const
+{
+    return true;
 }
 
 QString GlobalVariables::getLicenseFilePath() const

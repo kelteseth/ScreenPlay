@@ -14,8 +14,16 @@ Popup {
 
     property Item modalSource
     readonly property bool isSupporter: !App.globalVariables.isBasicVersion()
+    readonly property bool isFreeBeta: App.globalVariables.isProFreeDuringBeta()
+    readonly property string linuxIcon: platformIcon("linux", 14)
+    readonly property string windowsIcon: platformIcon("windows", 14)
+    readonly property string appleIcon: platformIcon("apple", 12)
     readonly property string tierName: App.globalVariables.isUltraVersion() ? "Ultra" : "Pro"
     readonly property bool isLight: Material.theme === Material.Light
+
+    function platformIcon(name: string, width: int): string {
+        return `<img src="qrc:/qt/qml/ScreenPlay/assets/icons/brand_${name}.svg" width="${width}" height="16" align="middle">`
+    }
 
     width: Math.min((ApplicationWindow.window?.width ?? 1000) - 40, 980)
     height: Math.min((ApplicationWindow.window?.height ?? 600) - 40, 680)
@@ -381,8 +389,9 @@ Popup {
 
                     Label {
                         id: badgeLabel
+                        objectName: "proPopupBadge"
                         anchors.centerIn: parent
-                        text: root.isSupporter ? qsTr("SCREENPLAY %1 ACTIVE").arg(root.tierName.toUpperCase()) : qsTr("SCREENPLAY PRO")
+                        text: root.isFreeBeta ? qsTr("FREE DURING BETA") : root.isSupporter ? qsTr("SCREENPLAY %1 ACTIVE").arg(root.tierName.toUpperCase()) : qsTr("SCREENPLAY PRO")
                         color: "white"
                         font.pixelSize: 12
                         font.weight: Font.Bold
@@ -393,7 +402,7 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     Layout.topMargin: 18
-                    text: root.isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Keep ScreenPlay free and open source forever")
+                    text: root.isFreeBeta ? qsTr("ScreenPlay Pro is free during the beta") : root.isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Keep ScreenPlay free and open source forever")
                     color: Material.primaryTextColor
                     font.pixelSize: 32
                     font.weight: Font.Bold
@@ -404,7 +413,8 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     Layout.topMargin: 10
-                    text: root.isSupporter ? qsTr("Your %1 license keeps ScreenPlay free and open source for everyone. Enjoy everything it unlocks.").arg(root.tierName) : qsTr("Your Pro upgrade directly funds continuous development.")
+                    textFormat: Text.StyledText
+                    text: root.isFreeBeta ? qsTr("All Pro features are free for everyone until the 1.0 release, and <b>will always be free on %1 Linux</b>. After that, %2 Windows and %3 macOS users can get ScreenPlay Pro to keep them, or <b>compile ScreenPlay yourself for free</b>.").arg(root.linuxIcon).arg(root.windowsIcon).arg(root.appleIcon) : root.isSupporter ? qsTr("Your %1 license keeps ScreenPlay free and open source for everyone. Enjoy everything it unlocks.").arg(root.tierName) : qsTr("Your Pro upgrade directly funds continuous development. All Pro features are <b>always free on %1 Linux</b>. %2 Windows and %3 macOS users can get ScreenPlay Pro, or <b>compile ScreenPlay yourself for free</b>.").arg(root.linuxIcon).arg(root.windowsIcon).arg(root.appleIcon)
                     color: Material.secondaryTextColor
                     font.pixelSize: 16
                     wrapMode: Text.WordWrap
@@ -471,11 +481,12 @@ Popup {
                 }
 
                 RowLayout {
-                    visible: !root.isSupporter
+                    visible: !root.isSupporter || root.isFreeBeta
                     Layout.topMargin: 28
                     spacing: 8
 
                     Button {
+                        visible: !root.isFreeBeta
                         text: qsTr("🚀 Get ScreenPlay Pro")
                         highlighted: true
                         onClicked: Qt.openUrlExternally("https://screen-play.app/")
@@ -487,7 +498,7 @@ Popup {
                     }
                     Button {
                         flat: true
-                        text: qsTr("Not right now")
+                        text: root.isFreeBeta ? qsTr("Close") : qsTr("Not right now")
                         onClicked: root.close()
                     }
                 }

@@ -503,7 +503,7 @@ Rectangle {
             }
             ToolTip.visible: hovered
             ToolTip.delay: 400
-            ToolTip.text: isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Interactive 3D wallpapers, Timelines and more")
+            ToolTip.text: App.globalVariables.isProFreeDuringBeta() ? qsTr("ScreenPlay Pro is free during the beta") : isSupporter ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("Interactive 3D wallpapers, Timelines and more")
             onClicked: screenPlayProView.open()
 
             Behavior on scale {
@@ -586,7 +586,7 @@ Rectangle {
                 }
 
                 Label {
-                    visible: btnPremiumPopup.isSupporter
+                    visible: btnPremiumPopup.isSupporter && !App.globalVariables.isProFreeDuringBeta()
                     text: "💖"
                     font.pointSize: 10
                 }

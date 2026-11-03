@@ -87,7 +87,18 @@ Item {
                     }
 
                     SectionLabel {
+                        id: timelineLabel
                         text: qsTr("Timeline")
+
+                        FreeDuringBetaButton {
+                            objectName: "settingsTimelineBetaButton"
+                            featureName: qsTr("The timeline")
+                            anchors {
+                                left: parent.left
+                                leftMargin: timelineLabel.contentWidth + 10
+                                verticalCenter: parent.verticalCenter
+                            }
+                        }
                     }
 
                     Timeline {

@@ -1093,7 +1093,7 @@ Item {
                             spacing: 15
 
                             Text {
-                                text: App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("ScreenPlay Premium Benefits")
+                                text: App.globalVariables.isProFreeDuringBeta() ? qsTr("ScreenPlay Pro is free during the beta") : App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("ScreenPlay Premium Benefits")
                                 color: App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? Material.color(Material.LightGreen) : Material.foreground
                                 font.family: App.settings.font
                                 font.pointSize: 14

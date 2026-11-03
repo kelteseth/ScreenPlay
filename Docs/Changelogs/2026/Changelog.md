@@ -354,6 +354,7 @@ Period: 2026-01-01 – present
 #### Changed
 - **Configure tab**: content settings are a page instead of a popup. Wallpaper settings are one compact list next to the timeline.
 - **The Configure tab glows** while a wallpaper or widget runs, and lights up when one starts.
+- **All Pro features are free for everyone** until the public 1.0 release, and always on Linux. A rocket button on the timeline and Godot wallpapers explains this, and so does the Pro window.
 - **Installed tabs**: Video, QML, HTML and Godot wallpapers each get a tab, and switching tabs is smoother.
 - **Example widgets redesigned**: one compact look that works in light and dark. Weather, Analog clock (now a world clock), System stats, Hacker News, The Guardian and xkcd got new layouts.
 - **Create ▸ Example Content**: now "Start from an Example", a grid of cards with big previews. "Add" copies an example into your library to edit it.
