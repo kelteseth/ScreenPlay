@@ -12,7 +12,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from chuck import ChuckClient
+from chuck import ChuckClient, ChuckError
 from helpers import (
     EXAMPLE_HTML,
     EXAMPLE_VIDEO_ASTRONAUT_VP9,
@@ -36,8 +36,8 @@ async def test_example_content_is_shipped_and_addressable(harness_port: int) -> 
 
 @pytest.mark.asyncio
 async def test_example_content_has_no_remove_action(harness_port: int) -> None:
-    """Right-clicking an example opens the context menu without a Remove entry
-    (the C++ model additionally refuses deletion as a safety net)."""
+    """Right-clicking an example shows a disabled entry that says it can't be
+    removed (the C++ model additionally refuses deletion as a safety net)."""
     async with ChuckClient(port=harness_port) as app:
         await app.wait("gridView", property="visible", value=True, timeout=10000)
         index = await find_index_by_example(app, EXAMPLE_VIDEO_NEBULA_H264)
@@ -46,12 +46,15 @@ async def test_example_content_has_no_remove_action(harness_port: int) -> None:
         await app.click(f"installedItem{index}", button="right")
         await app.wait("installedItemContextMenu", property="visible", value=True, timeout=5000)
 
-        # The Remove MenuItem is `visible: exampleContent === UserInstalled`, so
-        # for an example it is hidden (present but not visible).
-        remove_visible = (await app.get("removeItem", props="visible"))["visible"]
-        assert remove_visible is False, (
+        remove = await app.get("removeItem", props="visible,enabled,text")
+        assert remove["visible"] is True
+        assert remove["enabled"] is False, (
             "shipped example content must not offer a Remove action"
         )
+        assert remove["text"] == "Can't remove example content"
+
+        with pytest.raises(ChuckError):
+            await app.get("openWorkshopPage", props="visible")
 
 
 @pytest.mark.asyncio

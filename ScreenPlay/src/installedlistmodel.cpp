@@ -57,7 +57,10 @@ InstalledListModel::InstalledListModel(
             notifyRolesChanged(folderName, { static_cast<int>(ScreenPlayItem::LastUsed), static_cast<int>(ScreenPlayItem::RecentUsageSeconds) });
         });
     }
-    init();
+    // The watcher holds handles on the folders, which would block the move.
+    // App calls init() when the move is done.
+    if (!m_settings || !m_settings->contentMigrationPending())
+        init();
 }
 
 /*!
@@ -66,20 +69,22 @@ InstalledListModel::InstalledListModel(
 */
 void InstalledListModel::init()
 {
-    const QString projectsPath = m_globalVariables->localStoragePath().toLocalFile();
-    if (projectsPath.isEmpty())
-        return;
+    const QStringList contentRoots { m_globalVariables->localStoragePath().toLocalFile(), m_globalVariables->steamWorkshopPath().toLocalFile() };
+    for (const QString& projectsPath : contentRoots) {
+        if (projectsPath.isEmpty())
+            continue;
 
-    // Watch the root content directory so that new workshop downloads (new subdirs) trigger a reload
-    m_fileSystemWatcher.addPath(projectsPath);
+        // Watch the root content directory so that new workshop downloads (new subdirs) trigger a reload
+        m_fileSystemWatcher.addPath(projectsPath);
 
-    // Watch each existing content subfolder and its files
-    for (const QFileInfo& subDir : QDir(projectsPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
-        m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
-    }
-    QDirIterator projectFilesIter(projectsPath, { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
-    while (projectFilesIter.hasNext()) {
-        m_fileSystemWatcher.addPath(projectFilesIter.next());
+        // Watch each existing content subfolder and its files
+        for (const QFileInfo& subDir : QDir(projectsPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
+            m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
+        }
+        QDirIterator projectFilesIter(projectsPath, { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+        while (projectFilesIter.hasNext()) {
+            m_fileSystemWatcher.addPath(projectFilesIter.next());
+        }
     }
     m_reloadLimiter.setInterval(500);
     m_reloadLimiter.setSingleShot(true);
@@ -220,6 +225,8 @@ QVariant InstalledListModel::data(const QModelIndex& index, int role) const
             return m_screenPlayFiles.at(row).publishedFileID;
         case static_cast<int>(ScreenPlayItem::Tags):
             return m_screenPlayFiles.at(row).tags;
+        case static_cast<int>(ScreenPlayItem::IsSteamDownload):
+            return m_screenPlayFiles.at(row).isSteamDownload;
         case static_cast<int>(ScreenPlayItem::IsNew):
             return m_screenPlayFiles.at(row).isNew;
         case static_cast<int>(ScreenPlayItem::ContainsAudio):
@@ -260,6 +267,7 @@ QHash<int, QByteArray> InstalledListModel::roleNames() const
         { static_cast<int>(ScreenPlayItem::Tags), "tags" },
         { static_cast<int>(ScreenPlayItem::SearchType), "searchType" },
         { static_cast<int>(ScreenPlayItem::IsNew), "isNew" },
+        { static_cast<int>(ScreenPlayItem::IsSteamDownload), "isSteamDownload" },
         { static_cast<int>(ScreenPlayItem::ContainsAudio), "containsAudio" },
         { static_cast<int>(ScreenPlayItem::ExampleContent), "exampleContent" },
         { static_cast<int>(ScreenPlayItem::LastModified), "lastModified" },
@@ -279,6 +287,8 @@ void InstalledListModel::loadInstalledContent()
     if (m_isLoading) {
         qCInfo(installedListModel) << "loadInstalledContent is already running. Skip.";
         return;
+    if (m_settings && m_settings->contentMigrationPending())
+        return;
     }
     m_isLoading = true;
 
@@ -286,18 +296,25 @@ void InstalledListModel::loadInstalledContent()
     // model, its watcher and count must be mutated on the GUI thread, where
     // the QML view reads them. The watcher's finished signal brings the
     // result back.
-    const QString installedPath = m_globalVariables->localStoragePath().toLocalFile();
+    QString installedPath;
+    if (!m_settings || m_settings->includeUserContent())
+        installedPath = m_globalVariables->localStoragePath().toLocalFile();
+    QString steamPath;
+    if (!m_settings || m_settings->includeSteamContent())
+        steamPath = m_globalVariables->steamWorkshopPath().toLocalFile();
+    if (steamPath == installedPath)
+        steamPath.clear();
     QString examplesPath;
     // Shipped example content lives next to the executable and is loaded
     // read-only (non-deletable). Skip when the user opted out, or when the
     // storage path already points at the example dir (dev builds).
     if (m_settings && m_settings->includeExampleContent()) {
         examplesPath = m_globalVariables->examplesPath().toLocalFile();
-        if (examplesPath == installedPath || !QDir(examplesPath).exists())
+        if (examplesPath == m_globalVariables->localStoragePath().toLocalFile() || !QDir(examplesPath).exists())
             examplesPath.clear();
     }
 
-    m_loadContentFutureWatcher.setFuture(QtConcurrent::run([installedPath, examplesPath]() {
+    m_loadContentFutureWatcher.setFuture(QtConcurrent::run([installedPath, steamPath, examplesPath]() {
         QVector<ProjectFile> projectFiles;
         QSet<QString> loadedFolders;
         auto loadFiles = [&](const QString& path, bool asExample) {
@@ -310,9 +327,9 @@ void InstalledListModel::loadInstalledContent()
                 if (!QFile::exists(absoluteFilePath))
                     continue;
 
-                // A user's own copy of a folder wins over the shipped example
-                // of the same name (examples load second).
-                if (asExample && loadedFolders.contains(folderName))
+                // The user's own copy of a folder wins over a Workshop download
+                // or shipped example of the same name, which load later.
+                if (loadedFolders.contains(folderName))
                     continue;
 
                 ProjectFile projectFile;
@@ -326,7 +343,10 @@ void InstalledListModel::loadInstalledContent()
                 loadedFolders.insert(folderName);
             }
         };
-        loadFiles(installedPath, false);
+        if (!installedPath.isEmpty())
+            loadFiles(installedPath, false);
+        if (!steamPath.isEmpty())
+            loadFiles(steamPath, false);
         if (!examplesPath.isEmpty())
             loadFiles(examplesPath, true);
         return projectFiles;
@@ -342,16 +362,22 @@ void InstalledListModel::loadInstalledContent()
         setCount(m_screenPlayFiles.size());
 
         // Register any newly downloaded content directories with the watcher.
-        const QString rootPath = m_globalVariables->localStoragePath().toLocalFile();
+        const QStringList contentRoots { m_globalVariables->localStoragePath().toLocalFile(), m_globalVariables->steamWorkshopPath().toLocalFile() };
         const QStringList alreadyWatched = m_fileSystemWatcher.directories() + m_fileSystemWatcher.files();
-        for (const QFileInfo& subDir : QDir(rootPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
-            if (!alreadyWatched.contains(subDir.absoluteFilePath()))
-                m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
-            QDirIterator newFilesIter(subDir.absoluteFilePath(), { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks);
-            while (newFilesIter.hasNext()) {
-                const QString fp = newFilesIter.next();
-                if (!alreadyWatched.contains(fp))
-                    m_fileSystemWatcher.addPath(fp);
+        for (const QString& rootPath : contentRoots) {
+            if (rootPath.isEmpty())
+                continue;
+            if (!alreadyWatched.contains(rootPath))
+                m_fileSystemWatcher.addPath(rootPath);
+            for (const QFileInfo& subDir : QDir(rootPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs)) {
+                if (!alreadyWatched.contains(subDir.absoluteFilePath()))
+                    m_fileSystemWatcher.addPath(subDir.absoluteFilePath());
+                QDirIterator newFilesIter(subDir.absoluteFilePath(), { "*.qml", "*.html", "*.css", "*.js", "*.png", "project.json" }, QDir::Files | QDir::NoSymLinks);
+                while (newFilesIter.hasNext()) {
+                    const QString fp = newFilesIter.next();
+                    if (!alreadyWatched.contains(fp))
+                        m_fileSystemWatcher.addPath(fp);
+                }
             }
         }
 
@@ -388,6 +414,7 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
             map.insert("containsAudio", item.containsAudio);
             map.insert("exampleContent", QVariant::fromValue(item.exampleContent));
             map.insert("lastModified", item.lastModified);
+            map.insert("isSteamDownload", item.isSteamDownload);
             if (m_contentUsageStore) {
                 const ContentUsage usage = m_contentUsageStore->usage(item.folderName);
                 map.insert("isFavorite", usage.favorite);

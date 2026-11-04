@@ -31,6 +31,8 @@ class Settings : public QObject {
     Q_PROPERTY(bool macReapplySpaces READ macReapplySpaces WRITE setMacReapplySpaces NOTIFY macReapplySpacesChanged FINAL)
     Q_PROPERTY(bool startWallpaperMuted READ startWallpaperMuted WRITE setStartWallpaperMuted NOTIFY startWallpaperMutedChanged FINAL)
     Q_PROPERTY(bool alwaysMinimize READ alwaysMinimize WRITE setAlwaysMinimize NOTIFY alwaysMinimizeChanged FINAL)
+    Q_PROPERTY(bool includeUserContent READ includeUserContent WRITE setIncludeUserContent NOTIFY includeUserContentChanged FINAL)
+    Q_PROPERTY(bool includeSteamContent READ includeSteamContent WRITE setIncludeSteamContent NOTIFY includeSteamContentChanged FINAL)
     Q_PROPERTY(bool includeExampleContent READ includeExampleContent WRITE setIncludeExampleContent NOTIFY includeExampleContentChanged FINAL)
     Q_PROPERTY(bool isDeployVersion READ isDeployVersion NOTIFY isDeployVersionChanged FINAL)
 
@@ -118,10 +120,14 @@ public:
     const QString& buildInfos() const { return m_buildInfos; }
     bool startWallpaperMuted() const { return m_startWallpaperMuted; }
     bool alwaysMinimize() const { return m_alwaysMinimize; }
+    bool includeUserContent() const { return m_includeUserContent; }
+    bool includeSteamContent() const { return m_includeSteamContent; }
     bool includeExampleContent() const { return m_includeExampleContent; }
     bool isDeployVersion() const { return m_isDeployVersion; }
     void writeDefaultProfiles();
-    Q_INVOKABLE bool initSteamInstalledPath();
+    bool initSteamInstalledPath();
+    bool contentMigrationPending() const { return m_contentMigrationPending; }
+    void finishContentMigration();
     Q_INVOKABLE QString typicalSteamWorkshopPath() const;
 
     QVersionNumber getProfilesVersion() const;
@@ -155,6 +161,8 @@ signals:
     void widgetCornerRadiusChanged(int widgetCornerRadius);
     void widgetThemeChanged(ScreenPlay::Settings::Theme widgetTheme);
     void alwaysMinimizeChanged(bool alwaysMinimize);
+    void includeUserContentChanged(bool includeUserContent);
+    void includeSteamContentChanged(bool includeSteamContent);
     void includeExampleContentChanged(bool includeExampleContent);
     void isDeployVersionChanged(bool isDeployVersion);
 
@@ -189,7 +197,10 @@ public slots:
     void setWidgetCornerRadius(int widgetCornerRadius);
     void setWidgetTheme(ScreenPlay::Settings::Theme widgetTheme);
     void setAlwaysMinimize(bool alwaysMinimize);
+    void setIncludeUserContent(bool includeUserContent);
+    void setIncludeSteamContent(bool includeSteamContent);
     void setIncludeExampleContent(bool includeExampleContent);
+    void setSteamWorkshopPath(QUrl steamWorkshopPath);
 
 private:
     void setupInstalledPath();
@@ -209,6 +220,9 @@ private:
     bool m_silentStart { false };
     bool m_anonymousTelemetry { true };
     bool m_alwaysMinimize { false };
+    bool m_contentMigrationPending { false };
+    bool m_includeUserContent { true };
+    bool m_includeSteamContent { true };
     bool m_includeExampleContent { true };
     bool m_isDeployVersion { false };
 

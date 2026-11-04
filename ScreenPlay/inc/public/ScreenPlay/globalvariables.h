@@ -18,6 +18,7 @@ class GlobalVariables : public QObject {
 
     Q_PROPERTY(ScreenPlay::ScreenPlayEnums::Version version READ version WRITE setVersion NOTIFY versionChanged FINAL)
     Q_PROPERTY(QUrl localStoragePath READ localStoragePath WRITE setLocalStoragePath NOTIFY localStoragePathChanged FINAL)
+    Q_PROPERTY(QUrl steamWorkshopPath READ steamWorkshopPath WRITE setSteamWorkshopPath NOTIFY steamWorkshopPathChanged FINAL)
     Q_PROPERTY(QUrl localSettingsPath READ localSettingsPath WRITE setLocalSettingsPath NOTIFY localSettingsPathChanged FINAL)
     Q_PROPERTY(QUrl wallpaperExecutablePath READ wallpaperExecutablePath WRITE setWallpaperExecutablePath NOTIFY wallpaperExecutablePathChanged FINAL)
     Q_PROPERTY(QUrl widgetExecutablePath READ widgetExecutablePath WRITE setWidgetExecutablePath NOTIFY widgetExecutablePathChanged FINAL)
@@ -41,6 +42,7 @@ public:
 
     ScreenPlay::ScreenPlayEnums::Version version() const { return m_version; }
     QUrl localStoragePath() const { return m_localStoragePath; }
+    QUrl steamWorkshopPath() const { return m_steamWorkshopPath; }
     QUrl localSettingsPath() const { return m_localSettingsPath; }
     QUrl wallpaperExecutablePath() const { return m_wallpaperExecutablePath; }
     QUrl widgetExecutablePath() const { return m_widgetExecutablePath; }
@@ -50,6 +52,7 @@ public:
 signals:
     void versionChanged(ScreenPlay::ScreenPlayEnums::Version version);
     void localStoragePathChanged(QUrl localStoragePath);
+    void steamWorkshopPathChanged(QUrl steamWorkshopPath);
     void localSettingsPathChanged(QUrl localSettingsPath);
     void wallpaperExecutablePathChanged(QUrl wallpaperExecutablePath);
     void widgetExecutablePathChanged(QUrl widgetExecutablePath);
@@ -59,6 +62,7 @@ signals:
 public slots:
     void setVersion(ScreenPlay::ScreenPlayEnums::Version version);
     void setLocalStoragePath(QUrl localStoragePath);
+    void setSteamWorkshopPath(QUrl steamWorkshopPath);
     void setLocalSettingsPath(QUrl localSettingsPath);
     void setWallpaperExecutablePath(QUrl wallpaperExecutablePath);
     void setWidgetExecutablePath(QUrl widgetExecutablePath);
@@ -79,6 +83,7 @@ public:
 
 private:
     QUrl m_localStoragePath;
+    QUrl m_steamWorkshopPath;
     QUrl m_localSettingsPath;
     QUrl m_wallpaperExecutablePath;
     QUrl m_widgetExecutablePath;

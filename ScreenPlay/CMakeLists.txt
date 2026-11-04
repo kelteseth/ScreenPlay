@@ -18,6 +18,7 @@ set(SOURCES
     src/gifoptimizer.cpp
     src/globalvariables.cpp
     src/installedcontentdata.cpp
+    src/installedcontentmigrator.cpp
     src/installedlistfilter.cpp
     src/installedlistmodel.cpp
     src/monitorlistmodel.cpp
@@ -48,6 +49,7 @@ set(HEADER
     inc/public/ScreenPlay/gifoptimizer.h
     inc/public/ScreenPlay/globalvariables.h
     inc/public/ScreenPlay/installedcontentdata.h
+    inc/public/ScreenPlay/installedcontentmigrator.h
     inc/public/ScreenPlay/installedlistfilter.h
     inc/public/ScreenPlay/installedlistmodel.h
     inc/public/ScreenPlay/monitorlistmodel.h
@@ -120,6 +122,7 @@ set(QML
     qml/Create/Wizards/WebsiteWallpaper.qml
     qml/Create/Wizards/WizardPage.qml
     qml/Installed/ContentEditPopup.qml
+    qml/Installed/InstalledContentMigrationPopup.qml
     qml/Installed/InstalledDrawer.qml
     qml/Installed/InstalledItem.qml
     qml/Installed/InstalledNavigation.qml
@@ -133,6 +136,7 @@ set(QML
     qml/Settings/SettingsButton.qml
     qml/Settings/SettingsCheckbox.qml
     qml/Settings/SettingsComboBox.qml
+    qml/Settings/SettingsContentFolder.qml
     qml/Settings/SettingsExpander.qml
     qml/Settings/SettingsHeader.qml
     qml/Settings/SettingsHorizontalSeperator.qml
@@ -403,6 +407,11 @@ if(${SCREENPLAY_TESTS})
     target_link_libraries(tst_contentusagestore PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
     generate_cmake_variable_header(tst_contentusagestore)
     add_dependencies(tst_contentusagestore ScreenPlayLib)
+
+    qt_add_executable(tst_installedcontentmigrator tests/tst_installedcontentmigrator.cpp)
+    target_link_libraries(tst_installedcontentmigrator PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_installedcontentmigrator)
+    add_dependencies(tst_installedcontentmigrator ScreenPlayLib)
 
     qt_add_executable(tst_installedlistfilter tests/tst_installedlistfilter.cpp)
     target_link_libraries(tst_installedlistfilter PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)

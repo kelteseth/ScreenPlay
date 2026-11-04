@@ -40,6 +40,7 @@ class ScreenPlayManager : public QObject {
 
 public:
     explicit ScreenPlayManager(QObject* parent = nullptr);
+    void loadProfilesOrDefaults();
     void init(
         const std::shared_ptr<GlobalVariables>& globalVariables,
         const std::shared_ptr<MonitorListModel>& mlm,

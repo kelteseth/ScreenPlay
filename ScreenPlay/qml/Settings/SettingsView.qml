@@ -60,19 +60,14 @@ Item {
                         "target": settingAlwaysMinimize
                     },
                     {
-                        "key": "exampleContent",
-                        "text": qsTr("Example content"),
-                        "target": settingExampleContent
-                    },
-                    {
                         "key": "telemetry",
                         "text": qsTr("Crash reports"),
                         "target": settingTelemetry
                     },
                     {
-                        "key": "saveLocation",
-                        "text": qsTr("Save location"),
-                        "target": settingSaveLocation
+                        "key": "contentFolders",
+                        "text": qsTr("Content folders"),
+                        "target": settingContentFolders
                     },
                     {
                         "key": "language",
@@ -294,20 +289,6 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsCheckbox {
-                        id: settingExampleContent
-
-                        headline: qsTr("Show example content")
-                        description: qsTr("Show the wallpapers and widgets that ship with ScreenPlay in the Installed tab. They are read-only and cannot be removed. Restart or reload the Installed tab to apply.")
-                        isChecked: App.settings.includeExampleContent
-                        onCheckboxChanged: function (checked) {
-                            App.settings.setIncludeExampleContent(checked)
-                            App.installedListModel.reset()
-                        }
-                    }
-
-                    SettingsHorizontalSeperator {}
-
-                    SettingsCheckbox {
                         id: settingTelemetry
 
                         height: 70
@@ -321,53 +302,78 @@ Item {
 
                     SettingsHorizontalSeperator {}
 
-                    SettingsButton {
-                        id: settingSaveLocation
+                    Column {
+                        id: settingContentFolders
+                        width: parent.width
+                        spacing: 4
 
-                        headline: qsTr("Set save location")
-                        buttonText: qsTr("Set location")
-                        description: {
-                            // Remove file:/// so the used does not get confused
-                            let path = App.globalVariables.localStoragePath + ""
-                            if (path.length === 0)
-                                return qsTr("Your storage path is empty!")
-                            else
-                                return path.replace('file:///', '')
+                        Text {
+                            x: 20
+                            width: parent.width - 40
+                            text: qsTr("Content folders")
+                            color: Material.foreground
+                            font.family: App.settings.font
+                            font.pointSize: 12
+                            wrapMode: Text.WordWrap
                         }
-                        onButtonPressed: {
-                            folderDialogSaveLocation.open()
+                        Text {
+                            x: 20
+                            width: parent.width - 40
+                            text: qsTr("Choose which folders the Installed tab shows. New wallpapers and widgets are saved to your own content folder.")
+                            color: Material.theme === Material.Light ? Qt.lighter(Material.foreground) : Qt.darker(Material.foreground)
+                            font.family: App.settings.font
+                            font.pointSize: 10
+                            wrapMode: Text.WordWrap
                         }
+                        SettingsContentFolder {
+                            objectName: "settingSteamContent"
+                            visible: App.globalVariables.isSteamVersion()
+                            headline: qsTr("Steam Workshop downloads")
+                            path: {
+                                const steamPath = App.util.toLocal(App.globalVariables.steamWorkshopPath)
+                                return steamPath !== "" ? steamPath : qsTr("Not found. It is usually here: %1").arg(App.settings.typicalSteamWorkshopPath())
+                            }
+                            isChecked: App.settings.includeSteamContent
+                            buttonText: qsTr("Set location")
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeSteamContent(checked)
+                                App.installedListModel.reset()
+                            }
+                            onButtonPressed: folderDialogSteamLocation.open()
 
-                        FolderDialog {
-                            id: folderDialogSaveLocation
-                            currentFolder: App.globalVariables.localStoragePath
-                            onAccepted: {
-                                App.settings.setLocalStoragePath(folderDialogSaveLocation.selectedFolder)
+                            FolderDialog {
+                                id: folderDialogSteamLocation
+                                currentFolder: App.globalVariables.steamWorkshopPath
+                                onAccepted: App.settings.setSteamWorkshopPath(folderDialogSteamLocation.selectedFolder)
                             }
                         }
-                    }
+                        SettingsContentFolder {
+                            objectName: "settingUserContent"
+                            headline: qsTr("Your own content")
+                            path: App.util.toLocal(App.globalVariables.localStoragePath)
+                            isChecked: App.settings.includeUserContent
+                            buttonText: qsTr("Set location")
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeUserContent(checked)
+                                App.installedListModel.reset()
+                            }
+                            onButtonPressed: folderDialogSaveLocation.open()
 
-                    Text {
-                        id: txtDirChangesInfo
-
-                        text: {
-                            let text = qsTr("Important: Changing this directory has no effect on the workshop download path. ScreenPlay only supports having one content folder!")
-                            if (App.globalVariables.isSteamVersion())
-                                text += qsTr("\nSteam Workshop folder:") + "\n    " + App.settings.typicalSteamWorkshopPath()
-                            return text
+                            FolderDialog {
+                                id: folderDialogSaveLocation
+                                currentFolder: App.globalVariables.localStoragePath
+                                onAccepted: App.settings.setLocalStoragePath(folderDialogSaveLocation.selectedFolder)
+                            }
                         }
-
-                        color: Qt.darker(Material.foreground)
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        font.pointSize: 10
-                        font.family: App.settings.font
-                        height: App.globalVariables.isSteamVersion() ? 70 : 30
-
-                        anchors {
-                            right: parent.right
-                            rightMargin: 10
-                            left: parent.left
-                            leftMargin: 20
+                        SettingsContentFolder {
+                            objectName: "settingExampleContent"
+                            headline: qsTr("Example content")
+                            path: App.util.toLocal(App.globalVariables.examplesPath())
+                            isChecked: App.settings.includeExampleContent
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeExampleContent(checked)
+                                App.installedListModel.reset()
+                            }
                         }
                     }
 

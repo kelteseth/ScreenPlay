@@ -55,6 +55,7 @@ public:
         Tags,
         SearchType,
         LastModified,
+        IsSteamDownload,
         IsNew,
         ContainsAudio,
         ExampleContent,

@@ -164,6 +164,7 @@ Item {
             onOpenContextMenu: function (position) {
                 // Set the menu to the current item informations
                 contextMenu.publishedFileID = delegate.publishedFileID
+                contextMenu.isSteamDownload = delegate.isSteamDownload
                 contextMenu.absoluteStoragePath = delegate.absoluteStoragePath
                 contextMenu.fileName = delegate.title
                 contextMenu.type = delegate.type
@@ -173,6 +174,8 @@ Item {
                     contextMenu.editGodotItem.destroy()
                 if (contextMenu.updateGodotItem)
                     contextMenu.updateGodotItem.destroy()
+                if (contextMenu.workshopPageItem)
+                    contextMenu.workshopPageItem.destroy()
 
                 const pos = delegate.mapToItem(root, position.x, position.y)
                 // Disable duplicate opening. The can happen if we
@@ -184,6 +187,10 @@ Item {
                     contextMenu.insertItem(0, contextMenu.editGodotItem)
                     contextMenu.updateGodotItem = updateGodotWallpaperComp.createObject()
                     contextMenu.insertItem(0, contextMenu.updateGodotItem)
+                }
+                if (contextMenu.isWorkshopItem && App.globalVariables.isSteamVersion()) {
+                    contextMenu.workshopPageItem = workshopPageComp.createObject()
+                    contextMenu.addItem(contextMenu.workshopPageItem)
                 }
                 contextMenu.popup(pos.x, pos.y)
             }
@@ -336,6 +343,18 @@ Item {
             ToolTip.text: qsTr("Godot Wallpaper must be exported to a zip file to be displayed. This must be done once after you are finished editing the Wallpaper.\nThe project will get automatically reexported if the version number has been increased in the project.json.")
         }
     }
+    Component {
+        id: workshopPageComp
+
+        MenuItem {
+            text: qsTr("Open Workshop Page")
+            objectName: "openWorkshopPage"
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_steam.svg"
+            onClicked: {
+                Qt.openUrlExternally("steam://url/CommunityFilePage/" + contextMenu.publishedFileID)
+            }
+        }
+    }
     Menu {
         id: contextMenu
         objectName: "installedItemContextMenu"
@@ -345,10 +364,15 @@ Item {
         property int exampleContent: SPCore.ContentTypes.ExampleContent.UserInstalled
         property url absoluteStoragePath
         property string fileName
-        // We need to dynamically add this menu item
-        // if it is a Godot Wallpaper, see onOpenContextMenu
+        // We need to dynamically add these menu items
+        // if they apply to the item, see onOpenContextMenu
         property var editGodotItem
         property var updateGodotItem
+        property var workshopPageItem
+        readonly property bool isExample: exampleContent !== SPCore.ContentTypes.ExampleContent.UserInstalled
+        readonly property bool isWorkshopItem: publishedFileID !== 0
+        property bool isSteamDownload: false
+        readonly property bool typeHasEditor: App.util.isWidget(type) || type === SPCore.ContentTypes.InstalledType.QMLWallpaper || type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || type === SPCore.ContentTypes.InstalledType.VideoWallpaper
 
         width: {
             var result = 0
@@ -371,15 +395,25 @@ Item {
         }
 
         MenuItem {
-            text: qsTr("Edit…")
+            text: {
+                if (contextMenu.isExample)
+                    return qsTr("Can't edit example content")
+                if (contextMenu.isSteamDownload)
+                    return qsTr("Can't edit Workshop downloads")
+                if (!contextMenu.typeHasEditor)
+                    return qsTr("Can't edit details of this type")
+                return qsTr("Edit…")
+            }
             objectName: "editContent"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
             // Edit title/description/tags; live preview capture for QML content.
-            // Shipped examples live in the install (or source) tree and Workshop
-            // items are rewritten by Steam on update, so only the user's own
-            // content is editable. That also keeps the live preview, which runs
-            // the item's QML inside this process, away from Workshop downloads.
-            visible: contextMenu.exampleContent === SPCore.ContentTypes.ExampleContent.UserInstalled && contextMenu.publishedFileID === 0 && (App.util.isWidget(contextMenu.type) || contextMenu.type === SPCore.ContentTypes.InstalledType.QMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || contextMenu.type === SPCore.ContentTypes.InstalledType.VideoWallpaper)
+            // Shipped examples live in the install (or source) tree and Steam
+            // rewrites its downloads on update, so only the user's own content is
+            // editable, also after they uploaded it. That also keeps the live
+            // preview, which runs the item's QML inside this process, away from
+            // Workshop downloads.
+            // Disabled rather than hidden: a hidden MenuItem still leaves a blank row.
+            enabled: !contextMenu.isExample && !contextMenu.isSteamDownload && contextMenu.typeHasEditor
             onClicked: contentEditPopup.openFor(contextMenu.absoluteStoragePath, contextMenu.type)
         }
 
@@ -396,23 +430,17 @@ Item {
         }
 
         MenuItem {
-            text: enabled ? qsTr("Remove Item") : qsTr("Remove via Workshop")
-            objectName: enabled ? "removeItem" : "removeWorkshopItem"
+            text: {
+                if (contextMenu.isExample)
+                    return qsTr("Can't remove example content")
+                return enabled ? qsTr("Remove Item") : qsTr("Remove via Workshop")
+            }
+            objectName: "removeItem"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_delete.svg"
             // Shipped example content is read-only and cannot be removed.
-            visible: contextMenu.exampleContent === SPCore.ContentTypes.ExampleContent.UserInstalled
-            enabled: contextMenu.publishedFileID === 0 || !App.globalVariables.isSteamVersion()
+            enabled: !contextMenu.isExample && (!contextMenu.isSteamDownload || !App.globalVariables.isSteamVersion())
             onClicked: {
                 deleteDialog.open()
-            }
-        }
-
-        MenuItem {
-            text: qsTr("Open Workshop Page")
-            enabled: contextMenu.publishedFileID !== 0 && App.globalVariables.isSteamVersion()
-            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_steam.svg"
-            onClicked: {
-                Qt.openUrlExternally("steam://url/CommunityFilePage/" + contextMenu.publishedFileID)
             }
         }
     }
@@ -584,8 +612,6 @@ Item {
         enabled: visible
         padding: 24
         property bool isValid: (App.globalVariables.localStoragePath + "") !== ""
-        property bool isSteam: App.globalVariables.isSteamVersion()
-        property bool searchFailed: false
 
         contentItem: ColumnLayout {
             spacing: 12
@@ -595,41 +621,16 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 color: Material.accentColor
                 font.pixelSize: 18
-                text: invalidStoragePathView.isSteam ? qsTr("Steam Workshop folder not found") : qsTr("Content folder not found")
+                text: qsTr("Content folder not found")
                 wrapMode: Text.WordWrap
             }
 
             Label {
                 Layout.fillWidth: true
                 color: Material.secondaryTextColor
-                text: invalidStoragePathView.isSteam ? qsTr("ScreenPlay stores your wallpapers and widgets in the Steam Workshop folder, but could not find a Steam library on this computer. Start Steam and search again, or choose the folder yourself. It is usually here:") : qsTr("Choose a folder where ScreenPlay stores your wallpapers and widgets.")
+                text: qsTr("Choose a folder where ScreenPlay stores your wallpapers and widgets.")
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
-            }
-
-            TextField {
-                Layout.fillWidth: true
-                visible: invalidStoragePathView.isSteam
-                readOnly: true
-                selectByMouse: true
-                text: App.settings.typicalSteamWorkshopPath()
-            }
-
-            Label {
-                Layout.fillWidth: true
-                visible: invalidStoragePathView.isSteam
-                color: Material.secondaryTextColor
-                text: qsTr("If you keep games in another Steam library, choose the \"steamapps/workshop/content/672870\" folder inside it. Create the folder if it does not exist yet.")
-                wrapMode: Text.WordWrap
-                lineHeight: 1.2
-            }
-
-            Label {
-                Layout.fillWidth: true
-                visible: invalidStoragePathView.searchFailed
-                color: Material.color(Material.Orange)
-                text: qsTr("Still no Steam library found. Please choose the folder yourself.")
-                wrapMode: Text.WordWrap
             }
 
             RowLayout {
@@ -637,16 +638,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 8
 
-                Button {
-                    visible: invalidStoragePathView.isSteam
-                    text: qsTr("Search again")
-                    onClicked: invalidStoragePathView.searchFailed = !App.settings.initSteamInstalledPath()
-                    icon {
-                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_search.svg"
-                        width: 20
-                        height: 20
-                    }
-                }
                 Button {
                     text: qsTr("Choose folder")
                     highlighted: true
@@ -768,7 +759,7 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     color: Material.primaryTextColor
-                    text: App.globalVariables.isStandaloneVersion() ? qsTr("Your content library is empty at:") : qsTr("No Steam Workshop items installed at:")
+                    text: qsTr("Your content library is empty at:")
                     wrapMode: Text.WordWrap
                 }
                 Label {

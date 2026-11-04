@@ -13,6 +13,7 @@ Item {
     required property string absoluteStoragePath
     required property int type
     required property var publishedFileID  // var for 64-bit support
+    required property bool isSteamDownload
     required property bool isNew
     required property bool containsAudio
     required property bool isFavorite

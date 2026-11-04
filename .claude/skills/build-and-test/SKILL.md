@@ -75,7 +75,7 @@ tail -3 "$TMP/tst_timeline.txt"
 - The exit code is the number of failed test functions. `rc=0` means pass.
 - Append a function name to run just that one: `./tst_timeline.exe addTimeline_valid -o ...`.
 - Targets: `tst_timeline`, `tst_sdk`, `tst_external_process`, `tst_ScreenPlay`,
-  `tst_ScreenPlayGui`, `tst_GifOptimizer`, `tst_VideoImport`, `tst_contentusagestore`, `tst_installedlistfilter` (in `ScreenPlay/`),
+  `tst_ScreenPlayGui`, `tst_GifOptimizer`, `tst_VideoImport`, `tst_contentusagestore`, `tst_installedcontentmigrator`, `tst_installedlistfilter` (in `ScreenPlay/`),
   plus `tst_ScreenPlayShader`, `tst_ScreenPlaySysInfo`, `tst_ScreenPlayIntegrations`
   in their module dirs.
 - An IPC/SDK change runs `tst_sdk`. A timeline change runs `tst_timeline`. A

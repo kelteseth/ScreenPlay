@@ -78,8 +78,8 @@ async def _replace_title(app: ChuckClient, title: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_edit_is_hidden_for_example_content(harness_port: int) -> None:
-    """Shipped examples offer no Edit… entry in the context menu."""
+async def test_edit_is_disabled_for_example_content(harness_port: int) -> None:
+    """Shipped examples show a disabled entry that says they can't be edited."""
     async with ChuckClient(port=harness_port) as app:
         await app.wait("gridView", property="visible", value=True, timeout=10000)
         index = await find_index_by_example(app, EXAMPLE_WIDGET_HELLO_WORLD)
@@ -87,7 +87,10 @@ async def test_edit_is_hidden_for_example_content(harness_port: int) -> None:
             pytest.skip("example widget not present")
         await app.click(f"installedItem{index}", button="right")
         await app.wait("installedItemContextMenu", property="visible", value=True, timeout=5000)
-        assert (await app.get("editContent", props="visible"))["visible"] is False
+        edit = await app.get("editContent", props="visible,enabled,text")
+        assert edit["visible"] is True
+        assert edit["enabled"] is False
+        assert edit["text"] == "Can't edit example content"
 
 
 @pytest.mark.asyncio

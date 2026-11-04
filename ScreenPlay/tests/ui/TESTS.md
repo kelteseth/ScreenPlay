@@ -38,8 +38,11 @@ Legend:
 | 1.5 | Click item → `installedDrawer` opens | P0 | ✅ | `test_app_basic.py::test_installed_content_lists_and_click_opens_drawer` |
 | 1.6 | Context menu: Open folder / Remove item (count decreases) | P1 | — | `installedItemContextMenu`, `removeItem` |
 | 1.17 | Example content ships, is enum-tagged and individually addressable | P0 | ✅ | `test_example_content.py::test_example_content_is_shipped_and_addressable` |
-| 1.18 | Example content is read-only (no Remove action; C++ deinstall guard) | P0 | ✅ | `test_example_content.py::test_example_content_has_no_remove_action` |
-| 1.19 | Edit… hidden for shipped example content | P1 | ✅ | `test_content_edit.py::test_edit_is_hidden_for_example_content` |
+| 1.18 | Example content is read-only (Remove disabled with a reason; C++ deinstall guard) | P0 | ✅ | `test_example_content.py::test_example_content_has_no_remove_action` |
+| 1.19 | Edit disabled with a reason for shipped example content | P1 | ✅ | `test_content_edit.py::test_edit_is_disabled_for_example_content` |
+| 1.25 | Steam downloads are read-only, own uploaded items stay editable | P1 | ✅ | `test_content_folders.py::test_steam_download_is_read_only`, `test_own_uploaded_item_stays_editable` |
+| 1.26 | Settings lists the Steam, own and example content folders | P1 | ✅ | `test_content_folders.py::test_settings_lists_the_three_folders` |
+| 1.27 | Own items move out of the Workshop folder once | P0 | ✅ | `test_content_folders.py::test_old_own_items_move_out_of_the_workshop_folder` |
 | 1.20 | Edit… on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
 | 1.21 | Edit… ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
 | 1.22 | Close All removes widgets from `profiles.json`, like wallpapers | P1 | ✅ | `test_widgets.py::test_close_all_removes_widget_from_profile` |

@@ -6,6 +6,7 @@ import QtQuick.Controls.Material
 import ScreenPlay
 import ScreenPlayCore
 import QtCore as QCore
+import "Installed" as Installed
 import "Navigation" as Navigation
 import "Components" as Components
 
@@ -170,6 +171,10 @@ ApplicationWindow {
             applicationWindow: applicationWindow
             modalSource: content
             onAboutToShow: App.uiAppStateSignals.hideInstalledDrawer()
+        }
+
+        Installed.InstalledContentMigrationPopup {
+            modalSource: content
         }
 
         TrayIcon {

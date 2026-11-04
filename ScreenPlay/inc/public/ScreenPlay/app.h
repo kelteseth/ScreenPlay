@@ -5,6 +5,7 @@
 #include "ScreenPlay/create.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlay/globalvariables.h"
+#include "ScreenPlay/installedcontentmigrator.h"
 #include "ScreenPlay/installedlistfilter.h"
 #include "ScreenPlay/installedlistmodel.h"
 #include "ScreenPlay/monitorlistmodel.h"
@@ -47,6 +48,7 @@ class App : public QObject {
     Q_PROPERTY(ScreenPlay::Settings* settings READ settings CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::InstalledListModel* installedListModel READ installedListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::InstalledListFilter* installedListFilter READ installedListFilter CONSTANT FINAL)
+    Q_PROPERTY(ScreenPlay::InstalledContentMigrator* installedContentMigrator READ installedContentMigrator CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::MonitorListModel* monitorListModel READ monitorListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::ProfileListModel* profileListModel READ profileListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::UiAppStateSignals* uiAppStateSignals READ uiAppStateSignals CONSTANT FINAL)
@@ -80,6 +82,7 @@ public:
     GodotHandler* godotHandler() const { return m_godotHandler.get(); }
     Settings* settings() const { return m_settings.get(); }
     InstalledListModel* installedListModel() const { return m_installedListModel.get(); }
+    InstalledContentMigrator* installedContentMigrator() const { return m_installedContentMigrator.get(); }
     MonitorListModel* monitorListModel() const { return m_monitorListModel.get(); }
     ProfileListModel* profileListModel() const { return m_profileListModel.get(); }
     InstalledListFilter* installedListFilter() const { return m_installedListFilter.get(); }
@@ -114,6 +117,7 @@ private:
     std::unique_ptr<Wizards> m_wizards;
     std::unique_ptr<ScreenPlayManager> m_screenPlayManager;
     std::unique_ptr<Util> m_util;
+    std::unique_ptr<InstalledContentMigrator> m_installedContentMigrator;
     std::unique_ptr<GodotHandler> m_godotHandler;
 
     std::shared_ptr<GlobalVariables> m_globalVariables;

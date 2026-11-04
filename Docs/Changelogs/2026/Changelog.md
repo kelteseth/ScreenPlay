@@ -359,6 +359,9 @@ Period: 2026-01-01 – present
 - **All Pro features are free for everyone** until the public 1.0 release, and always on Linux. A rocket button on the timeline and Godot wallpapers explains this, and so does the Pro window.
 - **Installed tabs**: Video, QML, HTML and Godot wallpapers each get a tab, and switching tabs is smoother.
 - **Example widgets redesigned**: one compact look that works in light and dark. Weather, Analog clock (now a world clock), System stats, Hacker News, The Guardian and xkcd got new layouts.
+- **Installed right-click menu**: when an item can't be edited or removed, the menu says so instead of showing a blank row. "Open Workshop Page" only shows for Workshop items.
+- **Content folders in Settings**: Steam Workshop downloads, your own content and example content are listed with their paths, each with a checkbox to show it in the Installed tab.
+- **Your own content has its own folder**: Steam builds no longer save new wallpapers and widgets in the Workshop folder. Your items there move once to the new folder, with a progress bar, your timelines follow, and items you uploaded stay editable.
 - **Create ▸ Example Content**: now "Start from an Example", a grid of cards with big previews. "Add" copies an example into your library to edit it.
 - **Widget look**: widgets and wallpapers use the app's theme. Windows 11 and macOS widgets get a native blurred, rounded background.
 - **"Close all" keeps widgets closed** after a restart.

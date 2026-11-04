@@ -107,7 +107,10 @@ void ScreenPlayManager::init(
     QObject::connect(m_monitorListModel.get(), &MonitorListModel::monitorConfigurationChanged, this, [this]() {
         m_screenPlayTimelineManager.updateMonitorListModelData(m_screenPlayTimelineManager.selectedTimelineIndex());
     });
+}
 
+void ScreenPlayManager::loadProfilesOrDefaults()
+{
     // Reset to default settings if we are unable to load
     // the existing one
     if (!loadProfiles()) {

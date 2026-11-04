@@ -29,6 +29,7 @@ namespace ScreenPlay {
 struct ProjectFile {
 
     bool init();
+    static bool isSteamDownloadFolder(const QString& folderName, const QVariant& publishedFileID);
     bool isValid();
 
     QString title;
@@ -50,6 +51,8 @@ struct ProjectFile {
     QVariant publishedFileID { 0 };
     QStringList tags;
 
+    // Steam owns this folder and replaces its content on updates.
+    bool isSteamDownload = false;
     ContentTypes::InstalledType type = ContentTypes::InstalledType::Unknown;
     ContentTypes::SearchType searchType = ContentTypes::SearchType::All;
     bool isNew = false;

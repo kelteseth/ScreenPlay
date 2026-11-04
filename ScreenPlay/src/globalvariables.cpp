@@ -157,6 +157,15 @@ void GlobalVariables::setLocalStoragePath(QUrl localStoragePath)
     emit localStoragePathChanged(m_localStoragePath);
 }
 
+void GlobalVariables::setSteamWorkshopPath(QUrl steamWorkshopPath)
+{
+    if (m_steamWorkshopPath == steamWorkshopPath)
+        return;
+
+    m_steamWorkshopPath = steamWorkshopPath;
+    emit steamWorkshopPathChanged(m_steamWorkshopPath);
+}
+
 void GlobalVariables::setLocalSettingsPath(QUrl localSettingsPath)
 {
     if (m_localSettingsPath == localSettingsPath)

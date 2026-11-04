@@ -177,6 +177,8 @@ Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
 
     setAnonymousTelemetry(m_qSettings.value("AnonymousTelemetry", true).toBool());
     setAlwaysMinimize(m_qSettings.value("alwaysMinimize", false).toBool());
+    setIncludeUserContent(m_qSettings.value("includeUserContent", true).toBool());
+    setIncludeSteamContent(m_qSettings.value("includeSteamContent", true).toBool());
     setIncludeExampleContent(m_qSettings.value("includeExampleContent", true).toBool());
 
     setupProfilesSettings();
@@ -329,19 +331,41 @@ void Settings::setupWidgetAndWindowPaths()
 
 void Settings::setupInstalledPath()
 {
-    const QString contentPath = m_qSettings.value("ScreenPlayContentPath", "").toString();
-    if (!contentPath.isEmpty()) {
-        return m_globalVariables->setLocalStoragePath(QUrl::fromUserInput(contentPath));
+    if (m_globalVariables->isSteamVersion()) {
+        const QString savedSteamPath = m_qSettings.value("SteamWorkshopPath", "").toString();
+        if (!savedSteamPath.isEmpty() && QDir(savedSteamPath).exists())
+            m_globalVariables->setSteamWorkshopPath(QUrl::fromLocalFile(savedSteamPath));
+        else
+            initSteamInstalledPath();
     }
 
-    if (m_globalVariables->isSteamVersion()) {
-        initSteamInstalledPath();
-    } else {
-        const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-        m_qSettings.setValue("ScreenPlayContentPath", QUrl::fromUserInput(path));
-        m_qSettings.sync();
-        m_globalVariables->setLocalStoragePath(path);
+    QString contentPath = m_qSettings.value("ScreenPlayContentPath", "").toString();
+    const QString defaultPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/Content";
+
+    // Steam builds used to save the user's own items in the Workshop folder.
+    // App moves them with InstalledContentMigrator. The setting changes only
+    // when that finished, so an interrupted move starts again on the next launch.
+    const QString steamPath = m_globalVariables->steamWorkshopPath().toLocalFile();
+    m_contentMigrationPending = !contentPath.isEmpty() && !steamPath.isEmpty()
+        && QDir(QUrl::fromUserInput(contentPath).toLocalFile()) == QDir(steamPath);
+
+    if (contentPath.isEmpty() || m_contentMigrationPending) {
+        if (!QDir().mkpath(defaultPath))
+            qCWarning(settings) << "Could not create the content folder:" << defaultPath;
+        contentPath = defaultPath;
     }
+    if (!m_contentMigrationPending) {
+        m_qSettings.setValue("ScreenPlayContentPath", contentPath);
+        m_qSettings.sync();
+    }
+    m_globalVariables->setLocalStoragePath(QUrl::fromUserInput(contentPath));
+}
+
+void Settings::finishContentMigration()
+{
+    m_contentMigrationPending = false;
+    m_qSettings.setValue("ScreenPlayContentPath", m_globalVariables->localStoragePath().toLocalFile());
+    m_qSettings.sync();
 }
 
 static constexpr auto s_workshopContentSubPath = "/workshop/content/672870";
@@ -481,9 +505,7 @@ bool Settings::initSteamInstalledPath()
         return false;
     }
 
-    m_globalVariables->setLocalStoragePath(QUrl::fromLocalFile(workshopPath));
-    m_qSettings.setValue("ScreenPlayContentPath", workshopPath);
-    m_qSettings.sync();
+    m_globalVariables->setSteamWorkshopPath(QUrl::fromLocalFile(workshopPath));
 
     qCInfo(settings) << "Steam workshop path initialized:" << workshopPath;
     return true;
@@ -888,6 +910,31 @@ void Settings::setAlwaysMinimize(bool alwaysMinimize)
     m_alwaysMinimize = alwaysMinimize;
     setqSetting("alwaysMinimize", m_alwaysMinimize);
     emit alwaysMinimizeChanged(m_alwaysMinimize);
+}
+
+void Settings::setIncludeUserContent(bool includeUserContent)
+{
+    if (m_includeUserContent == includeUserContent)
+        return;
+    m_includeUserContent = includeUserContent;
+    setqSetting("includeUserContent", m_includeUserContent);
+    emit includeUserContentChanged(m_includeUserContent);
+}
+
+void Settings::setIncludeSteamContent(bool includeSteamContent)
+{
+    if (m_includeSteamContent == includeSteamContent)
+        return;
+    m_includeSteamContent = includeSteamContent;
+    setqSetting("includeSteamContent", m_includeSteamContent);
+    emit includeSteamContentChanged(m_includeSteamContent);
+}
+
+void Settings::setSteamWorkshopPath(QUrl steamWorkshopPath)
+{
+    setqSetting("SteamWorkshopPath", steamWorkshopPath.toLocalFile());
+    m_globalVariables->setSteamWorkshopPath(steamWorkshopPath);
+    emit resetInstalledListmodel();
 }
 
 void Settings::setIncludeExampleContent(bool includeExampleContent)

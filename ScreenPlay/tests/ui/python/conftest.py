@@ -179,19 +179,22 @@ def _run_app(profile: dict | bytes | None = None) -> Iterator[int]:
 
 @contextmanager
 def _sandbox_content_path(content_dir: Path) -> Iterator[None]:
-    """Point the sandboxed settings.ini's ScreenPlayContentPath at content_dir
-    for the run, restoring the file afterwards.
+    """Point the sandboxed settings.ini's content folders at temporary ones for
+    the run, restoring the file afterwards: ScreenPlayContentPath at content_dir
+    and SteamWorkshopPath at an empty "workshop" folder next to it.
 
-    The sandbox starts without a content path, and a dev build counts as the
-    Steam version, so the app would look for a Steam library next to the exe,
-    find none and open on the "Storage Path Issue" page.
+    A dev build counts as the Steam version, so without this the app would list
+    this machine's real Workshop downloads.
     """
     settings = sandbox_settings_path()
     if settings is None:
         yield
         return
     original = settings.read_bytes() if settings.is_file() else None
+    workshop_dir = content_dir.parent / "workshop"
+    workshop_dir.mkdir(exist_ok=True)
     _write_ini_value(settings, "ScreenPlayContentPath", content_dir.as_posix())
+    _write_ini_value(settings, "SteamWorkshopPath", workshop_dir.as_posix())
     try:
         yield
     finally:
