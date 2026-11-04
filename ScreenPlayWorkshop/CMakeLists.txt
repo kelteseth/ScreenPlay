@@ -186,8 +186,6 @@ if(${SCREENPLAY_STEAM})
             tst_ScreenPlayWorkshop
             PRIVATE Qt6::Quick
                     Qt6::QuickControls2
-                    ScreenPlayLib
-                    ScreenPlayLibplugin
                     ScreenPlayWorkshopLib
                     ScreenPlayWorkshopLibplugin
                     ScreenPlayCoreLib
