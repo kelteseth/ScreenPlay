@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls.impl
 import QtQuick.Controls.Material
 import QtCore as QCore
 import ScreenPlay
@@ -87,6 +88,7 @@ Item {
         id: categorySwitchAnimation
 
         property int searchType
+        property bool favorites: false
 
         ParallelAnimation {
             OpacityAnimator {
@@ -104,11 +106,27 @@ Item {
         }
         ScriptAction {
             script: {
-                App.installedListFilter.sortBySearchType(categorySwitchAnimation.searchType)
+                if (categorySwitchAnimation.favorites)
+                    App.installedListFilter.showFavorites()
+                else
+                    App.installedListFilter.sortBySearchType(categorySwitchAnimation.searchType)
                 gridView.opacity = 1
                 gridView.scale = 1
             }
         }
+    }
+
+    Timer {
+        id: reorderWindow
+        interval: 450
+    }
+
+    Connections {
+        function onRowsMoved() {
+            reorderWindow.restart()
+        }
+
+        target: App.installedListFilter
     }
 
     SPCore.MaterialGridView {
@@ -132,6 +150,7 @@ Item {
             id: delegate
             objectName: "installedItem" + delegate.index
             isScrolling: gridView.isScrolling
+            skipEntrance: reorderWindow.running
             focus: true
             itemsPerRow: gridView.itemsPerRow
             onClicked: function (folderName, type) {
@@ -169,6 +188,13 @@ Item {
                 contextMenu.popup(pos.x, pos.y)
             }
         }
+        move: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: 400
+                easing.type: Easing.OutCubic
+            }
+        }
         removeDisplaced: Transition {
             SequentialAnimation {
                 PauseAnimation {
@@ -197,7 +223,7 @@ Item {
         // Drawer is active
         footer: Item {
             height: 300
-            visible: root.installedLoadingFinished && App.installedListModel.count !== 0
+            visible: root.installedLoadingFinished && App.installedListModel.count !== 0 && !noFavorites.visible
             width: parent.width
 
             Text {
@@ -217,6 +243,30 @@ Item {
 
         ScrollBar.vertical: ScrollBar {
             snapMode: ScrollBar.SnapOnRelease
+        }
+    }
+
+    ColumnLayout {
+        id: noFavorites
+        objectName: "installedNoFavorites"
+        anchors.centerIn: parent
+        spacing: 24
+        visible: root.installedLoadingFinished && App.installedListFilter.favoritesOnly && App.installedListFilter.searchText.length === 0 && gridView.count === 0
+
+        IconImage {
+            source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_star_border.svg"
+            sourceSize: Qt.size(96, 96)
+            color: Material.hintTextColor
+            Layout.preferredWidth: 96
+            Layout.preferredHeight: 96
+            Layout.alignment: Qt.AlignHCenter
+        }
+        Text {
+            text: qsTr("You don't have any favorites yet.")
+            font.family: App.settings.font
+            font.pointSize: 14
+            color: Material.secondaryTextColor
+            Layout.alignment: Qt.AlignHCenter
         }
     }
 
@@ -832,9 +882,17 @@ Item {
         objectName: "installedNavigation"
         installedDrawer: installedDrawer
         onSearchTypeSelected: function (searchType) {
-            if (searchType === App.installedListFilter.searchType)
+            if (searchType === App.installedListFilter.searchType && !App.installedListFilter.favoritesOnly)
                 return
             categorySwitchAnimation.searchType = searchType
+            categorySwitchAnimation.favorites = false
+            if (!categorySwitchAnimation.running)
+                categorySwitchAnimation.start()
+        }
+        onFavoritesSelected: {
+            if (App.installedListFilter.favoritesOnly)
+                return
+            categorySwitchAnimation.favorites = true
             if (!categorySwitchAnimation.running)
                 categorySwitchAnimation.start()
         }

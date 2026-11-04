@@ -551,10 +551,13 @@ bool ScreenPlayWallpaper::setWallpaperData(const WallpaperData wallpaperData)
 
 void ScreenPlayWallpaper::applyWallpaperData(const WallpaperData& wallpaperData)
 {
+    const QString previousPath = absolutePath();
     m_wallpaperData = wallpaperData;
     // absolutePath() and type() read the base class copy.
     m_contentData = wallpaperData;
     loadProject();
+    if (absolutePath() != previousPath)
+        emit absolutePathChanged(absolutePath());
 }
 
 void ScreenPlayWallpaper::setMonitors(QVector<int> monitors)

@@ -164,6 +164,7 @@ public slots:
     void setupWidgetAndWindowPaths();
     bool retranslateUI();
 
+    QVariant qSetting(const QString& key, const QVariant& defaultValue = { }) const;
     void setqSetting(const QString& key, const QVariant& value);
     void setAutostart(bool autostart);
     void setHighPriorityStart(bool highPriorityStart);

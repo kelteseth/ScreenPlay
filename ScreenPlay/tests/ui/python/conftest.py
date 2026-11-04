@@ -129,6 +129,8 @@ def _wipe_sandbox_profile() -> None:
     profile = sandbox_profile_path()
     if profile is not None:
         profile.unlink(missing_ok=True)
+        for suffix in ("", "-wal", "-shm"):
+            (profile.parent / f"content_usage.sqlite{suffix}").unlink(missing_ok=True)
 
 
 def _seed_sandbox_profile(profile: dict | bytes) -> None:

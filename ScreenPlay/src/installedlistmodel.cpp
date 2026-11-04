@@ -13,6 +13,7 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QtConcurrent/QtConcurrent>
+#include <algorithm>
 
 #include <QUrl>
 
@@ -41,11 +42,21 @@ InstalledListModel::InstalledListModel(QObject* parent)
 InstalledListModel::InstalledListModel(
     std::shared_ptr<GlobalVariables> globalVariables,
     std::shared_ptr<Settings> settings,
+    std::shared_ptr<ContentUsageStore> contentUsageStore,
     QObject* parent)
     : QAbstractListModel(parent)
     , m_globalVariables { globalVariables }
     , m_settings { settings }
+    , m_contentUsageStore { contentUsageStore }
 {
+    if (m_contentUsageStore) {
+        QObject::connect(m_contentUsageStore.get(), &ContentUsageStore::favoriteChanged, this, [this](const QString& folderName) {
+            notifyRolesChanged(folderName, { static_cast<int>(ScreenPlayItem::IsFavorite) });
+        });
+        QObject::connect(m_contentUsageStore.get(), &ContentUsageStore::usageChanged, this, [this](const QString& folderName) {
+            notifyRolesChanged(folderName, { static_cast<int>(ScreenPlayItem::LastUsed), static_cast<int>(ScreenPlayItem::RecentUsageSeconds) });
+        });
+    }
     init();
 }
 
@@ -219,6 +230,12 @@ QVariant InstalledListModel::data(const QModelIndex& index, int role) const
             return m_screenPlayFiles.at(row).lastModified;
         case static_cast<int>(ScreenPlayItem::SearchType):
             return QVariant::fromValue(m_screenPlayFiles.at(row).searchType);
+        case static_cast<int>(ScreenPlayItem::IsFavorite):
+            return m_contentUsageStore && m_contentUsageStore->usage(m_screenPlayFiles.at(row).folderName).favorite;
+        case static_cast<int>(ScreenPlayItem::LastUsed):
+            return m_contentUsageStore ? m_contentUsageStore->usage(m_screenPlayFiles.at(row).folderName).lastUsed : QDateTime { };
+        case static_cast<int>(ScreenPlayItem::RecentUsageSeconds):
+            return m_contentUsageStore ? m_contentUsageStore->usage(m_screenPlayFiles.at(row).folderName).recentSeconds : qint64 { 0 };
         }
 
     qCWarning(installedListModel) << "Unable to fetch value for row type:" << role;
@@ -245,7 +262,10 @@ QHash<int, QByteArray> InstalledListModel::roleNames() const
         { static_cast<int>(ScreenPlayItem::IsNew), "isNew" },
         { static_cast<int>(ScreenPlayItem::ContainsAudio), "containsAudio" },
         { static_cast<int>(ScreenPlayItem::ExampleContent), "exampleContent" },
-        { static_cast<int>(ScreenPlayItem::LastModified), "lastModified" }
+        { static_cast<int>(ScreenPlayItem::LastModified), "lastModified" },
+        { static_cast<int>(ScreenPlayItem::IsFavorite), "isFavorite" },
+        { static_cast<int>(ScreenPlayItem::LastUsed), "lastUsed" },
+        { static_cast<int>(ScreenPlayItem::RecentUsageSeconds), "recentUsageSeconds" }
     };
 }
 
@@ -368,6 +388,12 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
             map.insert("containsAudio", item.containsAudio);
             map.insert("exampleContent", QVariant::fromValue(item.exampleContent));
             map.insert("lastModified", item.lastModified);
+            if (m_contentUsageStore) {
+                const ContentUsage usage = m_contentUsageStore->usage(item.folderName);
+                map.insert("isFavorite", usage.favorite);
+                map.insert("lastUsed", usage.lastUsed);
+                map.insert("recentUsageSeconds", usage.recentSeconds);
+            }
             return map;
         }
     }
@@ -375,6 +401,20 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
     qCWarning(installedListModel) << "Installed item not found for: " << folderName;
 
     return { };
+}
+
+bool InstalledListModel::setFavorite(const QString& folderName, const bool favorite)
+{
+    return m_contentUsageStore && m_contentUsageStore->setFavorite(folderName, favorite);
+}
+
+void InstalledListModel::notifyRolesChanged(const QString& folderName, const QList<int>& roles)
+{
+    const auto it = std::ranges::find(std::as_const(m_screenPlayFiles), folderName, &ProjectFile::folderName);
+    if (it == m_screenPlayFiles.cend())
+        return;
+    const QModelIndex changed = index(static_cast<int>(std::distance(m_screenPlayFiles.cbegin(), it)));
+    emit dataChanged(changed, changed, roles);
 }
 
 /*!

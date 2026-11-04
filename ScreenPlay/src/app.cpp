@@ -68,8 +68,9 @@ App::App(QObject* parent)
     m_godotHandler = make_unique<GodotHandler>();
     m_profileListModel = make_shared<ProfileListModel>(m_globalVariables);
     m_settings = make_shared<Settings>(m_globalVariables);
-    m_installedListModel = make_shared<InstalledListModel>(m_globalVariables, m_settings);
-    m_installedListFilter = make_shared<InstalledListFilter>(m_installedListModel);
+    m_contentUsageStore = make_shared<ContentUsageStore>(m_globalVariables->localSettingsPath().toString() + "/content_usage.sqlite");
+    m_installedListModel = make_shared<InstalledListModel>(m_globalVariables, m_settings, m_contentUsageStore);
+    m_installedListFilter = make_shared<InstalledListFilter>(m_installedListModel, m_settings);
 
     // Only create anonymousTelemetry if user did not disallow!
     if (m_settings->anonymousTelemetry()) {
@@ -118,7 +119,7 @@ App::App(QObject* parent)
     }
 
     // Must be called last to display an error message on startup by the qml engine
-    m_screenPlayManager->init(m_globalVariables, m_monitorListModel, m_settings, m_errorManager);
+    m_screenPlayManager->init(m_globalVariables, m_monitorListModel, m_settings, m_errorManager, m_contentUsageStore);
 }
 
 App::~App()

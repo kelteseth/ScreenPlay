@@ -163,6 +163,7 @@ set(RESOURCES
     assets/icons/icon_build.svg
     assets/icons/icon_cached.svg
     assets/icons/icon_cake.svg
+    assets/icons/icon_calendar.svg
     assets/icons/icon_call.svg
     assets/icons/icon_cancel_presentation.svg
     assets/icons/icon_close.svg
@@ -205,6 +206,8 @@ set(RESOURCES
     assets/icons/icon_single_image.svg
     assets/icons/icon_sort-down-solid.svg
     assets/icons/icon_sort-up-solid.svg
+    assets/icons/icon_star.svg
+    assets/icons/icon_star_border.svg
     assets/icons/icon_steam.svg
     assets/icons/icon_supervisor_account.svg
     assets/icons/icon_thumb_down.svg

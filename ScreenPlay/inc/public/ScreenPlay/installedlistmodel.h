@@ -13,6 +13,7 @@
 #include <QVector>
 #include <memory>
 
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/globalvariables.h"
 #include "ScreenPlay/settings.h"
 #include "ScreenPlayCore/projectfile.h"
@@ -34,6 +35,7 @@ public:
     InstalledListModel(
         std::shared_ptr<GlobalVariables> globalVariables,
         std::shared_ptr<Settings> settings,
+        std::shared_ptr<ContentUsageStore> contentUsageStore,
         QObject* parent = nullptr);
 
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
@@ -56,12 +58,16 @@ public:
         IsNew,
         ContainsAudio,
         ExampleContent,
+        IsFavorite,
+        LastUsed,
+        RecentUsageSeconds,
     };
     Q_ENUM(ScreenPlayItem)
 
     Q_INVOKABLE QVariantMap get(const QString& folderName) const;
     Q_INVOKABLE bool deinstallItemAt(const QString& absoluteStoragePath);
     Q_INVOKABLE void reset();
+    Q_INVOKABLE bool setFavorite(const QString& folderName, bool favorite);
 
 public slots:
     void init();
@@ -71,6 +77,7 @@ public slots:
 
 private:
     void loadInstalledContent();
+    void notifyRolesChanged(const QString& folderName, const QList<int>& roles);
 
 signals:
     void installedLoadingFinished();
@@ -88,5 +95,6 @@ private:
 
     std::shared_ptr<GlobalVariables> m_globalVariables;
     std::shared_ptr<Settings> m_settings;
+    std::shared_ptr<ContentUsageStore> m_contentUsageStore;
 };
 }

@@ -561,6 +561,11 @@ bool Settings::retranslateUI()
     return false;
 }
 
+QVariant Settings::qSetting(const QString& key, const QVariant& defaultValue) const
+{
+    return m_qSettings.value(key, defaultValue);
+}
+
 void Settings::setqSetting(const QString& key, const QVariant& value)
 {
     m_qSettings.setValue(key, value);

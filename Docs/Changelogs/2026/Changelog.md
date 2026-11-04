@@ -303,6 +303,8 @@ Period: 2026-01-01 – present
 
 **Content**
 - **Edit your own content**: "Edit…" in the Installed menu changes the title, description, tags and preview image.
+- **Favorites**: the star on an item marks it as a favorite. Favorites get their own tab on the Installed page and stay on top of the list, which you can turn off in the sort dropdown.
+- **More ways to sort**: the Installed page sorts by date installed, last used or most used this month. ScreenPlay keeps a local play history for this. Items now move to their new place when the order changes.
 
 **For developers**
 - **`ScreenPlayIntegrations`**: new QML module for online services (`Weather`, `Twitch`, `HomeAssistant`, `BambuLab`, `FritzBox`, `SipPhone`).

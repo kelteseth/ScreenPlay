@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Material
+import QtQuick.Controls.impl
 import QtQuick.Controls.Material.impl
 import ScreenPlay
 import ScreenPlayCore as SPCore
@@ -15,6 +16,7 @@ Item {
     property InstalledDrawer installedDrawer
 
     signal searchTypeSelected(int searchType)
+    signal favoritesSelected
 
     Rectangle {
         id: nav
@@ -54,21 +56,25 @@ Item {
             // The filter outlives this page, e.g. Configure ▸ Browse widgets
             // sets it before switching here.
             Component.onCompleted: {
+                if (App.installedListFilter.favoritesOnly) {
+                    tabBar.currentIndex = 1
+                    return
+                }
                 switch (App.installedListFilter.searchType) {
                 case SPCore.ContentTypes.SearchType.Wallpaper:
-                    tabBar.currentIndex = 1
-                    break
-                case SPCore.ContentTypes.SearchType.QML:
                     tabBar.currentIndex = 2
                     break
-                case SPCore.ContentTypes.SearchType.HTML:
+                case SPCore.ContentTypes.SearchType.QML:
                     tabBar.currentIndex = 3
                     break
-                case SPCore.ContentTypes.SearchType.Godot:
+                case SPCore.ContentTypes.SearchType.HTML:
                     tabBar.currentIndex = 4
                     break
+                case SPCore.ContentTypes.SearchType.Godot:
+                    tabBar.currentIndex = 5
+                    break
                 case SPCore.ContentTypes.SearchType.Widget:
-                    tabBar.currentIndex = 6
+                    tabBar.currentIndex = 7
                     break
                 default:
                     tabBar.currentIndex = 0
@@ -91,6 +97,17 @@ Item {
                 onClicked: {
                     root.installedDrawer.close()
                     root.searchTypeSelected(SPCore.ContentTypes.SearchType.All)
+                }
+            }
+
+            CustomTabButton {
+                objectName: "installedTabFavorites"
+                text: qsTr("Favorites")
+                ToolTip.text: qsTr("Show the items you marked with a star")
+                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_star.svg"
+                onClicked: {
+                    root.installedDrawer.close()
+                    root.favoritesSelected()
                 }
             }
 
@@ -183,10 +200,11 @@ Item {
 
             TextField {
                 id: txtSearch
+                objectName: "installedSearch"
                 placeholderTextColor: Material.secondaryTextColor
                 placeholderText: qsTr("Search for Wallpaper & Widgets")
                 Layout.preferredHeight: 30
-                Layout.preferredWidth: 350
+                Layout.preferredWidth: 250
                 Layout.alignment: Qt.AlignVCenter
                 color: Material.secondaryTextColor
                 onTextChanged: {
@@ -205,10 +223,95 @@ Item {
                 icon.width: height
                 icon.height: height
             }
+            ComboBox {
+                id: sortModeBox
+                objectName: "installedSortMode"
+                readonly property string iconBase: "qrc:/qt/qml/ScreenPlayCore/assets/icons/"
+                // Same order as InstalledListFilter::SortMode.
+                model: [
+                    {
+                        text: qsTr("Date installed"),
+                        iconSource: sortModeBox.iconBase + "icon_calendar.svg"
+                    },
+                    {
+                        text: qsTr("Last used"),
+                        iconSource: sortModeBox.iconBase + "icon_schedule.svg"
+                    },
+                    {
+                        text: qsTr("Most used this month"),
+                        iconSource: sortModeBox.iconBase + "icon_play.svg"
+                    }
+                ]
+                textRole: "text"
+                currentIndex: App.installedListFilter.sortMode
+                topInset: 0
+                bottomInset: 0
+                Layout.preferredWidth: 240
+                Layout.leftMargin: 24
+                Layout.preferredHeight: 30
+                Layout.alignment: Qt.AlignVCenter
+                onActivated: function (index) {
+                    App.installedListFilter.sortMode = index
+                }
+
+                contentItem: IconLabel {
+                    leftPadding: 12
+                    spacing: 8
+                    alignment: Qt.AlignLeft | Qt.AlignVCenter
+                    display: AbstractButton.TextBesideIcon
+                    icon.source: sortModeBox.model[sortModeBox.currentIndex].iconSource
+                    icon.width: 16
+                    icon.height: 16
+                    icon.color: Material.secondaryTextColor
+                    text: sortModeBox.currentText
+                    font: sortModeBox.font
+                    color: Material.secondaryTextColor
+                }
+
+                popup.contentItem: ListView {
+                    id: sortPopupList
+                    clip: true
+                    implicitHeight: contentHeight
+                    model: sortModeBox.delegateModel
+                    currentIndex: sortModeBox.highlightedIndex
+                    highlightMoveDuration: 0
+
+                    footer: Column {
+                        width: sortPopupList.width
+
+                        MenuSeparator {
+                            width: parent.width
+                        }
+                        CheckDelegate {
+                            objectName: "installedFavoritesOnTop"
+                            width: parent.width
+                            text: qsTr("Favorites on top")
+                            font.capitalization: Font.MixedCase
+                            checked: App.installedListFilter.favoritesOnTop
+                            onToggled: App.installedListFilter.favoritesOnTop = checked
+                        }
+                    }
+                }
+
+                delegate: ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    objectName: "installedSortMode" + index
+                    width: ListView.view.width
+                    text: modelData.text
+                    icon.source: modelData.iconSource
+                    icon.width: 16
+                    icon.height: 16
+                    font.capitalization: Font.MixedCase
+                    highlighted: sortModeBox.highlightedIndex === index
+                    Material.foreground: sortModeBox.currentIndex === index ? sortModeBox.Material.accent : sortModeBox.Material.foreground
+                }
+            }
         }
 
         ToolButton {
             id: btnSortOrder
+            objectName: "installedSortOrder"
 
             property int sortOrder: Qt.DescendingOrder
 
@@ -219,7 +322,7 @@ Item {
             ToolTip.delay: 100
             ToolTip.timeout: 5000
             ToolTip.visible: hovered
-            ToolTip.text: (btnSortOrder.sortOrder === Qt.AscendingOrder) ? "Install Date Ascending" : "Install Date Descending"
+            ToolTip.text: (btnSortOrder.sortOrder === Qt.AscendingOrder) ? qsTr("Ascending") : qsTr("Descending")
             onClicked: {
                 btnSortOrder.sortOrder = (btnSortOrder.sortOrder === Qt.DescendingOrder) ? Qt.AscendingOrder : Qt.DescendingOrder
                 App.installedListFilter.setSortOrder(btnSortOrder.sortOrder)

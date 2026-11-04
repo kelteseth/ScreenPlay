@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <memory>
 
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/globalvariables.h"
 #include "ScreenPlay/monitorlistmodel.h"
 #include "ScreenPlay/projectsettingslistmodel.h"
@@ -43,7 +44,8 @@ public:
         const std::shared_ptr<GlobalVariables>& globalVariables,
         const std::shared_ptr<MonitorListModel>& mlm,
         const std::shared_ptr<Settings>& settings,
-        const std::shared_ptr<ErrorManager>& errorManager);
+        const std::shared_ptr<ErrorManager>& errorManager,
+        const std::shared_ptr<ContentUsageStore>& contentUsageStore);
 
     QCoro::Task<Result> shutdown();
 
@@ -157,6 +159,7 @@ private slots:
                overtake the registration.
     */
     void registerLink(ScreenPlayExternalProcess* link);
+    void trackUsage(ScreenPlayExternalProcess* link);
     void setActiveWallpaperCounter(int activeWallpaperCounter);
     void setActiveWidgetsCounter(int activeWidgetsCounter);
     void setActiveTimelineIndex(int activeTimelineIndex);
@@ -196,6 +199,7 @@ private:
     std::shared_ptr<MonitorListModel> m_monitorListModel;
     std::shared_ptr<Settings> m_settings;
     std::shared_ptr<ErrorManager> m_errorManager;
+    std::shared_ptr<ContentUsageStore> m_contentUsageStore;
     std::unique_ptr<QLocalServer> m_server;
     std::shared_ptr<ProjectSettingsListModel> m_projectSettingsListModel;
     QVector<std::shared_ptr<ScreenPlayWidget>> m_screenPlayWidgets;

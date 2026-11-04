@@ -11,6 +11,7 @@ include(GenerateCMakeVariableHeader)
 set(SOURCES
     # cmake-format: sort
     src/app.cpp
+    src/contentusagestore.cpp
     src/create.cpp
     src/createimportvideo.cpp
     src/errormanager.cpp
@@ -39,6 +40,7 @@ set(SOURCES
 set(HEADER
     # cmake-format: sort
     inc/public/ScreenPlay/app.h
+    inc/public/ScreenPlay/contentusagestore.h
     inc/public/ScreenPlay/create.h
     inc/public/ScreenPlay/createimportstates.h
     inc/public/ScreenPlay/createimportvideo.h
@@ -259,6 +261,7 @@ find_package(
                WebSockets
                Svg
                Multimedia
+               Sql
                Xml
                LinguistTools
                Test)
@@ -316,6 +319,7 @@ target_link_libraries(
            Qt6::Svg
            Qt6::Multimedia
            Qt6::QuickControls2
+           Qt6::Sql
            Qt6::Xml)
 
 if(${SCREENPLAY_STEAM})
@@ -393,6 +397,17 @@ if(${SCREENPLAY_TESTS})
     target_link_libraries(tst_external_process PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
     generate_cmake_variable_header(tst_external_process)
     add_dependencies(tst_external_process ScreenPlayLib)
+
+    # Favorites and play history stored in SQLite.
+    qt_add_executable(tst_contentusagestore tests/tst_contentusagestore.cpp)
+    target_link_libraries(tst_contentusagestore PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_contentusagestore)
+    add_dependencies(tst_contentusagestore ScreenPlayLib)
+
+    qt_add_executable(tst_installedlistfilter tests/tst_installedlistfilter.cpp)
+    target_link_libraries(tst_installedlistfilter PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_installedlistfilter)
+    add_dependencies(tst_installedlistfilter ScreenPlayLib)
 
     # SDK IPC unit tests - SDKConnection readyRead protocol parsing, sendMessage round-trip, and close() return-value regression coverage.
     qt_add_executable(tst_sdk tests/tst_sdk.cpp)

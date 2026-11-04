@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #pragma once
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/create.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlay/globalvariables.h"
@@ -117,6 +118,7 @@ private:
 
     std::shared_ptr<GlobalVariables> m_globalVariables;
     std::shared_ptr<Settings> m_settings;
+    std::shared_ptr<ContentUsageStore> m_contentUsageStore;
     std::shared_ptr<InstalledListModel> m_installedListModel;
     std::shared_ptr<MonitorListModel> m_monitorListModel;
     std::shared_ptr<ProfileListModel> m_profileListModel;

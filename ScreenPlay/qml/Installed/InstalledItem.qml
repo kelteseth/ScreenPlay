@@ -15,6 +15,7 @@ Item {
     required property var publishedFileID  // var for 64-bit support
     required property bool isNew
     required property bool containsAudio
+    required property bool isFavorite
     required property int exampleContent
     required property string previewGIF
     required property string previewWebP
@@ -72,9 +73,16 @@ Item {
 
     property bool isInitialLoad: true
 
+    // Set while the grid reorders: an item that moves into view from off-screen
+    // must already be visible on its way, or the grid looks empty mid-move.
+    property bool skipEntrance: false
+
     Component.onCompleted: {
         root.isInitialLoad = root.index < 20
-        showAnimation.start()
+        if (root.skipEntrance)
+            animatedContainer.opacity = 1
+        else
+            showAnimation.start()
     }
 
     width: 320
@@ -257,6 +265,24 @@ Item {
             onClicked: {
                 App.screenPlayManager.startWidget(root.absoluteStoragePath, App.screenPlayManager.nextWidgetPosition(), {}, true)
             }
+        }
+        ToolButton {
+            objectName: "btnFavorite" + root.index
+            opacity: root.isFavorite || hoverArea.hovered ? 1 : 0
+            icon.source: root.isFavorite ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_star.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_star_border.svg"
+            icon.color: root.isFavorite ? Material.color(Material.Amber) : "white"
+            icon.width: 20
+            icon.height: 20
+            ToolTip.text: root.isFavorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+            ToolTip.delay: 500
+            ToolTip.visible: hovered
+
+            anchors {
+                right: parent.right
+                bottom: parent.bottom
+            }
+
+            onClicked: App.installedListModel.setFavorite(root.folderName, !root.isFavorite)
         }
         HoverHandler {
             id: hoverArea

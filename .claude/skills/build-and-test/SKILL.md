@@ -75,7 +75,7 @@ tail -3 "$TMP/tst_timeline.txt"
 - The exit code is the number of failed test functions. `rc=0` means pass.
 - Append a function name to run just that one: `./tst_timeline.exe addTimeline_valid -o ...`.
 - Targets: `tst_timeline`, `tst_sdk`, `tst_external_process`, `tst_ScreenPlay`,
-  `tst_ScreenPlayGui`, `tst_GifOptimizer`, `tst_VideoImport` (in `ScreenPlay/`),
+  `tst_ScreenPlayGui`, `tst_GifOptimizer`, `tst_VideoImport`, `tst_contentusagestore`, `tst_installedlistfilter` (in `ScreenPlay/`),
   plus `tst_ScreenPlayShader`, `tst_ScreenPlaySysInfo`, `tst_ScreenPlayIntegrations`
   in their module dirs.
 - An IPC/SDK change runs `tst_sdk`. A timeline change runs `tst_timeline`. A
@@ -169,6 +169,7 @@ closes it.
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
 | Content edit popup: hidden for examples, Save writes title, Cancel changes nothing | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
 | Installed filter tabs | `test_installed_filters.py` | Covered. Search field: Gap |
+| Favorites, Favorites on top, Last used / Most used sort, moving instead of rebuilding, play history, restart | `test_installed_sorting.py`, `tst_contentusagestore`, `tst_installedlistfilter` | Covered |
 | Settings persist across restart (INI) | — | Gap |
 | Create wizard: import a video → appears in Installed | — | Gap (slow, needs ffmpeg) |
 | Monitor selection with several monitors | — | Gap (use the mock monitor list in `monitorlistmodel.cpp`) |

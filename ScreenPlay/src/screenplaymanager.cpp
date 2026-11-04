@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/screenplaymanager.h"
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlay/screenplaywallpaper.h"
 #include "ScreenPlay/widgetdata.h"
@@ -11,6 +12,7 @@
 #include "qcorotask.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QScopeGuard>
@@ -89,8 +91,10 @@ void ScreenPlayManager::init(
     const std::shared_ptr<GlobalVariables>& globalVariables,
     const std::shared_ptr<MonitorListModel>& mlm,
     const std::shared_ptr<Settings>& settings,
-    const std::shared_ptr<ErrorManager>& errorManager)
+    const std::shared_ptr<ErrorManager>& errorManager,
+    const std::shared_ptr<ContentUsageStore>& contentUsageStore)
 {
+    m_contentUsageStore = contentUsageStore;
     m_globalVariables = globalVariables;
     m_monitorListModel = mlm;
     m_settings = settings;
@@ -727,6 +731,37 @@ void ScreenPlayManager::registerLink(ScreenPlayExternalProcess* link)
     // appID), so the entry is only dropped when the object itself goes away.
     QObject::connect(link, &QObject::destroyed, this, [this, appID]() {
         m_links.remove(appID);
+        if (m_contentUsageStore)
+            m_contentUsageStore->endSession(appID);
+    });
+
+    trackUsage(link);
+}
+
+/*!
+    \brief Counts play time while the process of \a link is connected. Widgets
+    never report the Active state, so this follows the connection, which works
+    the same for wallpapers and widgets. A crash ends the session and the
+    restart begins a new one.
+*/
+void ScreenPlayManager::trackUsage(ScreenPlayExternalProcess* link)
+{
+    if (!m_contentUsageStore)
+        return;
+
+    const auto beginSession = [this, link]() {
+        m_contentUsageStore->beginSession(link->appID(), QFileInfo(link->absolutePath()).fileName());
+    };
+    QObject::connect(link, &ScreenPlayExternalProcess::isConnectedChanged, this, [this, link, beginSession](const bool isConnected) {
+        if (isConnected)
+            beginSession();
+        else
+            m_contentUsageStore->endSession(link->appID());
+    });
+    // A live replace swaps the content while the process stays connected.
+    QObject::connect(link, &ScreenPlayExternalProcess::absolutePathChanged, this, [link, beginSession]() {
+        if (link->isConnected())
+            beginSession();
     });
 }
 
