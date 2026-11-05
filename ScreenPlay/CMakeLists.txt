@@ -128,12 +128,16 @@ set(QML
     qml/Installed/InstalledNavigation.qml
     qml/Installed/InstalledView.qml
     qml/Installed/InstalledWelcomeScreen.qml
+    qml/Installed/ProjectSettingInspector.qml
+    qml/Installed/ProjectSettingRow.qml
+    qml/Installed/ProjectSettingsEditor.qml
     qml/LoggingCategories.qml
     qml/Navigation/ExitPopup.qml
     qml/Navigation/Navigation.qml
     qml/ScreenPlayMain.qml
     qml/Settings/SettingsAccounts.qml
     qml/Settings/SettingsButton.qml
+    qml/Settings/SettingsCardBackground.qml
     qml/Settings/SettingsCheckbox.qml
     qml/Settings/SettingsComboBox.qml
     qml/Settings/SettingsContentFolder.qml

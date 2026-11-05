@@ -69,7 +69,7 @@ async def test_own_uploaded_item_stays_editable(user_content_harness: tuple[int,
         await _reload_and_open_menu(app, "2026_11_04_163000")
         edit = await app.get("editContent", props="enabled,text")
         assert edit["enabled"] is True
-        assert edit["text"] == "Edit…"
+        assert edit["text"] == "Edit project settings"
         remove = await app.get("removeItem", props="enabled,text")
         assert remove["enabled"] is True
         assert remove["text"] == "Remove Item"

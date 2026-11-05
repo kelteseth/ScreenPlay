@@ -3,6 +3,7 @@
 #include "CMakeVariables.h"
 #include "core/qcoroprocess.h"
 
+#include <QBuffer>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -615,6 +616,19 @@ QVariantMap Util::readProjectJson(const QUrl& projectFolder) const
 }
 
 /*!
+    \brief Returns the path of \a file relative to \a projectFolder. Empty if
+           the file is outside of that folder.
+*/
+QString Util::projectRelativePath(const QUrl& projectFolder, const QUrl& file) const
+{
+    const QString relative = QDir(projectFolder.toLocalFile()).relativeFilePath(file.toLocalFile());
+    // On another drive relativeFilePath() returns the absolute path.
+    if (relative == ".." || relative.startsWith("../") || QDir::isAbsolutePath(relative))
+        return { };
+    return relative;
+}
+
+/*!
     \brief Returns the \c fpsLimit from the project.json in \a projectFolder:
            the highest frame rate the content needs. 0 when it sets none.
 */
@@ -668,7 +682,9 @@ bool Util::writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields
     \brief Stores an image file in the given content folder as preview.png,
            replacing any existing one. Returns true on success.
 
-    The image is re-encoded, so a picked JPEG really becomes a PNG.
+    The image is re-encoded, so a picked JPEG really becomes a PNG. If the
+    project has a previewThumbnail, that file is replaced with a 320x180 copy,
+    because the Installed list shows it instead of the preview.
 */
 bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
 {
@@ -701,6 +717,40 @@ bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
     }
     if (!image.save(&dst, "PNG")) {
         qCWarning(coreUtil) << "Could not write preview:" << destination << dst.errorString();
+        return false;
+    }
+
+    const auto project = openJsonFileToObject(projectFolder.toLocalFile() + "/project.json");
+    if (!project.has_value())
+        return false;
+    const QString thumbnailName = project->value("previewThumbnail").toString();
+    if (thumbnailName.isEmpty())
+        return true;
+
+    // project.json can come from the Workshop, so its file name must not lead
+    // out of the content folder.
+    const QFileInfo thumbnail(projectFolder.toLocalFile() + "/" + QFileInfo(thumbnailName).fileName());
+    // Older projects use one file for both, which has to stay full size.
+    if (thumbnail == QFileInfo(destination))
+        return true;
+
+    constexpr QSize thumbnailSize(320, 180);
+    const QImage scaled = image.scaled(thumbnailSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    const QPoint cropStart((scaled.width() - thumbnailSize.width()) / 2, (scaled.height() - thumbnailSize.height()) / 2);
+
+    // Encode before opening: the name may not be an image format at all, and
+    // opening would already have emptied that file.
+    QByteArray encoded;
+    QBuffer buffer(&encoded);
+    buffer.open(QIODevice::WriteOnly);
+    if (!scaled.copy(QRect(cropStart, thumbnailSize)).save(&buffer, thumbnail.suffix().toLatin1().constData(), 90)) {
+        qCWarning(coreUtil) << "Could not encode preview thumbnail:" << thumbnail.absoluteFilePath();
+        return false;
+    }
+
+    QFile thumbnailFile(thumbnail.absoluteFilePath());
+    if (!thumbnailFile.open(QIODevice::WriteOnly | QIODevice::Truncate) || thumbnailFile.write(encoded) != encoded.size()) {
+        qCWarning(coreUtil) << "Could not write preview thumbnail:" << thumbnail.absoluteFilePath() << thumbnailFile.errorString();
         return false;
     }
     return true;

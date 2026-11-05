@@ -127,6 +127,10 @@ bool ProjectFile::init()
         if (preview.isEmpty())
             preview = previewGIF;
     }
+
+    if (const QFileInfo previewFile(folder.path() + "/" + preview); !preview.isEmpty() && previewFile.exists())
+        previewModified = previewFile.lastModified().toMSecsSinceEpoch();
+
     if (type == ContentTypes::InstalledType::WebsiteWallpaper) {
         if (url.isEmpty()) {
             qWarning() << "No url was specified for a websiteWallpaper!";

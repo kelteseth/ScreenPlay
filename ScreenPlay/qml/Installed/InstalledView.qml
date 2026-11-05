@@ -131,6 +131,9 @@ Item {
 
     SPCore.MaterialGridView {
         id: gridView
+
+        // Nothing behind the edit popup may react to the pointer.
+        enabled: !contentEditPopup.visible
         objectName: "gridView"
         visible: root.installedLoadingFinished
 
@@ -368,7 +371,6 @@ Item {
         readonly property bool isExample: exampleContent !== SPCore.ContentTypes.ExampleContent.UserInstalled
         readonly property bool isWorkshopItem: publishedFileID !== 0
         property bool isSteamDownload: false
-        readonly property bool typeHasEditor: App.util.isWidget(type) || type === SPCore.ContentTypes.InstalledType.QMLWallpaper || type === SPCore.ContentTypes.InstalledType.HTMLWallpaper || type === SPCore.ContentTypes.InstalledType.VideoWallpaper
 
         width: {
             var result = 0
@@ -396,20 +398,19 @@ Item {
                     return qsTr("Can't edit example content")
                 if (contextMenu.isSteamDownload)
                     return qsTr("Can't edit Workshop downloads")
-                if (!contextMenu.typeHasEditor)
-                    return qsTr("Can't edit details of this type")
-                return qsTr("Edit…")
+                return qsTr("Edit project settings")
             }
             objectName: "editContent"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
-            // Edit title/description/tags; live preview capture for QML content.
+            // Edit title/description/tags and the settings the item offers; live
+            // preview capture for QML content.
             // Shipped examples live in the install (or source) tree and Steam
             // rewrites its downloads on update, so only the user's own content is
             // editable, also after they uploaded it. That also keeps the live
             // preview, which runs the item's QML inside this process, away from
             // Workshop downloads.
             // Disabled rather than hidden: a hidden MenuItem still leaves a blank row.
-            enabled: !contextMenu.isExample && !contextMenu.isSteamDownload && contextMenu.typeHasEditor
+            enabled: !contextMenu.isExample && !contextMenu.isSteamDownload
             onClicked: contentEditPopup.openFor(contextMenu.absoluteStoragePath, contextMenu.type)
         }
 

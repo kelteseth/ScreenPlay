@@ -230,6 +230,7 @@ public:
     // Merges the given fields into the project.json in the given content folder,
     // preserving all other fields. Returns true on success.
     Q_INVOKABLE bool writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields);
+    Q_INVOKABLE QString projectRelativePath(const QUrl& projectFolder, const QUrl& file) const;
     Q_INVOKABLE int projectFpsLimit(const QString& projectFolder) const;
     Q_INVOKABLE int effectiveFpsLimit(int wallpaperFpsLimit, int globalFpsLimit, int projectFpsLimit) const;
     // Copies an image file into the given content folder as preview.png,

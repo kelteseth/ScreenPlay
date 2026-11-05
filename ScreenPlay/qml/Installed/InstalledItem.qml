@@ -21,6 +21,7 @@ Item {
     required property string previewGIF
     required property string previewWebP
     required property string preview
+    required property double previewModified
     required property int index
     required property int itemsPerRow
     readonly property int rowIndex: Math.floor(root.index / root.itemsPerRow)
@@ -36,9 +37,9 @@ Item {
     }
 
     // Pre-compute image sources to avoid repeated string concatenation. The
-    // previewRevision fragment forces a reload after a preview.png is recaptured
-    // (the file path is unchanged, so the cache would otherwise stay stale).
-    readonly property string primaryImageSource: root.preview === "" ? "qrc:/qt/qml/ScreenPlay/assets/images/missingPreview.png" : (Qt.resolvedUrl(root.absoluteStoragePath + "/" + root.preview) + "#" + App.installedListModel.previewRevision)
+    // fragment loads a recaptured preview past the image cache, which is keyed
+    // by URL and would otherwise keep serving the old image for the same path.
+    readonly property string primaryImageSource: root.preview === "" ? "qrc:/qt/qml/ScreenPlay/assets/images/missingPreview.png" : (Qt.resolvedUrl(root.absoluteStoragePath + "/" + root.preview) + "#" + root.previewModified)
 
     // Prefer WebP over GIF for animated previews
     readonly property string animatedImageSource: {

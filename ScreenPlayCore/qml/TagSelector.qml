@@ -41,10 +41,7 @@ Item {
         radius: 3
         clip: true
 
-        anchors {
-            fill: parent
-            margins: 3
-        }
+        anchors.fill: parent
 
         MaterialListView {
             id: tagListView

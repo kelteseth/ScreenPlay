@@ -43,9 +43,20 @@ Legend:
 | 1.25 | Steam downloads are read-only, own uploaded items stay editable | P1 | ✅ | `test_content_folders.py::test_steam_download_is_read_only`, `test_own_uploaded_item_stays_editable` |
 | 1.26 | Settings lists the Steam, own and example content folders | P1 | ✅ | `test_content_folders.py::test_settings_lists_the_three_folders` |
 | 1.27 | Own items move out of the Workshop folder once | P0 | ✅ | `test_content_folders.py::test_old_own_items_move_out_of_the_workshop_folder` |
+| 1.28 | Settings tab: new range saved, unknown fields and types kept | P1 | ✅ | `test_content_edit.py::test_settings_edit_ranges_and_keep_unknown_fields` |
+| 1.29 | Settings tab: add a group and a setting of every type | P1 | ✅ | `test_content_edit.py::test_settings_add_every_type` |
+| 1.30 | Settings tab: an invalid range blocks Save; untouched settings never do | P1 | ✅ | `test_content_edit.py::test_settings_invalid_range_blocks_save`, `test_title_edit_leaves_handwritten_settings_alone` |
+| 1.31 | Godot wallpapers can be edited | P1 | ✅ | `test_content_edit.py::test_godot_wallpaper_settings_are_editable` |
+| 1.33 | Installed items don't react while the edit popup is open | P1 | ✅ | `test_content_edit.py::test_popup_disables_items_behind_it` |
 | 1.34 | Right click on another item moves the open context menu | P2 | ✅ | `test_installed_context_menu.py::test_right_click_on_another_item_moves_the_open_menu` |
-| 1.20 | Edit… on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
-| 1.21 | Edit… ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
+| 1.35 | Edit popup keeps its height on both tabs, however many settings an item has | P2 | ✅ | `test_content_edit.py::test_popup_height_is_constant` |
+| 1.36 | Edit popup settings list: the scroll bar doesn't cover the add buttons | P2 | ✅ | `test_content_edit.py::test_settings_list_makes_room_for_scroll_bar` |
+| 1.37 | Edit popup live preview compiles plain `.frag` shaders | P1 | ✅ | `test_content_edit.py::test_preview_compiles_plain_shaders` |
+| 1.20 | Edit project settings on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
+| 1.21 | Edit project settings ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
+| 1.22 | Edit project settings ▸ new preview ▸ Save → `previewThumbnail` rewritten at 320x180, only that item's grid image reloads | P1 | ✅ | `test_content_edit.py::test_new_preview_updates_thumbnail_of_that_item_only` |
+| 1.23 | A `previewThumbnail` that is also the preview stays full size | P2 | ✅ | `test_content_edit.py::test_new_preview_keeps_shared_thumbnail_full_size` |
+| 1.24 | A `previewThumbnail` path can't write outside the content folder | P1 | ✅ | `test_content_edit.py::test_new_preview_stays_inside_content_folder` |
 | 1.22 | Close All removes widgets from `profiles.json`, like wallpapers | P1 | ✅ | `test_widgets.py::test_close_all_removes_widget_from_profile` |
 | 1.7 | Select monitor + Launch → wallpaper starts (quick actions enable) | P0 | ✅ | `test_app_basic.py::test_wallpaper_starts_and_close_all_stops_it` |
 | 1.8 | Launch each content type: video / QML / HTML / website | P1 | — | one fixture per type; Godot P2 |

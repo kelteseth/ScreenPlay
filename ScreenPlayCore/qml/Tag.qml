@@ -11,7 +11,7 @@ Item {
 
     signal removeThis(var index)
 
-    width: textMetrics.width + 20
+    width: txt.implicitWidth + 12 + 8 + ma.width + ma.anchors.rightMargin
     height: 45
 
     Rectangle {
@@ -26,9 +26,9 @@ Item {
 
             text: _name
             color: Material.primaryTextColor
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
             font.family: App.settings.font
         }
 
@@ -40,14 +40,6 @@ Item {
             anchors.fill: parent
             anchors.margins: 10
             anchors.bottomMargin: 0
-            font.family: App.settings.font
-        }
-
-        TextMetrics {
-            id: textMetrics
-
-            text: txt.text
-            font.pointSize: 14
             font.family: App.settings.font
         }
     }

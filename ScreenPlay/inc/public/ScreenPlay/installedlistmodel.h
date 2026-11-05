@@ -26,9 +26,6 @@ class InstalledListModel : public QAbstractListModel {
     QML_UNCREATABLE("")
 
     Q_PROPERTY(int count READ count WRITE setCount NOTIFY countChanged)
-    // Bumped on every reset so delegates can cache-bust their preview.png URL
-    // (identical file paths would otherwise serve a stale, cached thumbnail).
-    Q_PROPERTY(int previewRevision READ previewRevision NOTIFY previewRevisionChanged)
 
 public:
     InstalledListModel(QObject* parent = nullptr);
@@ -55,13 +52,14 @@ public:
         Tags,
         SearchType,
         LastModified,
-        IsSteamDownload,
         IsNew,
         ContainsAudio,
         ExampleContent,
+        IsSteamDownload,
         IsFavorite,
         LastUsed,
         RecentUsageSeconds,
+        PreviewModified,
     };
     Q_ENUM(ScreenPlayItem)
 
@@ -74,7 +72,6 @@ public slots:
     void init();
     void setCount(int count);
     int count() const { return m_count; }
-    int previewRevision() const { return m_previewRevision; }
 
 private:
     void loadInstalledContent();
@@ -83,13 +80,11 @@ private:
 signals:
     void installedLoadingFinished();
     void countChanged(int count);
-    void previewRevisionChanged(int previewRevision);
 
 private:
     QFileSystemWatcher m_fileSystemWatcher;
     QVector<ProjectFile> m_screenPlayFiles;
     int m_count { 0 };
-    int m_previewRevision { 0 };
     QTimer m_reloadLimiter;
     std::atomic_bool m_isLoading { false };
     QFutureWatcher<QVector<ProjectFile>> m_loadContentFutureWatcher;

@@ -5,6 +5,7 @@
 #include "ScreenPlayCore/graphicsapi.h"
 #include "ScreenPlayCore/ipcservername.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/util.h"
 #include "ScreenPlayIntegrations/accountstore.h"
 #include "qml/qcoroqml.h"
@@ -139,7 +140,11 @@ int main(int argc, char* argv[])
     }
 
     QQuickStyle::setStyle("Material");
+    // Declared before the engine so it outlives the engine that points to it.
+    // The edit popup loads content QML here, and content may use plain shaders.
+    ShaderUrlInterceptor shaderUrlInterceptor;
     auto engine = std::make_shared<QQmlApplicationEngine>();
+    engine->addUrlInterceptor(&shaderUrlInterceptor);
     // First access triggers App::create(), which attaches the engine internally.
     auto* app = engine->singletonInstance<App*>("ScreenPlay", "App");
     app->globalVariables()->setChildTesterEnabled(testerPort != 0);

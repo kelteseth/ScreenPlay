@@ -209,6 +209,8 @@ QVariant InstalledListModel::data(const QModelIndex& index, int role) const
             return m_screenPlayFiles.at(row).title;
         case static_cast<int>(ScreenPlayItem::Preview):
             return m_screenPlayFiles.at(row).preview;
+        case static_cast<int>(ScreenPlayItem::PreviewModified):
+            return m_screenPlayFiles.at(row).previewModified;
         case static_cast<int>(ScreenPlayItem::PreviewGIF):
             return m_screenPlayFiles.at(row).previewGIF;
         case static_cast<int>(ScreenPlayItem::PreviewWebP):
@@ -223,10 +225,10 @@ QVariant InstalledListModel::data(const QModelIndex& index, int role) const
             return QUrl::fromLocalFile(m_screenPlayFiles.at(row).projectJsonFilePath.dir().path());
         case static_cast<int>(ScreenPlayItem::PublishedFileID):
             return m_screenPlayFiles.at(row).publishedFileID;
-        case static_cast<int>(ScreenPlayItem::Tags):
-            return m_screenPlayFiles.at(row).tags;
         case static_cast<int>(ScreenPlayItem::IsSteamDownload):
             return m_screenPlayFiles.at(row).isSteamDownload;
+        case static_cast<int>(ScreenPlayItem::Tags):
+            return m_screenPlayFiles.at(row).tags;
         case static_cast<int>(ScreenPlayItem::IsNew):
             return m_screenPlayFiles.at(row).isNew;
         case static_cast<int>(ScreenPlayItem::ContainsAudio):
@@ -258,16 +260,17 @@ QHash<int, QByteArray> InstalledListModel::roleNames() const
         { static_cast<int>(ScreenPlayItem::Title), "title" },
         { static_cast<int>(ScreenPlayItem::Type), "type" },
         { static_cast<int>(ScreenPlayItem::Preview), "preview" },
+        { static_cast<int>(ScreenPlayItem::PreviewModified), "previewModified" },
         { static_cast<int>(ScreenPlayItem::PreviewGIF), "previewGIF" },
         { static_cast<int>(ScreenPlayItem::PreviewWebP), "previewWebP" },
         { static_cast<int>(ScreenPlayItem::FolderName), "folderName" },
         { static_cast<int>(ScreenPlayItem::FileId), "file" },
         { static_cast<int>(ScreenPlayItem::AbsoluteStoragePath), "absoluteStoragePath" },
         { static_cast<int>(ScreenPlayItem::PublishedFileID), "publishedFileID" },
+        { static_cast<int>(ScreenPlayItem::IsSteamDownload), "isSteamDownload" },
         { static_cast<int>(ScreenPlayItem::Tags), "tags" },
         { static_cast<int>(ScreenPlayItem::SearchType), "searchType" },
         { static_cast<int>(ScreenPlayItem::IsNew), "isNew" },
-        { static_cast<int>(ScreenPlayItem::IsSteamDownload), "isSteamDownload" },
         { static_cast<int>(ScreenPlayItem::ContainsAudio), "containsAudio" },
         { static_cast<int>(ScreenPlayItem::ExampleContent), "exampleContent" },
         { static_cast<int>(ScreenPlayItem::LastModified), "lastModified" },
@@ -404,17 +407,18 @@ QVariantMap InstalledListModel::get(const QString& folderName) const
             QVariantMap map;
             map.insert("title", item.title);
             map.insert("preview", item.preview);
+            map.insert("previewModified", item.previewModified);
             map.insert("previewGIF", item.previewGIF);
             map.insert("previewWebP", item.previewWebP);
             map.insert("file", item.file);
             map.insert("type", QVariant::fromValue(item.type));
             map.insert("absoluteStoragePath", QUrl::fromLocalFile(item.projectJsonFilePath.dir().path()).toString());
             map.insert("publishedFileID", item.publishedFileID);
+            map.insert("isSteamDownload", item.isSteamDownload);
             map.insert("isNew", item.isNew);
             map.insert("containsAudio", item.containsAudio);
             map.insert("exampleContent", QVariant::fromValue(item.exampleContent));
             map.insert("lastModified", item.lastModified);
-            map.insert("isSteamDownload", item.isSteamDownload);
             if (m_contentUsageStore) {
                 const ContentUsage usage = m_contentUsageStore->usage(item.folderName);
                 map.insert("isFavorite", usage.favorite);
@@ -453,8 +457,6 @@ void InstalledListModel::reset()
         qCInfo(installedListModel) << "loadInstalledContent is already running. Skip.";
         return;
     }
-    ++m_previewRevision;
-    emit previewRevisionChanged(m_previewRevision);
     beginResetModel();
     m_screenPlayFiles.clear();
     m_screenPlayFiles.squeeze();

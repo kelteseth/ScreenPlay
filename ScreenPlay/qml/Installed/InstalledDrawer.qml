@@ -60,7 +60,7 @@ Drawer {
         console.log(LoggingCategories.installed, "Content folder:", root.contentFolderName)
         txtHeadline.text = item.title
         const previewGiFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.previewGIF)
-        const previewImageFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.preview)
+        const previewImageFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.preview) + "#" + item.previewModified
         root.hasPreviewGif = App.util.fileExists(previewGiFilePath)
         if (hasPreviewGif) {
             animatedImagePreview.source = previewGiFilePath

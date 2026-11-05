@@ -167,7 +167,7 @@ closes it.
 | Widget theme: shared background, live Dark/Light switch | `test_widget_theme.py` | Covered, inside the widget processes; saves screenshots of each theme |
 | Wallpaper window reachable, QML wallpaper loads | `test_wallpaper_tester.py` | Covered (QML wallpaper). Godot: none, it cannot link Qt |
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
-| Content edit popup: hidden for examples, Save writes title, Cancel changes nothing | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
+| Content edit popup: hidden for examples, Save writes title, Cancel changes nothing, settings list: ranges, every type, invalid values, Godot | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
 | Installed filter tabs | `test_installed_filters.py` | Covered. Search field: Gap |
 | Favorites, Favorites on top, Last used / Most used sort, moving instead of rebuilding, play history, restart | `test_installed_sorting.py`, `tst_contentusagestore`, `tst_installedlistfilter` | Covered |
 | Settings persist across restart (INI) | — | Gap |

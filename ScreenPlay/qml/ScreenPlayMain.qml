@@ -46,7 +46,9 @@ ApplicationWindow {
         }
         applicationWindow.title = "Open Source ScreenPlay v" + App.version() + " " + featureLevel + " " + platform
 
-        stackView.push("qrc:/qt/qml/ScreenPlay/qml/Installed/InstalledView.qml")
+        stackView.push("qrc:/qt/qml/ScreenPlay/qml/Installed/InstalledView.qml", {
+            "modalSource": content
+        })
     }
 
     Connections {
