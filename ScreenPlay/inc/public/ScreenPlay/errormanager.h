@@ -73,6 +73,7 @@ public:
 
     bool hasErrors() const { return !m_errors.isEmpty(); }
     int errorCount() const { return m_errors.size(); }
+    Q_INVOKABLE QString errorsAsText() const;
 
 public slots:
     /*!

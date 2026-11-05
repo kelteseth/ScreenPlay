@@ -169,6 +169,7 @@ closes it.
 | Wallpaper window reachable, QML wallpaper loads | `test_wallpaper_tester.py` | Covered (QML wallpaper). Godot: none, it cannot link Qt |
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
 | Content edit popup: hidden for examples, Save writes title, Cancel changes nothing, settings list: ranges, every type, invalid values, Godot | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |
+| Error popup: copy messages to the clipboard | `test_error_popup.py` | Covered (Windows, overwrites the clipboard) |
 | Installed filter tabs | `test_installed_filters.py` | Covered. Search field: Gap |
 | Favorites, Favorites on top, Last used / Most used sort, moving instead of rebuilding, play history, restart | `test_installed_sorting.py`, `tst_contentusagestore`, `tst_installedlistfilter` | Covered |
 | Settings persist across restart (INI) | — | Gap |

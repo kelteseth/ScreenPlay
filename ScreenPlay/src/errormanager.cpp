@@ -47,6 +47,18 @@ QHash<int, QByteArray> ErrorManager::roleNames() const
     return roles;
 }
 
+/*!
+    \brief Returns all errors as plain text, one \c{hh:mm:ss message} per line.
+*/
+QString ErrorManager::errorsAsText() const
+{
+    QStringList lines;
+    for (const ErrorEntry& error : m_errors) {
+        lines.append(error.formattedTimestamp() + " " + error.message);
+    }
+    return lines.join('\n');
+}
+
 void ErrorManager::displayError(const QString& message)
 {
     if (message.isEmpty())

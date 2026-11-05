@@ -382,6 +382,7 @@ Period: 2026-01-01 – present
 - **Pro window**: new look. Pro owners see a thank-you.
 - **Workshop background**: the featured image fades in from below, with a soft blurred vignette at the edges in the image's own colors.
 - **Quitting** shows a closing screen.
+- **Error popup**: a new button copies the error messages, to paste them into a forum post.
 - **App settings are an INI file** next to `profiles.json` instead of the Windows registry. Old settings are not migrated.
 - **`ScreenPlayWeather` is now `Weather`** in `import ScreenPlayIntegrations`.
 - **`CPU.l2CacheSize` and `l3CacheSize`** are now the size of one cache, in bytes.
