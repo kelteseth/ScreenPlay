@@ -345,6 +345,8 @@ Period: 2026-01-01 – present
 **Workshop**
 - **Workshop search**: changing the sort dropped your search text, pressing Enter reset the sort, and quoted tag searches went wrong after the first page.
 - **Profile could stay empty** when you opened it while another Workshop request was running.
+- **Workshop downloads can be removed from Installed**: "Remove via Workshop" could not be clicked. "Unsubscribe and Remove" now does both, so Steam does not download the item again.
+- **Removing an item with subfolders** left its folder behind, and it came back in Installed.
 - **Long Workshop titles** ran off the banner. They now end in "...".
 
 **App**

@@ -131,6 +131,7 @@ set(QML
     qml/Installed/ProjectSettingInspector.qml
     qml/Installed/ProjectSettingRow.qml
     qml/Installed/ProjectSettingsEditor.qml
+    qml/Installed/RemoveContentDialog.qml
     qml/LoggingCategories.qml
     qml/Navigation/ExitPopup.qml
     qml/Navigation/Navigation.qml

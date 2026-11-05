@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -46,7 +48,7 @@ async def _reload_and_open_menu(app: ChuckClient, folder: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_steam_download_is_read_only(user_content_harness: tuple[int, Path]) -> None:
+async def test_steam_download_cannot_be_edited_only_removed(user_content_harness: tuple[int, Path]) -> None:
     port, content_dir = user_content_harness
     _add_item(content_dir.parent / "workshop", WORKSHOP_ID, WORKSHOP_ID)
     async with ChuckClient(port=port) as app:
@@ -55,9 +57,69 @@ async def test_steam_download_is_read_only(user_content_harness: tuple[int, Path
         assert edit["enabled"] is False
         assert edit["text"] == "Can't edit Workshop downloads"
         remove = await app.get("removeItem", props="enabled,text")
-        assert remove["enabled"] is False
-        assert remove["text"] == "Remove via Workshop"
+        assert remove["enabled"] is True
+        assert remove["text"] == "Unsubscribe and Remove"
         assert (await app.get("openWorkshopPage", props="visible"))["visible"] is True
+
+
+def _app_log_mentions(text: str, since: float) -> bool:
+    log_dir = Path(os.environ.get("TEMP", "")) / "ScreenPlay" / "Logs"
+    return any(
+        text in log.read_text(encoding="utf-8", errors="replace")
+        for log in log_dir.glob("*-ScreenPlay-*.log")
+        if log.stat().st_mtime >= since
+    )
+
+
+@pytest.mark.asyncio
+async def test_remove_steam_download(user_content_harness: tuple[int, Path], tmp_path: Path) -> None:
+    """An older download: no workshopid in its project.json, and a subfolder.
+    --isolated-appdata disables SteamUtil, so this never reaches the real account."""
+    port, content_dir = user_content_harness
+    started = time.time() - 2
+    folder = _add_item(content_dir.parent / "workshop", WORKSHOP_ID, None)
+    project_path = folder / "project.json"
+    project = json.loads(project_path.read_text(encoding="utf-8"))
+    project["title"] = "apocolyptic nature 1080p 60fps " * 8
+    project_path.write_text(json.dumps(project), encoding="utf-8")
+    (folder / "assets").mkdir()
+    (folder / "assets" / "image.txt").write_text("x", encoding="utf-8")
+    async with ChuckClient(port=port) as app:
+        await _reload_and_open_menu(app, WORKSHOP_ID)
+        await app.click("removeItem")
+        await app.wait("deleteDialog", property="visible", value=True, timeout=5000)
+        confirm = await app.get("removeContentConfirm", props="text")
+        assert confirm["text"] == "Unsubscribe and Remove"
+        assert (await app.get("removeContentHeadline", props="truncated"))["truncated"] is True
+        # Focus moves to Cancel once the open animation has finished.
+        await app.wait("removeContentCancel", property="activeFocus", value=True, timeout=3000)
+        await asyncio.sleep(0.5)
+        await app.screenshot(save_to=tmp_path / "remove_dialog.png")
+        await app.click("removeContentConfirm")
+
+        for _ in range(40):
+            if not folder.exists():
+                break
+            await asyncio.sleep(0.25)
+        assert not folder.exists()
+        assert _app_log_mentions(f"Disabled, not unsubscribing from QVariant(QString, \"{WORKSHOP_ID}\")", started)
+
+
+@pytest.mark.asyncio
+async def test_cancel_keeps_the_item(user_content_harness: tuple[int, Path], tmp_path: Path) -> None:
+    port, content_dir = user_content_harness
+    folder = _add_item(content_dir, "2026_11_04_163000", None)
+    async with ChuckClient(port=port) as app:
+        await _reload_and_open_menu(app, "2026_11_04_163000")
+        await app.click("removeItem")
+        await app.wait("deleteDialog", property="visible", value=True, timeout=5000)
+        assert (await app.get("removeContentConfirm", props="text"))["text"] == "Remove"
+        await asyncio.sleep(0.5)
+        await app.screenshot(save_to=tmp_path / "remove_dialog_own.png")
+        await app.click("removeContentCancel")
+        await app.wait("deleteDialog", property="visible", value=False, timeout=5000)
+        await asyncio.sleep(1.5)
+        assert folder.exists()
 
 
 @pytest.mark.asyncio

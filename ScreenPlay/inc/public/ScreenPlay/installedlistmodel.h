@@ -80,6 +80,7 @@ private:
 signals:
     void installedLoadingFinished();
     void countChanged(int count);
+    void steamItemRemoved(const QVariant& publishedFileID);
 
 private:
     QFileSystemWatcher m_fileSystemWatcher;

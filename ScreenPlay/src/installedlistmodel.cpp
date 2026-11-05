@@ -137,13 +137,20 @@ bool InstalledListModel::deinstallItemAt(const QString& absoluteStoragePath)
         return false;
     }
 
+    const bool isSteamDownload = m_screenPlayFiles.at(index).isSteamDownload;
+    // Steam names the folder after the id. Older downloads have no workshopid
+    // in their project.json.
+    const QString publishedFileID = m_screenPlayFiles.at(index).folderName;
+
     beginRemoveRows(QModelIndex(), index, index);
     m_screenPlayFiles.removeAt(index);
     endRemoveRows();
 
+    if (isSteamDownload)
+        emit steamItemRemoved(publishedFileID);
+
     QTimer::singleShot(1000, this, [this, path]() {
         QDir dir(path);
-        bool success = true;
         if (!dir.exists()) {
             qCWarning(installedListModel) << "Directory does not exist!" << dir;
             return;
@@ -152,22 +159,9 @@ bool InstalledListModel::deinstallItemAt(const QString& absoluteStoragePath)
         // We must pause the QFileSystemWatcher to not trigger
         // a reload for every removed file
         m_fileSystemWatcher.blockSignals(true);
-        for (auto& item : dir.entryInfoList(QDir::Files)) {
-            if (!QFile::remove(item.absoluteFilePath())) {
-                qCWarning(installedListModel) << "Unable to remove file:" << item;
-                success = false;
-                break;
-            }
-        }
-
-        if (!success) {
-            qCWarning(installedListModel) << "Could not remove folder content at: " << path;
-            loadInstalledContent();
-        }
-
-        if (!dir.rmdir(path)) {
+        if (!dir.removeRecursively()) {
             qCWarning(installedListModel) << "Could not remove folder at: " << path;
-            return;
+            loadInstalledContent();
         }
 
         // Add delay to the watcher, because it was trigger by

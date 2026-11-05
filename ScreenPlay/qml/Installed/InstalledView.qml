@@ -170,6 +170,7 @@ Item {
                 contextMenu.isSteamDownload = delegate.isSteamDownload
                 contextMenu.absoluteStoragePath = delegate.absoluteStoragePath
                 contextMenu.fileName = delegate.title
+                contextMenu.previewSource = delegate.primaryImageSource
                 contextMenu.type = delegate.type
                 contextMenu.exampleContent = delegate.exampleContent
 
@@ -363,6 +364,7 @@ Item {
         property int exampleContent: SPCore.ContentTypes.ExampleContent.UserInstalled
         property url absoluteStoragePath
         property string fileName
+        property url previewSource
         // We need to dynamically add these menu items
         // if they apply to the item, see onOpenContextMenu
         property var editGodotItem
@@ -371,6 +373,7 @@ Item {
         readonly property bool isExample: exampleContent !== SPCore.ContentTypes.ExampleContent.UserInstalled
         readonly property bool isWorkshopItem: publishedFileID !== 0
         property bool isSteamDownload: false
+        readonly property bool unsubscribesOnRemove: isSteamDownload && App.globalVariables.isSteamVersion()
 
         width: {
             var result = 0
@@ -430,12 +433,12 @@ Item {
             text: {
                 if (contextMenu.isExample)
                     return qsTr("Can't remove example content")
-                return enabled ? qsTr("Remove Item") : qsTr("Remove via Workshop")
+                return contextMenu.unsubscribesOnRemove ? qsTr("Unsubscribe and Remove") : qsTr("Remove Item")
             }
             objectName: "removeItem"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_delete.svg"
             // Shipped example content is read-only and cannot be removed.
-            enabled: !contextMenu.isExample && (!contextMenu.isSteamDownload || !App.globalVariables.isSteamVersion())
+            enabled: !contextMenu.isExample
             onClicked: {
                 deleteDialog.open()
             }
@@ -447,15 +450,14 @@ Item {
         modalSource: root.modalSource
     }
 
-    SPCore.Dialog {
+    RemoveContentDialog {
         id: deleteDialog
-        title: qsTr("Are you sure you want to delete this item?")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        modal: true
-        dim: true
+        objectName: "deleteDialog"
+        contentTitle: contextMenu.fileName
+        previewSource: contextMenu.previewSource
+        unsubscribes: contextMenu.unsubscribesOnRemove
         modalSource: root.modalSource
-        anchors.centerIn: Overlay.overlay
-        onAccepted: {
+        onConfirmed: {
             installedDrawer.close()
             if (!App.installedListModel.deinstallItemAt(contextMenu.absoluteStoragePath)) {
                 console.error(LoggingCategories.installed, "Unable to uninstall item:", contextMenu.absoluteStoragePath)

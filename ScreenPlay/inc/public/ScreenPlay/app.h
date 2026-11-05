@@ -19,6 +19,10 @@
 #include "ScreenPlayCore/godothandler.h"
 #include "ScreenPlayCore/util.h"
 
+namespace ScreenPlayWorkshop {
+class SteamUtil;
+}
+
 #include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
@@ -124,6 +128,7 @@ private:
     std::shared_ptr<Settings> m_settings;
     std::shared_ptr<ContentUsageStore> m_contentUsageStore;
     std::shared_ptr<InstalledListModel> m_installedListModel;
+    std::shared_ptr<ScreenPlayWorkshop::SteamUtil> m_steamUtil;
     std::shared_ptr<MonitorListModel> m_monitorListModel;
     std::shared_ptr<ProfileListModel> m_profileListModel;
     std::shared_ptr<InstalledListFilter> m_installedListFilter;

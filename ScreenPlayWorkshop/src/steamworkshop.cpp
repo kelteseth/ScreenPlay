@@ -42,8 +42,9 @@ bool SteamWorkshop::init()
     // If you're running into initialization issues then see the Debugging the Steamworks API documentation to learn about the various methods of debugging the Steamworks API.
     // IF THE FAMILY SHARING IS ENABLED THIS WILL FAIL ! #13
 
-    if (!SteamAPI_Init()) {
-        qCWarning(workshopSteam) << "SteamAPI_Init failed";
+    if (!m_steamAcquired)
+        m_steamAcquired = SteamUtil::acquireSteam();
+    if (!m_steamAcquired) {
         m_steamErrorAPIInit = true;
         return false;
     }

@@ -20,6 +20,8 @@
 #include "steamworkshopsearch.h"
 #include "uploadlistmodel.h"
 
+#include "steamutil.h"
+
 namespace ScreenPlayWorkshop {
 
 class SteamWorkshop : public QObject {
@@ -48,7 +50,8 @@ public:
         m_itemOps.reset();
         m_profile.reset();
         m_search.reset();
-        SteamAPI_Shutdown();
+        if (m_steamAcquired)
+            SteamUtil::releaseSteam();
     }
     bool init();
 
@@ -177,6 +180,7 @@ private:
     quint64 m_bytesTotal = 0;
     const quint64 m_appID = 672870;
     bool m_online = false;
+    bool m_steamAcquired = false;
     bool m_queryActive = false;
 
     std::unique_ptr<SteamAccount> m_steamAccount;

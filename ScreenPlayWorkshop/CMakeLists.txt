@@ -50,6 +50,7 @@ set(SOURCES
     src/screenplayworkshop.cpp
     src/steamaccount.cpp
     src/steamqmlimageprovider.cpp
+    src/steamutil.cpp
     src/steamworkshop.cpp
     src/steamworkshopitem.cpp
     src/steamworkshopitemops.cpp
@@ -67,6 +68,7 @@ set(HEADER
     src/steamasynccall.h
     src/steamqmlimageprovider.h
     src/steamtagarray.h
+    src/steamutil.h
     src/steamworkshop.h
     src/steamworkshopitem.h
     src/steamworkshopitemops.h
@@ -203,6 +205,15 @@ if(${SCREENPLAY_STEAM})
                     ScreenPlayCoreLib
                     ScreenPlayCoreLibplugin)
 
+        qt_add_executable(tst_steamutil tests/tst_steamutil.cpp)
+        target_link_libraries(
+            tst_steamutil
+            PRIVATE Qt6::Test
+                    ScreenPlayWorkshopLib
+                    ScreenPlayWorkshopLibplugin
+                    ScreenPlayCoreLib
+                    ScreenPlayCoreLibplugin)
+
         # Generate CMakeVariables.h for the workshop upload test
         generate_cmake_variable_header(tst_WorkshopUpload)
         add_dependencies(tst_WorkshopUpload ScreenPlayWorkshopLib)
@@ -212,6 +223,7 @@ if(${SCREENPLAY_STEAM})
                                                                     "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
             set_target_properties(tst_WorkshopUpload PROPERTIES RUNTIME_OUTPUT_DIRECTORY
                                                                 "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
+            set_target_properties(tst_steamutil PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
         endif()
     endif()
 endif()

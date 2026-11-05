@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/app.h"
+#include "CMakeVariables.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlayCore/godothandler.h"
+
+#if SCREENPLAY_STEAM_VERSION
+#include "steamutil.h"
+#endif
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -72,6 +77,10 @@ App::App(QObject* parent)
     m_contentUsageStore = make_shared<ContentUsageStore>(m_globalVariables->localSettingsPath().toString() + "/content_usage.sqlite");
     m_installedListModel = make_shared<InstalledListModel>(m_globalVariables, m_settings, m_contentUsageStore);
     m_installedListFilter = make_shared<InstalledListFilter>(m_installedListModel, m_settings);
+#if SCREENPLAY_STEAM_VERSION
+    m_steamUtil = make_shared<ScreenPlayWorkshop::SteamUtil>();
+    QObject::connect(m_installedListModel.get(), &InstalledListModel::steamItemRemoved, m_steamUtil.get(), &ScreenPlayWorkshop::SteamUtil::unsubscribe);
+#endif
 
     // Only create anonymousTelemetry if user did not disallow!
     if (m_settings->anonymousTelemetry()) {
