@@ -165,6 +165,7 @@ closes it.
 | Widget corner radius setting: saved and applied live | `test_widget_corners.py` | Covered, inside the widget process |
 | Widget edit chrome concentric with the corner radius | `test_widget_chrome.py` | Covered, inside the widget process; saves screenshots |
 | Widget theme: shared background, live Dark/Light switch | `test_widget_theme.py` | Covered, inside the widget processes; saves screenshots of each theme |
+| HTML wallpaper settings reach the page | `test_html_wallpaper_settings.py` | Covered, inside the wallpaper process |
 | Wallpaper window reachable, QML wallpaper loads | `test_wallpaper_tester.py` | Covered (QML wallpaper). Godot: none, it cannot link Qt |
 | **Wallpaper process crash** → manager state and UI recover | — | **Gap** |
 | Content edit popup: hidden for examples, Save writes title, Cancel changes nothing, settings list: ranges, every type, invalid values, Godot | `test_content_edit.py` | Covered, on a temp copy (`user_content_harness`). Preview capture not covered (visual) |

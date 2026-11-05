@@ -126,6 +126,7 @@ signals:
 public slots:
     void requestFadeIn();
     Q_INVOKABLE void applyTargetSettings();
+    Q_INVOKABLE QVariantMap projectSettings() const;
     virtual void destroyThis() { }
     virtual void terminate() { }
     virtual void setVisible(bool show) { Q_UNUSED(show) }

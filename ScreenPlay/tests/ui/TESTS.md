@@ -52,6 +52,7 @@ Legend:
 | 1.35 | Edit popup keeps its height on both tabs, however many settings an item has | P2 | ✅ | `test_content_edit.py::test_popup_height_is_constant` |
 | 1.36 | Edit popup settings list: the scroll bar doesn't cover the add buttons | P2 | ✅ | `test_content_edit.py::test_settings_list_makes_room_for_scroll_bar` |
 | 1.37 | Edit popup live preview compiles plain `.frag` shaders | P1 | ✅ | `test_content_edit.py::test_preview_compiles_plain_shaders` |
+| 1.32 | HTML wallpaper page gets its settings with their types, Configure changes arrive live | P1 | ✅ | `test_html_wallpaper_settings.py::test_html_wallpaper_gets_settings` |
 | 1.20 | Edit project settings on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
 | 1.21 | Edit project settings ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
 | 1.22 | Edit project settings ▸ new preview ▸ Save → `previewThumbnail` rewritten at 320x180, only that item's grid image reloads | P1 | ✅ | `test_content_edit.py::test_new_preview_updates_thumbnail_of_that_item_only` |

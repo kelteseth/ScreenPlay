@@ -22,6 +22,8 @@ Rectangle {
     // the close fade-out.
     readonly property int fadeDuration: 1000
     readonly property bool fading: fadeInTransition.running || exitTransition.running
+    readonly property bool showsWebPage: Wallpaper.type === ContentTypes.InstalledType.HTMLWallpaper || Wallpaper.type === ContentTypes.InstalledType.WebsiteWallpaper
+    property var pendingPageSettings: ({})
     anchors.fill: parent
     Material.accent: Material.color(Material.Orange)
 
@@ -175,6 +177,15 @@ Rectangle {
         }
 
         function onQmlSceneValueReceived(key, value) {
+            if (root.showsWebPage) {
+                // Saved values are sent as soon as the manager connects, which
+                // can be before the page item exists.
+                if (loader.status === Loader.Ready)
+                    loader.item.setSetting(key, value)
+                else
+                    root.pendingPageSettings[key] = value
+                return
+            }
             // Properly serialize the value for QML
             let serializedValue = value
             if (typeof value === "string") {
@@ -222,6 +233,11 @@ Rectangle {
             if (loader.status === Loader.Ready) {
                 if (Wallpaper.type === ContentTypes.InstalledType.QMLWallpaper) {
                     root.fadeIn()
+                }
+                if (root.showsWebPage) {
+                    for (const key in root.pendingPageSettings)
+                        loader.item.setSetting(key, root.pendingPageSettings[key])
+                    root.pendingPageSettings = {}
                 }
             }
             if (loader.status === Loader.Error) {

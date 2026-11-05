@@ -80,6 +80,21 @@ WallpaperExit::Code BaseWindow::setup()
 }
 
 /*!
+    \brief The settings in the project.json of this wallpaper by name, without
+           their groups. Empty if the file cannot be read.
+*/
+QVariantMap BaseWindow::projectSettings() const
+{
+    Util util;
+    const auto project = util.openJsonFileToObject(projectPath() + "/project.json");
+    if (!project.has_value()) {
+        qCWarning(wallpaperBase) << "Could not read the settings of" << projectPath();
+        return { };
+    }
+    return util.flattenProperties(project->value("properties").toObject()).toVariantMap();
+}
+
+/*!
  \brief .
  */
 void BaseWindow::connectToMainApp()

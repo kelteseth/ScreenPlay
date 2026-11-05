@@ -355,6 +355,7 @@ Item {
                             controls = "godot"
                             break
                         case SPCore.ContentTypes.InstalledType.QMLWallpaper:
+                        case SPCore.ContentTypes.InstalledType.HTMLWallpaper:
                         case SPCore.ContentTypes.InstalledType.WebsiteWallpaper:
                             controls = "fps"
                             break
@@ -405,7 +406,7 @@ Item {
                         property bool timelineActive
                         property int timelineIndex
                         property string sectionIdentifier
-                        // "video", "godot" or "fps" (QML and website wallpapers)
+                        // "video", "godot" or "fps" (QML, HTML and website wallpapers)
                         property string controls
                         property var wallpaperData
 

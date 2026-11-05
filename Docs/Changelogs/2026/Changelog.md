@@ -300,6 +300,7 @@ Period: 2026-01-01 – present
 - **Aurora**: a new QML wallpaper. Aurora curtains in the ScreenPlay colors dance over snowy mountains and pines under a starry sky, with color, brightness and speed settings.
 - **Hello World HTML and QML and Rising Embers**: the HTML, QML and particle examples got a new look. The QML ones have settings that now work, and every example scales to any screen size.
 - **Godot wallpapers have settings**, and the same audio and system info as QML.
+- **HTML wallpapers have settings**, on the Configure page like every other wallpaper.
 
 **Content**
 - **Edit your own content**: "Edit project settings" in the Installed menu changes the title, description, tags, preview image and the settings an item offers, with their types, ranges and starting values. Works for all content types.
@@ -309,6 +310,7 @@ Period: 2026-01-01 – present
 **For developers**
 - **`ScreenPlayIntegrations`**: new QML module for online services (`Weather`, `Twitch`, `HomeAssistant`, `BambuLab`, `FritzBox`, `SipPhone`).
 - **Widget settings in `project.json`**, like wallpapers, with new `text`, `list` and `account` types.
+- **`screenplaysetting` event**: HTML wallpapers get their `project.json` settings as a DOM event, with `window.screenplaySettings` holding the current values.
 - **`"fpsLimit"` in `project.json`** caps the frame rate a wallpaper needs. It applies while you have not picked an FPS for that wallpaper, and a lower global FPS setting still wins. Aurora uses 12 and Rising Embers 30.
 - **Plain `.frag` and `.vert` shaders work in QML wallpapers and widgets.** ScreenPlay compiles them when the content loads and again when you save one, so `ShaderEffect` can point at the `.frag` file and you no longer need Qt's `qsb` tool.
 - **`SPWidget --standalone`** runs a widget without ScreenPlay; `Tools/run_widget.py` wraps it.
