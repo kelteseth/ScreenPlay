@@ -287,10 +287,10 @@ QHash<int, QByteArray> InstalledListModel::roleNames() const
 */
 void InstalledListModel::loadInstalledContent()
 {
+    if (m_settings && m_settings->contentMigrationPending())
+        return;
     if (m_isLoading) {
         qCInfo(installedListModel) << "loadInstalledContent is already running. Skip.";
-        return;
-    if (m_settings && m_settings->contentMigrationPending())
         return;
     }
     m_isLoading = true;
