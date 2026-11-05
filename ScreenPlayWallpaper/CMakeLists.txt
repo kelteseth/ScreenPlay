@@ -148,11 +148,11 @@ if(WIN32)
     target_compile_definitions(SPWallpaper PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
     target_compile_definitions(ScreenPlayWallpaperLib PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 
-    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 endif()
 
 if(UNIX AND NOT APPLE)
@@ -180,7 +180,7 @@ if(WIN32)
     # Disable console window on Windows
     # https://stackoverflow.com/questions/8249028/how-do-i-keep-my-qt-c-program-from-opening-a-console-in-windows
     set_property(TARGET SPWallpaper PROPERTY WIN32_EXECUTABLE true)
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/index.html COPYONLY)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_CURRENT_BINARY_DIR}/index.html COPYONLY)
 endif()
 
 # ##### USE CMAKE VARIABLES IN CODE #####

@@ -468,11 +468,11 @@ endif()
 
 if(WIN32)
     include(CopyRecursive)
-    set(FONTS_OUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/fonts)
+    set(FONTS_OUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/assets/fonts)
     file(MAKE_DIRECTORY ${FONTS_OUT_DIR})
     copy_recursive(${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts ${FONTS_OUT_DIR} "*.ttf")
     copy_recursive(${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts ${FONTS_OUT_DIR} "*.otf")
-    set(RESOURCES_DIR "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets")
+    set(RESOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/assets")
     file(MAKE_DIRECTORY ${RESOURCES_DIR})
 endif()
 
@@ -491,7 +491,7 @@ if(WIN32)
     target_sources(ScreenPlayApp PRIVATE ScreenPlay.rc)
 
     # Needed for the installscript.qs Windows entry
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app.ico ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COPYONLY)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app.ico ${CMAKE_CURRENT_BINARY_DIR} COPYONLY)
 
     # Disable console window on Windows
     # https://stackoverflow.com/questions/8249028/how-do-i-keep-my-qt-c-program-from-opening-a-console-in-windows
@@ -501,14 +501,14 @@ if(WIN32)
     file(GLOB files "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/*")
 
     foreach(filename ${files})
-        configure_file(${filename} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COPYONLY)
+        configure_file(${filename} ${CMAKE_CURRENT_BINARY_DIR} COPYONLY)
     endforeach()
 
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 
-    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 endif()
 
 if(APPLE)
