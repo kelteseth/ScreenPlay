@@ -41,6 +41,7 @@ set(QML
     qml/upload/UploadProjectBigItem.qml
     qml/upload/UploadProjectItem.qml
     qml/Workshop.qml
+    qml/WorkshopFilterTabs.qml
     qml/WorkshopItem.qml)
 
 set(SOURCES

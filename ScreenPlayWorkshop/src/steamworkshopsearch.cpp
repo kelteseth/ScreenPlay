@@ -36,6 +36,12 @@ SteamWorkshopSearch::SteamWorkshopSearch(SteamWorkshop& workshop, quint64 appID)
 void SteamWorkshopSearch::init()
 {
     m_workshopListModel = std::make_unique<SteamWorkshopListModel>(m_appID);
+
+    // Queued: queryActive drops inside onWorkshopSearched, which still has to
+    // finish with the old results before a new query may reset the model.
+    connect(&m_workshop, &SteamWorkshop::queryActiveChanged, this, [this](bool queryActive) {
+        if (!queryActive && !m_workshop.queryActive() && m_rerunPending)
+            rerunCurrentQuery(); }, Qt::QueuedConnection);
 }
 
 /*!
@@ -75,6 +81,7 @@ bool SteamWorkshopSearch::searchWorkshop(const ScreenPlayCore::Steam::EUGCQuery 
     m_workshopListModel->setIsLoading(true);
 
     auto query = UGCQueryBuilder::allItems(m_appID, static_cast<EUGCQuery>(enumEUGCQuery), m_workshopListModel->currentPage());
+    query.withRequiredTagGroup(m_filterRequiredAnyTags).withExcludedTags(m_filterExcludedTags);
 
     m_searchHandle = query.handle();
     qCInfo(workshopSearch) << m_searchHandle;
@@ -132,10 +139,11 @@ bool SteamWorkshopSearch::loadNextPage()
     } else {
         query = UGCQueryBuilder::allItems(m_appID, static_cast<EUGCQuery>(m_currentQueryType), page);
         if (!m_currentSearchText.isEmpty()) {
-            const ParsedSearch parsed { m_currentSearchText, m_currentSearchTags };
+            const auto parsed = parseSearchInput(m_currentSearchText);
             query.withSearchText(parsed.text).withRequiredTags(parsed.tags);
         }
     }
+    query.withRequiredTagGroup(m_filterRequiredAnyTags).withExcludedTags(m_filterExcludedTags);
 
     SteamAsyncCall<SteamUGCQueryCompleted_t>::create(query.send(), [this](auto* cb, bool io) { onWorkshopSearched(cb, io); }, this);
     guard.dismiss();
@@ -169,7 +177,6 @@ void SteamWorkshopSearch::searchWorkshopByText(const QString& text, const Screen
     m_currentUserAccountID = 0;
 
     const auto parsed = parseSearchInput(text);
-    m_currentSearchTags = parsed.tags;
 
     m_workshopListModel->reset();
     m_workshopListModel->setIsLoading(true);
@@ -177,6 +184,8 @@ void SteamWorkshopSearch::searchWorkshopByText(const QString& text, const Screen
     auto apiCall = UGCQueryBuilder::allItems(m_appID, static_cast<EUGCQuery>(rankedBy), m_workshopListModel->currentPage())
                        .withSearchText(parsed.text)
                        .withRequiredTags(parsed.tags)
+                       .withRequiredTagGroup(m_filterRequiredAnyTags)
+                       .withExcludedTags(m_filterExcludedTags)
                        .send();
 
     SteamAsyncCall<SteamUGCQueryCompleted_t>::create(apiCall, [this](auto* cb, bool io) { onWorkshopSearched(cb, io); }, this);
@@ -206,6 +215,7 @@ void SteamWorkshopSearch::searchWorkshopByUser(const QString& steamID64)
 
     const CSteamID creatorID(steamID64.toULongLong());
     m_currentUserAccountID = creatorID.GetAccountID();
+    m_currentUserSteamID = steamID64;
     m_currentSearchText.clear();
 
     m_workshopListModel->reset();
@@ -217,10 +227,68 @@ void SteamWorkshopSearch::searchWorkshopByUser(const QString& steamID64)
         EUGCMatchingUGCType::k_EUGCMatchingUGCType_All,
         EUserUGCListSortOrder::k_EUserUGCListSortOrder_LastUpdatedDesc,
         m_workshopListModel->currentPage())
+                       .withRequiredTagGroup(m_filterRequiredAnyTags)
+                       .withExcludedTags(m_filterExcludedTags)
                        .send();
 
     SteamAsyncCall<SteamUGCQueryCompleted_t>::create(apiCall, [this](auto* cb, bool io) { onWorkshopSearched(cb, io); }, this);
     guard.dismiss();
+}
+
+/*!
+    \fn void SteamWorkshopSearch::setContentFilter(const QStringList &requiredAnyTags, const QStringList &excludedTags)
+    \brief Limits every search to items with at least one tag in \a requiredAnyTags
+           and none in \a excludedTags, then repeats the current search. Empty
+           lists remove that limit. If a query is running, the search repeats
+           when it finishes.
+*/
+void SteamWorkshopSearch::setContentFilter(const QStringList& requiredAnyTags, const QStringList& excludedTags)
+{
+    m_filterRequiredAnyTags = requiredAnyTags;
+    m_filterExcludedTags = excludedTags;
+    requestRerun();
+}
+
+/*!
+    \fn void SteamWorkshopSearch::setSortOrder(ScreenPlayCore::Steam::EUGCQuery rankedBy)
+    \brief Sorts results by \a rankedBy and repeats the current search, keeping
+           its text. A search by creator has its own fixed order. If a query is
+           running, the search repeats when it finishes.
+*/
+void SteamWorkshopSearch::setSortOrder(const ScreenPlayCore::Steam::EUGCQuery rankedBy)
+{
+    m_currentQueryType = rankedBy;
+    requestRerun();
+}
+
+/*!
+    \fn void SteamWorkshopSearch::requestRerun()
+    \brief Repeats the current search now, or once the running query finishes.
+*/
+void SteamWorkshopSearch::requestRerun()
+{
+    if (m_workshop.queryActive()) {
+        m_rerunPending = true;
+        return;
+    }
+    rerunCurrentQuery();
+}
+
+/*!
+    \fn void SteamWorkshopSearch::rerunCurrentQuery()
+    \brief Repeats the current browse, text or user search from the first page.
+*/
+void SteamWorkshopSearch::rerunCurrentQuery()
+{
+    m_rerunPending = false;
+
+    if (m_currentUserAccountID != 0) {
+        searchWorkshopByUser(m_currentUserSteamID);
+    } else if (!m_currentSearchText.isEmpty()) {
+        searchWorkshopByText(m_currentSearchText, m_currentQueryType);
+    } else {
+        searchWorkshop(m_currentQueryType);
+    }
 }
 
 /*!

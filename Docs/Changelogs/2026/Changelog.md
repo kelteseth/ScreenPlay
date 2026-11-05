@@ -307,6 +307,9 @@ Period: 2026-01-01 – present
 - **Favorites**: the star on an item marks it as a favorite. Favorites get their own tab on the Installed page and stay on top of the list, which you can turn off in the sort dropdown.
 - **More ways to sort**: the Installed page sorts by date installed, last used or most used this month. ScreenPlay keeps a local play history for this. Items now move to their new place when the order changes.
 
+**Workshop**
+- **Filter tabs**: Workshop search and your Steam profile can show All, Wallpapers, Videos, QML, HTML, Godot or Widgets. Changing the filter or sort keeps your scroll position.
+
 **For developers**
 - **`ScreenPlayIntegrations`**: new QML module for online services (`Weather`, `Twitch`, `HomeAssistant`, `BambuLab`, `FritzBox`, `SipPhone`).
 - **Widget settings in `project.json`**, like wallpapers, with new `text`, `list` and `account` types.
@@ -338,6 +341,11 @@ Period: 2026-01-01 – present
 
 **System info**
 - **Wrong values**: a network speed spike at start, overlapping uptime units, drives shown as read-only, and the wrong GPU name.
+
+**Workshop**
+- **Workshop search**: changing the sort dropped your search text, pressing Enter reset the sort, and quoted tag searches went wrong after the first page.
+- **Profile could stay empty** when you opened it while another Workshop request was running.
+- **Long Workshop titles** ran off the banner. They now end in "...".
 
 **App**
 - **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.

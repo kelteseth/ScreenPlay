@@ -38,6 +38,8 @@ public:
     Q_INVOKABLE void searchWorkshopByText(const QString& text,
         ScreenPlayCore::Steam::EUGCQuery rankedBy = ScreenPlayCore::Steam::EUGCQuery::K_EUGCQuery_RankedByTrend);
     Q_INVOKABLE void searchWorkshopByUser(const QString& steamID64);
+    Q_INVOKABLE void setContentFilter(const QStringList& requiredAnyTags, const QStringList& excludedTags);
+    Q_INVOKABLE void setSortOrder(ScreenPlayCore::Steam::EUGCQuery rankedBy);
 
     SteamWorkshopListModel* workshopListModel() const { return m_workshopListModel.get(); }
 
@@ -55,15 +57,20 @@ private:
 
     void onWorkshopSearched(SteamUGCQueryCompleted_t* pCallback, bool bIOFailure);
     ParsedSearch parseSearchInput(const QString& input) const;
+    void requestRerun();
+    void rerunCurrentQuery();
 
     SteamWorkshop& m_workshop;
     quint64 m_appID;
 
     UGCQueryHandle_t m_searchHandle = 0;
     AccountID_t m_currentUserAccountID = 0;
+    QString m_currentUserSteamID;
     ScreenPlayCore::Steam::EUGCQuery m_currentQueryType = ScreenPlayCore::Steam::EUGCQuery::K_EUGCQuery_RankedByTrend;
     QString m_currentSearchText;
-    QStringList m_currentSearchTags;
+    QStringList m_filterRequiredAnyTags;
+    QStringList m_filterExcludedTags;
+    bool m_rerunPending = false;
 
     std::unique_ptr<SteamWorkshopListModel> m_workshopListModel;
 };
