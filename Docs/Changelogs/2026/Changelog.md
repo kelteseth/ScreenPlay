@@ -340,6 +340,7 @@ Period: 2026-01-01 – present
 **App**
 - **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.
 - **Loading the Installed list could crash the app.**
+- **Installed right-click menu**: right clicking another item while the menu was open kept it at the old spot. It now moves to the new item.
 - **The Steam version could not find the Workshop folder** outside a Steam library. The "no content folder" popup now helps you pick one.
 - **Settings ▸ Set save location** saved the wrong folder.
 - **Refreshing the monitor list** hid the wallpaper previews.

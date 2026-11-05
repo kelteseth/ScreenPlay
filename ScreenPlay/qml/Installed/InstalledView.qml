@@ -178,10 +178,6 @@ Item {
                     contextMenu.workshopPageItem.destroy()
 
                 const pos = delegate.mapToItem(root, position.x, position.y)
-                // Disable duplicate opening. The can happen if we
-                // call popup when we are in the closing animtion.
-                if (contextMenu.visible || contextMenu.opened)
-                    return
                 if (delegate.type === SPCore.ContentTypes.InstalledType.GodotWallpaper) {
                     contextMenu.editGodotItem = editGodotWallpaperComp.createObject()
                     contextMenu.insertItem(0, contextMenu.editGodotItem)

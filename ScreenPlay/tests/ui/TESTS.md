@@ -43,6 +43,7 @@ Legend:
 | 1.25 | Steam downloads are read-only, own uploaded items stay editable | P1 | ✅ | `test_content_folders.py::test_steam_download_is_read_only`, `test_own_uploaded_item_stays_editable` |
 | 1.26 | Settings lists the Steam, own and example content folders | P1 | ✅ | `test_content_folders.py::test_settings_lists_the_three_folders` |
 | 1.27 | Own items move out of the Workshop folder once | P0 | ✅ | `test_content_folders.py::test_old_own_items_move_out_of_the_workshop_folder` |
+| 1.34 | Right click on another item moves the open context menu | P2 | ✅ | `test_installed_context_menu.py::test_right_click_on_another_item_moves_the_open_menu` |
 | 1.20 | Edit… on a user item: new title ▸ Save → `project.json` + grid updated | P1 | ✅ | `test_content_edit.py::test_edit_save_writes_title` (temp content dir via `user_content_harness`) |
 | 1.21 | Edit… ▸ Cancel leaves `project.json` and `preview.png` unchanged | P1 | ✅ | `test_content_edit.py::test_edit_cancel_changes_nothing` |
 | 1.22 | Close All removes widgets from `profiles.json`, like wallpapers | P1 | ✅ | `test_widgets.py::test_close_all_removes_widget_from_profile` |
