@@ -385,4 +385,5 @@ Period: 2026-01-01 – present
 - **ccache** is used when installed. **clang-format 22** in CI.
 - **Visual Studio 2019** is no longer supported.
 - `setup.py --no-debug-symbols` skips Qt's debug symbols. `check_format_qml.py --check` no longer touches your files.
+- **Steamworks SDK 1.65**.
 - **chuck_tester 0.2** and **vcpkg** updated.
