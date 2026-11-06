@@ -86,6 +86,12 @@ int main(int argc, char* argv[])
         "Redirect writable app data (profiles.json, logs) to Qt's test-mode "
         "directories so test runs never touch the user's real profile.");
     parser.addOption(isolatedAppdataOption);
+    // Read elsewhere straight from arguments(), but must be known here or
+    // process() exits: Steam launches with --steam, autostart with -silent.
+    parser.addOption({ "steam", "Started by Steam." });
+    parser.addOption({ "silent", "Start hidden in the tray." });
+    // Otherwise -silent is split into the short options -s -i -l -e -n -t.
+    parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
     parser.process(qtGuiApp);
 
     if (parser.isSet(isolatedAppdataOption)) {
