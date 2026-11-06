@@ -404,3 +404,4 @@ Period: 2026-01-01 – present
 - `setup.py --no-debug-symbols` skips Qt's debug symbols. `check_format_qml.py --check` no longer touches your files.
 - **Steamworks SDK 1.65**.
 - **chuck_tester 0.2** and **vcpkg** updated.
+- `steam_publish.py` shows the Steam Guard prompt, no longer prints the password and can use the saved steamcmd login.

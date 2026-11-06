@@ -150,30 +150,41 @@ def publish(
     copyfile(abs_depot_path, tmp_steam_config_dir +
              "/" + config.depot_config_name)
 
-    tmp_steam_config_path = "\"" + \
-        os.path.abspath(os.path.join(
-            tmp_steam_config_dir, config.vdf_config_name)) + "\""
+    tmp_steam_config_path = os.path.abspath(os.path.join(
+        tmp_steam_config_dir, config.vdf_config_name))
 
-    print("Execute steamcmd on: " + tmp_steam_config_path)
-    execute(f"{config.steamcmd_path} +login {steam_username} {steam_password} +run_app_build {tmp_steam_config_path} +quit")
+    # Without a password steamcmd reuses the login cached by an earlier session.
+    login = ["+login", steam_username]
+    if steam_password:
+        login.append(steam_password)
+
+    print(f"Execute steamcmd on: {tmp_steam_config_path}")
+    # Not piped: the Steam Guard prompt has no trailing newline and would stay
+    # hidden while steamcmd waits for the code.
+    result = subprocess.run([config.steamcmd_path, *login,
+                             "+run_app_build", tmp_steam_config_path, "+quit"])
 
     print("Deleting tmp config")
     shutil.rmtree(tmp_steam_config_dir)
+
+    if result.returncode != 0:
+        print(f"steamcmd failed with exit code {result.returncode}")
+        sys.exit(result.returncode)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Publish ScreenPlay to Steam')
     parser.add_argument('-steam_username', action="store", dest="steam_username", required=True,
                         help="Steam Username.")
-    parser.add_argument('-steam_password', action="store", dest="steam_password", required=True,
-                        help="Steam Password.")
+    parser.add_argument('-steam_password', action="store", dest="steam_password",
+                        help="Steam Password. Omit to use the login cached by steamcmd.")
     parser.add_argument('-set_live_branch_name', action="store", dest="set_live_branch_name",
                         help="Branch name. Defaults to internal")
     parser.add_argument('-steam_config', action="store", dest="vdf_config_name",
                         help="Name to the .vdf config. This will use the .vdf files from the steamcmd folder.")
     args = parser.parse_args()
 
-    if not args.steam_username or not args.steam_password:
+    if not args.steam_username:
         exit(1)
 
     if args.set_live_branch_name:
