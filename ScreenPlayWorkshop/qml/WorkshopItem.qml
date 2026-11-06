@@ -17,6 +17,7 @@ Item {
     property int itemIndex
     property int itemsPerRow: 4
     property int subscriptionCount
+    property bool hasUnpublishedChanges: false
     property bool isScrolling: false
     property bool isInitialLoad: true
     property SteamWorkshop steamWorkshop
@@ -183,6 +184,31 @@ Item {
             }
         }
 
+        Rectangle {
+            id: unpublishedChangesBadge
+            objectName: "unpublishedChangesBadge" + root.itemIndex
+            visible: root.hasUnpublishedChanges
+            implicitWidth: unpublishedChangesLabel.implicitWidth + 12
+            implicitHeight: unpublishedChangesLabel.implicitHeight + 6
+            radius: 3
+            color: Qt.rgba(0, 0, 0, 0.75)
+
+            anchors {
+                top: itemWrapper.top
+                right: itemWrapper.right
+                margins: 6
+            }
+
+            Text {
+                id: unpublishedChangesLabel
+                anchors.centerIn: parent
+                text: qsTr("Changes to upload")
+                color: Material.color(Material.Amber)
+                font.pointSize: 8
+                font.weight: Font.Medium
+            }
+        }
+
         MouseArea {
             id: hoverArea
             anchors.fill: itemWrapper
@@ -225,6 +251,7 @@ Item {
 
             PropertyChanges {
                 openInWorkshop.opacity: 0.75
+                unpublishedChangesBadge.anchors.rightMargin: 36
             }
 
             PropertyChanges {

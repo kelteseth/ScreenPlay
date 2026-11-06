@@ -310,6 +310,7 @@ Period: 2026-01-01 – present
 
 **Workshop**
 - **Updates publish your local copy**: "Update Workshop Content" now uploads the editable copy in your own content folder, with its title, description, tags and preview image. It used to upload the Workshop download, so edits never reached the Workshop. Without a local copy the button is disabled and says why.
+- **See what an update changes**: the file list on your Workshop item page marks the files your local copy added, changed or removed since the Workshop version, and sums them up at the top. Without changes, "Update Workshop Content" is disabled. Items with changes to upload get a gold label in your profile list. After you publish, Steam downloads the new version right away, and the page and your profile list show it.
 - **Copy to My Content**: on the page of your own Workshop item, this turns the download into a local copy you can edit, for example on a new PC.
 - **Type and source icons on Installed cards**: a card shows its content type and whether it is your editable local copy or a read-only Workshop download. Hover an icon to see its name. The Workshop item page uses the same labels.
 - **Filter tabs**: Workshop search and your Steam profile can show All, Wallpapers, Videos, QML, HTML, Godot or Widgets. Changing the filter or sort keeps your scroll position.
@@ -352,8 +353,8 @@ Period: 2026-01-01 – present
 - **Workshop downloads can be removed from Installed**: "Remove via Workshop" could not be clicked. "Unsubscribe and Remove" now does both, so Steam does not download the item again.
 - **Removing an item with subfolders** left its folder behind, and it came back in Installed.
 - **Long Workshop titles** ran off the banner. They now end in "...".
-
 - **A failed Workshop upload got stuck** with no reason given. Each item now says in plain words why Steam rejected it, and the upload page ends with a Finish button instead of the "Upload Complete" screen. An item without a preview image is stopped before it reaches Steam.
+
 **App**
 - **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.
 - **Loading the Installed list could crash the app.**

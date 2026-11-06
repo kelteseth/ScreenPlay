@@ -33,6 +33,48 @@ Item {
         gridView.contentY = contentY
     }
 
+    // Published file IDs, as strings, whose own copy differs from the Workshop download.
+    property var unpublishedChanges: []
+
+    function checkUnpublishedChanges(): void {
+        root.steamWorkshop.itemOps.requestUnpublishedChanges(root.steamWorkshop.profile.workshopProfileListModel.ownItemIDs())
+    }
+
+    // The own copy is edited in Installed, which hides this page without popping it.
+    onVisibleChanged: {
+        if (root.visible)
+            root.checkUnpublishedChanges()
+    }
+    StackView.onActivated: root.checkUnpublishedChanges()
+
+    Connections {
+        target: root.steamWorkshop.profile.workshopProfileListModel
+
+        function onIsLoadingChanged(): void {
+            if (!root.steamWorkshop.profile.workshopProfileListModel.isLoading)
+                root.checkUnpublishedChanges()
+        }
+    }
+
+    // The item page publishes on top of this one, and the cards show its title and preview.
+    Connections {
+        target: root.steamWorkshop.itemOps
+
+        function onUnpublishedChangesReady(publishedFileIDs: list<string>): void {
+            root.unpublishedChanges = publishedFileIDs
+        }
+
+        function onWorkshopItemContentUpdated(success: bool): void {
+            if (success)
+                root.refreshItems()
+        }
+
+        function onWorkshopItemMetadataUpdated(success: bool): void {
+            if (success)
+                root.refreshItems()
+        }
+    }
+
     focus: true
     Keys.onEscapePressed: root.stackView.pop()
     // Mouse back button is a pointer event, not a key event, so TapHandler is needed
@@ -307,6 +349,7 @@ Item {
             additionalPreviewUrl: m_additionalPreviewUrl
             additionalPreviewWebpUrl: m_additionalPreviewWebpUrl
             subscriptionCount: m_subscriptionCount
+            hasUnpublishedChanges: m_isOwnItem && root.unpublishedChanges.includes(String(m_publishedFileID))
             itemIndex: index
             steamWorkshop: root.steamWorkshop
 

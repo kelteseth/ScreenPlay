@@ -21,10 +21,14 @@ private slots:
     void writeMetadata_keepsTypeOutOfTagsAndSkipsEmptyValues();
     void create_makesAnEditableCopyAndLeavesTheDownloadAlone();
     void create_failedCopyLeavesNothingBehind();
+    void compareWithDownload_marksAddedChangedAndRemoved();
+    void hasChanges_findsEveryKindOfChange();
+    void findAll_mapsEveryOwnCopy();
 
 private:
     static void writeProject(const QString& folder, const QJsonObject& project);
     static QJsonObject readProject(const QString& folder);
+    static void writeFile(const QString& path, const QByteArray& content);
 };
 
 void TestOwnWorkshopCopy::writeProject(const QString& folder, const QJsonObject& project)
@@ -136,6 +140,77 @@ void TestOwnWorkshopCopy::create_failedCopyLeavesNothingBehind()
     QVERIFY(!OwnWorkshopCopy::create(steam.path() + "/missing", content.path(), QString("1"), QString(), QString(), { }).has_value());
     QVERIFY(!OwnWorkshopCopy::create(steam.path(), content.path(), QString("1"), QString(), QString(), { }).has_value());
     QVERIFY(QDir(content.path()).isEmpty());
+}
+
+void TestOwnWorkshopCopy::writeFile(const QString& path, const QByteArray& content)
+{
+    QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(content);
+}
+
+void TestOwnWorkshopCopy::compareWithDownload_marksAddedChangedAndRemoved()
+{
+    QTemporaryDir root;
+    const QString own = root.path() + "/own";
+    const QString download = root.path() + "/download";
+    writeFile(own + "/main.qml", "same");
+    writeFile(download + "/main.qml", "same");
+    writeFile(own + "/preview.jpg", "new");
+    writeFile(download + "/preview.jpg", "old");
+    writeFile(own + "/assets/new.png", "added");
+    writeFile(download + "/old.txt", "removed!");
+
+    QMap<QString, QString> changes;
+    for (const QVariant& entry : OwnWorkshopCopy::compareWithDownload(own, download)) {
+        const auto map = entry.toMap();
+        changes.insert(map["name"].toString(), map["change"].toString());
+        if (map["name"] == "old.txt")
+            QCOMPARE(map["size"].toLongLong(), 8);
+    }
+
+    QCOMPARE(changes.size(), 4);
+    QCOMPARE(changes["main.qml"], "unchanged");
+    QCOMPARE(changes["preview.jpg"], "changed");
+    QCOMPARE(changes["assets/new.png"], "added");
+    QCOMPARE(changes["old.txt"], "removed");
+}
+
+void TestOwnWorkshopCopy::hasChanges_findsEveryKindOfChange()
+{
+    QTemporaryDir root;
+    const QString own = root.path() + "/own";
+    const QString download = root.path() + "/download";
+    writeFile(own + "/main.qml", "same");
+    writeFile(download + "/main.qml", "same");
+    QVERIFY(!OwnWorkshopCopy::hasChanges(own, download));
+
+    writeFile(own + "/main.qml", "sam3");
+    QVERIFY(OwnWorkshopCopy::hasChanges(own, download));
+    writeFile(own + "/main.qml", "same");
+
+    writeFile(own + "/assets/new.png", "added");
+    QVERIFY(OwnWorkshopCopy::hasChanges(own, download));
+    QVERIFY(QFile::remove(own + "/assets/new.png"));
+
+    writeFile(download + "/old.txt", "removed");
+    QVERIFY(OwnWorkshopCopy::hasChanges(own, download));
+}
+
+void TestOwnWorkshopCopy::findAll_mapsEveryOwnCopy()
+{
+    QTemporaryDir root;
+    writeProject(root.path() + "/04112026163000", { { "workshopid", "2968713114" } });
+    writeProject(root.path() + "/05112026163000", { { "workshopid", "111" } });
+    writeProject(root.path() + "/06112026163000", { { "title", "not published" } });
+    writeProject(root.path() + "/444", { { "workshopid", "444" } });
+    writeProject(root.path() + "/07112026163000.copying", { { "workshopid", "333" } });
+
+    const QHash<quint64, QString> copies = OwnWorkshopCopy::findAll(root.path());
+    QCOMPARE(copies.size(), 2);
+    QCOMPARE(copies.value(2968713114), root.path() + "/04112026163000");
+    QCOMPARE(copies.value(111), root.path() + "/05112026163000");
 }
 
 QTEST_MAIN(TestOwnWorkshopCopy)

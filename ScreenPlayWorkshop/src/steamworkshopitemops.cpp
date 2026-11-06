@@ -29,6 +29,12 @@ SteamWorkshopItemOps::SteamWorkshopItemOps(SteamWorkshop& workshop, quint64 appI
     : m_workshop(workshop)
     , m_appID(appID)
 {
+    QObject::connect(&m_fileChangesWatcher, &QFutureWatcher<QVariantList>::finished, this, [this]() {
+        emit fileChangesReady(m_fileChangesFileID, m_fileChangesWatcher.result());
+    });
+    QObject::connect(&m_unpublishedChangesWatcher, &QFutureWatcher<QStringList>::finished, this, [this]() {
+        emit unpublishedChangesReady(m_unpublishedChangesWatcher.result());
+    });
 }
 
 /*!
@@ -275,6 +281,67 @@ QVariantList SteamWorkshopItemOps::getFolderFileList(const QString& path) const
 }
 
 /*!
+    \brief Compares the own copy in \a ownFolder with the Workshop download in
+           \a downloadFolder of \a publishedFileID on a worker thread, and emits
+           \c fileChangesReady with the result. A new request replaces a running one.
+    \sa OwnWorkshopCopy::compareWithDownload()
+*/
+void SteamWorkshopItemOps::requestFileChanges(const QVariant publishedFileID, const QString& ownFolder, const QString& downloadFolder)
+{
+    // setFuture() lets go of a running comparison, so its stale result is never emitted.
+    m_fileChangesFileID = publishedFileID;
+    m_fileChangesWatcher.setFuture(QtConcurrent::run([ownFolder, downloadFolder]() {
+        return OwnWorkshopCopy::compareWithDownload(ownFolder, downloadFolder);
+    }));
+}
+
+/*!
+    \brief Checks which of \a publishedFileIDs have an own copy that differs
+           from their Workshop download, on a worker thread. Emits
+           \c unpublishedChangesReady with their IDs as strings. Items without
+           an own copy or a download are left out. A new request replaces a
+           running one.
+*/
+void SteamWorkshopItemOps::requestUnpublishedChanges(const QVariantList& publishedFileIDs)
+{
+    // Steam is only called from the GUI thread, so the download folders are looked up here.
+    QHash<quint64, QString> downloads;
+    for (const QVariant& publishedFileID : publishedFileIDs) {
+        const QString path = getItemInstallInfo(publishedFileID).value("path").toString();
+        if (!path.isEmpty())
+            downloads.insert(publishedFileID.toULongLong(), path);
+    }
+    m_unpublishedChangesWatcher.setFuture(QtConcurrent::run([downloads, contentRoot = m_contentRoot]() {
+        const QHash<quint64, QString> ownCopies = OwnWorkshopCopy::findAll(contentRoot);
+        QStringList changed;
+        for (auto it = downloads.cbegin(); it != downloads.cend(); ++it) {
+            const QString ownCopy = ownCopies.value(it.key());
+            if (!ownCopy.isEmpty() && OwnWorkshopCopy::hasChanges(ownCopy, it.value()))
+                changed.append(QString::number(it.key()));
+        }
+        return changed;
+    }));
+}
+
+/*!
+    \brief Returns the preview image of the own copy in \a ownFolder as a file
+           URL, or an empty URL if it has none.
+*/
+QUrl SteamWorkshopItemOps::ownCopyPreviewUrl(const QString& ownFolder) const
+{
+    const auto metadata = OwnWorkshopCopy::readMetadata(ownFolder);
+    if (!metadata.has_value() || metadata->previewPath.isEmpty())
+        return { };
+    const QFileInfo preview(metadata->previewPath);
+    if (!preview.exists())
+        return { };
+    QUrl url = QUrl::fromLocalFile(preview.absoluteFilePath());
+    // An edited preview keeps its path, and the QML image cache is keyed by URL.
+    url.setQuery("modified=" + QString::number(preview.lastModified().toMSecsSinceEpoch()));
+    return url;
+}
+
+/*!
     \brief Returns the user's own, editable copy of \a publishedFileID, or an
            empty string if there is none on this PC.
 */
@@ -375,6 +442,10 @@ void SteamWorkshopItemOps::updateItemContent(const QVariant publishedFileID, con
         const bool success = (pCallback->m_eResult == k_EResultOK);
         if (success) {
             qCInfo(workshopItemOps) << "Successfully updated item content:" << pCallback->m_nPublishedFileId;
+            // Steam otherwise fetches the new version whenever it likes, and until then
+            // the download, and with it the file comparison, shows the old content.
+            if (SteamUGC()->GetItemState(fileId) & k_EItemStateInstalled)
+                SteamUGC()->DownloadItem(fileId, true);
         } else {
             qCWarning(workshopItemOps) << "Failed to update item content:" << pCallback->m_nPublishedFileId
                        << "Result:" << pCallback->m_eResult;

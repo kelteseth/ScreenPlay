@@ -40,6 +40,7 @@ public:
     Q_INVOKABLE void updateItemContent(const QVariant publishedFileID, const QString& changeNote);
     Q_INVOKABLE QVariantMap getContentUpdateProgress() const;
     Q_INVOKABLE QString ownCopyPath(const QVariant publishedFileID) const;
+    Q_INVOKABLE QUrl ownCopyPreviewUrl(const QString& ownFolder) const;
     Q_INVOKABLE void createOwnCopy(const QVariant publishedFileID, const QString& title,
         const QString& description, const QStringList& tags);
 
@@ -51,6 +52,8 @@ public:
 
     Q_INVOKABLE QVariantMap getItemInstallInfo(const QVariant publishedFileID) const;
     Q_INVOKABLE QVariantList getFolderFileList(const QString& path) const;
+    Q_INVOKABLE void requestFileChanges(const QVariant publishedFileID, const QString& ownFolder, const QString& downloadFolder);
+    Q_INVOKABLE void requestUnpublishedChanges(const QVariantList& publishedFileIDs);
 
     void setContentRoot(const QString& contentRoot) { m_contentRoot = contentRoot; }
 
@@ -62,6 +65,8 @@ signals:
     void workshopItemContentUpdateProgress(float progress, int status);
     void workshopItemDeleted(bool success, QVariant publishedFileID);
     void ownCopyCreated(bool success, QVariant publishedFileID);
+    void fileChangesReady(QVariant publishedFileID, QVariantList files);
+    void unpublishedChangesReady(QStringList publishedFileIDs);
 
 private:
     SteamWorkshop& m_workshop;
@@ -69,6 +74,9 @@ private:
     UGCUpdateHandle_t m_contentUpdateHandle = k_UGCUpdateHandleInvalid;
     QString m_contentRoot;
     QFutureWatcher<std::optional<QString>> m_ownCopyWatcher;
+    QFutureWatcher<QVariantList> m_fileChangesWatcher;
+    QVariant m_fileChangesFileID;
+    QFutureWatcher<QStringList> m_unpublishedChangesWatcher;
 };
 
 } // namespace ScreenPlayWorkshop

@@ -145,13 +145,15 @@ bool SteamWorkshopProfile::loadNextProfilePage()
 void SteamWorkshopProfile::onRequestUserItemsReturned(SteamUGCQueryCompleted_t* pCallback, bool bIOFailure)
 {
     m_workshop.setQueryActive(false);
-    m_workshopProfileListModel->setIsLoading(false);
     if (bIOFailure) {
         qCWarning(workshopProfile) << "onRequestUserItemsReturned IO Failure";
+        m_workshopProfileListModel->setIsLoading(false);
         return;
     }
 
     m_search.queryWorkshopItemFromHandle(m_workshopProfileListModel.get(), pCallback);
+    // After the items are in: QML reads the finished list when loading ends.
+    m_workshopProfileListModel->setIsLoading(false);
 
     // The statistics are summed from the loaded items, so a filtered list would
     // shrink the user's totals.

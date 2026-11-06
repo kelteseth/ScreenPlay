@@ -6,16 +6,92 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QMap>
 
 Q_LOGGING_CATEGORY(ownWorkshopCopy, "screenplay.workshop.owncopy")
 
 namespace ScreenPlayWorkshop {
 
 static constexpr auto s_partialSuffix = ".copying";
+
+static QMap<QString, QFileInfo> filesIn(const QString& folder)
+{
+    QMap<QString, QFileInfo> files;
+    if (folder.isEmpty())
+        return files;
+    const QDir base(folder);
+    QDirIterator it(folder, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QFileInfo info = it.nextFileInfo();
+        files.insert(base.relativeFilePath(info.filePath()), info);
+    }
+    return files;
+}
+
+static bool sameContent(const QFileInfo& a, const QFileInfo& b)
+{
+    if (a.size() != b.size())
+        return false;
+    QFile fileA(a.filePath());
+    QFile fileB(b.filePath());
+    if (!fileA.open(QIODevice::ReadOnly) || !fileB.open(QIODevice::ReadOnly)) {
+        qCWarning(ownWorkshopCopy) << "Could not compare" << a.filePath() << "with" << b.filePath();
+        return false;
+    }
+    constexpr qint64 chunkSize = 1024 * 1024;
+    while (!fileA.atEnd()) {
+        if (fileA.read(chunkSize) != fileB.read(chunkSize))
+            return false;
+    }
+    return true;
+}
+
+/*!
+    \brief Compares the user's own copy in \a ownFolder with the Workshop download
+           in \a downloadFolder, which is what Steam last delivered.
+
+    Returns one entry per file in either folder, sorted by path, as a map with
+    \c name (path relative to the folder), \c size and \c change: \c added and
+    \c changed files get published by the next update, \c removed ones are only
+    in the download. Reads both copies of every file with the same size, so call
+    it off the GUI thread.
+*/
+QVariantList OwnWorkshopCopy::compareWithDownload(const QString& ownFolder, const QString& downloadFolder)
+{
+    const auto own = filesIn(ownFolder);
+    const auto download = filesIn(downloadFolder);
+
+    QStringList names = own.keys();
+    for (const QString& name : download.keys()) {
+        if (!own.contains(name))
+            names.append(name);
+    }
+    names.sort(Qt::CaseInsensitive);
+
+    QVariantList result;
+    for (const QString& name : std::as_const(names)) {
+        QString change;
+        qint64 size = 0;
+        if (!download.contains(name)) {
+            change = "added";
+            size = own.value(name).size();
+        } else if (!own.contains(name)) {
+            change = "removed";
+            size = download.value(name).size();
+        } else {
+            change = sameContent(own.value(name), download.value(name)) ? "unchanged" : "changed";
+            size = own.value(name).size();
+        }
+        result.append(QVariantMap { { "name", name }, { "size", size }, { "change", change } });
+    }
+    return result;
+}
 
 /*!
     \brief Returns the folder in \a contentRoot that holds the user's own copy of
@@ -24,8 +100,20 @@ static constexpr auto s_partialSuffix = ".copying";
 QString OwnWorkshopCopy::find(const QString& contentRoot, const QVariant& publishedFileID)
 {
     const quint64 id = publishedFileID.toULongLong();
-    if (id == 0 || contentRoot.isEmpty())
+    if (id == 0)
         return { };
+    return findAll(contentRoot).value(id);
+}
+
+/*!
+    \brief Returns the folder of every own copy in \a contentRoot, by the
+           published file ID it belongs to.
+*/
+QHash<quint64, QString> OwnWorkshopCopy::findAll(const QString& contentRoot)
+{
+    QHash<quint64, QString> copies;
+    if (contentRoot.isEmpty())
+        return copies;
 
     ScreenPlay::Util util;
     const QFileInfoList folders = QDir(contentRoot).entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs);
@@ -39,13 +127,38 @@ QString OwnWorkshopCopy::find(const QString& contentRoot, const QVariant& publis
         if (!project.has_value())
             continue;
         const QVariant workshopID = project->value("workshopid").toVariant();
-        if (workshopID.toULongLong() != id)
+        const quint64 id = workshopID.toULongLong();
+        if (id == 0 || copies.contains(id))
             continue;
         if (ScreenPlay::ProjectFile::isSteamDownloadFolder(folder.fileName(), workshopID))
             continue;
-        return folder.absoluteFilePath();
+        copies.insert(id, folder.absoluteFilePath());
     }
-    return { };
+    return copies;
+}
+
+/*!
+    \brief Returns true if the next update would publish something different
+           from the Workshop download in \a downloadFolder. Stops at the first
+           difference, so it reads less than compareWithDownload(). Call it off
+           the GUI thread.
+*/
+bool OwnWorkshopCopy::hasChanges(const QString& ownFolder, const QString& downloadFolder)
+{
+    const auto own = filesIn(ownFolder);
+    const auto download = filesIn(downloadFolder);
+    if (own.size() != download.size())
+        return true;
+    for (auto it = own.cbegin(); it != own.cend(); ++it) {
+        const auto other = download.constFind(it.key());
+        if (other == download.cend() || other->size() != it->size())
+            return true;
+    }
+    for (auto it = own.cbegin(); it != own.cend(); ++it) {
+        if (!sameContent(it.value(), download.value(it.key())))
+            return true;
+    }
+    return false;
 }
 
 /*!

@@ -101,6 +101,16 @@ public slots:
     }
     void clear();
 
+    Q_INVOKABLE QVariantList ownItemIDs() const
+    {
+        QVariantList ids;
+        for (const WorkshopItem& item : m_workshopItemList) {
+            if (item.m_isOwnItem)
+                ids.append(item.m_publishedFileID);
+        }
+        return ids;
+    }
+
     Q_INVOKABLE void removeByPublishedFileID(quint64 publishedFileID)
     {
         for (int i = 0; i < m_workshopItemList.size(); ++i) {
