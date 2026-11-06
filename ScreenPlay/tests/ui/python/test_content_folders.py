@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from chuck import ChuckClient
+from chuck.client import ChuckError
 from conftest import _run_app, _write_ini_value
 from helpers import find_index, sandbox_settings_path
 
@@ -103,15 +104,13 @@ async def test_badges_tell_workshop_download_from_local_copy(user_content_harnes
         await asyncio.sleep(1)
         await app.screenshot(save_to=tmp_path / "badges_card_hover.png")
         type_badge = f"typeBadge{index}"
-        await app.hover(type_badge)
-        await app.wait(type_badge, property="labelShown", value=True, timeout=3000)
+        await _hover_until(app, type_badge, "labelShown", True)
         assert (await app.get(type_badge, props="label"))["label"] == "QML widget"
         assert (await app.get(badge_name, props="labelShown"))["labelShown"] is False
         await asyncio.sleep(0.5)
         await app.screenshot(save_to=tmp_path / "badges_type_hover.png")
-        await app.hover(badge_name)
+        await _hover_until(app, badge_name, "labelShown", True)
         await app.wait(type_badge, property="labelShown", value=False, timeout=3000)
-        await app.wait(badge_name, property="labelShown", value=True, timeout=3000)
         await asyncio.sleep(0.5)
         await app.screenshot(save_to=tmp_path / "badges_badge_hover.png")
         await app.hover("Installed")
@@ -123,6 +122,62 @@ async def test_badges_tell_workshop_download_from_local_copy(user_content_harnes
         await asyncio.sleep(1)
         await app.screenshot(save_to=tmp_path / "badges_no_hover.png")
         print("screenshots:", tmp_path)
+
+
+async def _hover_until(app: ChuckClient, item: str, prop: str, value: object) -> None:
+    """Hover item until prop has value. A synthetic mouse move is sometimes
+    delivered while the card still scales up, and the hover is missed."""
+    for attempt in range(3):
+        await app.hover(item)
+        try:
+            await app.wait(item, property=prop, value=value, timeout=1500)
+            return
+        except ChuckError:
+            if attempt == 2:
+                raise
+
+
+@pytest.mark.asyncio
+async def test_sort_dropdown_shows_or_hides_each_content_folder(user_content_harness: tuple[int, Path], tmp_path: Path) -> None:
+    port, content_dir = user_content_harness
+    _add_item(content_dir.parent / "workshop", WORKSHOP_ID, WORKSHOP_ID)
+    _add_item(content_dir, "own_item", None)
+    async with ChuckClient(port=port) as app:
+        await _reload_and_open_menu(app, "own_item")
+        await app.keys(key="Escape")
+
+        async def shown(folder: str) -> bool:
+            return await find_index(app, lambda p: str(p["absoluteStoragePath"]).endswith("/" + folder)) is not None
+
+        async def has_example() -> bool:
+            return await find_index(app, lambda p: p["exampleContent"] != 0) is not None
+
+        async def toggle(name: str) -> None:
+            await app.click("installedSortMode")
+            await asyncio.sleep(0.3)
+            await app.click(name)
+            await app.keys(key="Escape")
+            await asyncio.sleep(1.5)
+
+        assert await shown(WORKSHOP_ID) and await shown("own_item") and await has_example()
+
+        await toggle("installedShowSteamContent")
+        assert not await shown(WORKSHOP_ID)
+        assert await shown("own_item")
+        await toggle("installedShowUserContent")
+        assert not await shown("own_item")
+        await toggle("installedShowExampleContent")
+        assert not await has_example()
+
+        await app.click("installedSortMode")
+        await asyncio.sleep(0.3)
+        await app.screenshot(save_to=tmp_path / "sort_dropdown_sources.png")
+        for name in ("installedShowSteamContent", "installedShowUserContent", "installedShowExampleContent"):
+            await app.click(name)
+        await app.keys(key="Escape")
+        await asyncio.sleep(1.5)
+        assert await shown(WORKSHOP_ID) and await shown("own_item") and await has_example()
+        print("screenshot:", tmp_path / "sort_dropdown_sources.png")
 
 
 @pytest.mark.asyncio

@@ -193,7 +193,7 @@ Item {
         RowLayout {
             anchors {
                 right: btnSortOrder.left
-                rightMargin: 10
+                rightMargin: 4
                 top: parent.top
                 bottom: parent.bottom
             }
@@ -290,6 +290,45 @@ Item {
                             checked: App.installedListFilter.favoritesOnTop
                             onToggled: App.installedListFilter.favoritesOnTop = checked
                         }
+
+                        MenuSeparator {
+                            width: parent.width
+                        }
+                        // The same switches as the content folders in Settings.
+                        CheckDelegate {
+                            objectName: "installedShowSteamContent"
+                            visible: App.globalVariables.isSteamVersion()
+                            width: parent.width
+                            text: qsTr("Workshop downloads")
+                            font.capitalization: Font.MixedCase
+                            checked: App.settings.includeSteamContent
+                            onToggled: {
+                                App.settings.setIncludeSteamContent(checked)
+                                App.installedListModel.reset()
+                            }
+                        }
+                        CheckDelegate {
+                            objectName: "installedShowUserContent"
+                            width: parent.width
+                            text: qsTr("Your own content")
+                            font.capitalization: Font.MixedCase
+                            checked: App.settings.includeUserContent
+                            onToggled: {
+                                App.settings.setIncludeUserContent(checked)
+                                App.installedListModel.reset()
+                            }
+                        }
+                        CheckDelegate {
+                            objectName: "installedShowExampleContent"
+                            width: parent.width
+                            text: qsTr("Example content")
+                            font.capitalization: Font.MixedCase
+                            checked: App.settings.includeExampleContent
+                            onToggled: {
+                                App.settings.setIncludeExampleContent(checked)
+                                App.installedListModel.reset()
+                            }
+                        }
                     }
                 }
 
@@ -316,6 +355,8 @@ Item {
             property int sortOrder: Qt.DescendingOrder
 
             icon.source: (btnSortOrder.sortOrder === Qt.AscendingOrder) ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_sort-down-solid.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_sort-up-solid.svg"
+            implicitWidth: 24
+            implicitHeight: 30
             icon.width: 12
             icon.height: 12
             hoverEnabled: true
@@ -331,7 +372,6 @@ Item {
             anchors {
                 right: parent.right
                 rightMargin: 10
-                top: parent.top
                 verticalCenter: parent.verticalCenter
             }
         }
