@@ -66,6 +66,29 @@ Item {
         return "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_movie.svg"
     }
 
+    readonly property string typeName: {
+        switch (root.type) {
+        case SPCore.ContentTypes.InstalledType.VideoWallpaper:
+            return qsTr("Video wallpaper")
+        case SPCore.ContentTypes.InstalledType.QMLWallpaper:
+            return qsTr("QML wallpaper")
+        case SPCore.ContentTypes.InstalledType.HTMLWallpaper:
+            return qsTr("HTML wallpaper")
+        case SPCore.ContentTypes.InstalledType.GodotWallpaper:
+            return qsTr("Godot wallpaper")
+        case SPCore.ContentTypes.InstalledType.GifWallpaper:
+            return qsTr("GIF wallpaper")
+        case SPCore.ContentTypes.InstalledType.WebsiteWallpaper:
+            return qsTr("Website wallpaper")
+        case SPCore.ContentTypes.InstalledType.QMLWidget:
+            return qsTr("QML widget")
+        case SPCore.ContentTypes.InstalledType.HTMLWidget:
+            return qsTr("HTML widget")
+        default:
+            return qsTr("Unknown type")
+        }
+    }
+
     // Performance flags
     readonly property bool enableAnimations: !root.isScrolling
 
@@ -161,25 +184,27 @@ Item {
                 source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_contains_audio.svg"
                 sourceSize: Qt.size(20, 20)
                 asynchronous: true
-                anchors {
-                    top: parent.top
-                    left: typeIcon.right
-                    margins: 10
-                }
-            }
-
-            Image {
-                id: typeIcon
-                width: 20
-                height: 20
-                opacity: 0.25
-                source: root.typeIconSource
-                sourceSize: Qt.size(20, 20)
-                cache: true
+                // Not anchored to the type badge, which widens when it shows its name.
                 anchors {
                     top: parent.top
                     left: parent.left
-                    margins: 10
+                    topMargin: 10
+                    leftMargin: 40
+                }
+            }
+
+            SPCore.HoverIconBadge {
+                id: typeBadge
+                objectName: "typeBadge" + root.index
+                iconSource: root.typeIconSource
+                label: root.typeName
+                labelOnHover: true
+                highlighted: root.state === "hover"
+                iconSize: 20
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    margins: 6
                 }
             }
 
@@ -209,6 +234,22 @@ Item {
                     smooth: true
                     antialiasing: true
                     anchors.centerIn: parent
+                }
+            }
+
+            // Only where it matters: an author subscribed to their own item has
+            // both versions in the grid, with the same title and preview.
+            SPCore.ContentSourceBadge {
+                objectName: "contentSourceBadge" + root.index
+                readOnly: root.isSteamDownload
+                labelOnHover: true
+                highlighted: root.state === "hover"
+                iconSize: typeBadge.iconSize
+                visible: root.isSteamDownload || Number(root.publishedFileID) > 0
+                anchors {
+                    left: typeBadge.left
+                    top: typeBadge.bottom
+                    topMargin: 4
                 }
             }
 
@@ -303,9 +344,6 @@ Item {
                 animatedContainer.scale: 1.05
             }
             PropertyChanges {
-                typeIcon.opacity: 0.8
-            }
-            PropertyChanges {
                 audioIcon.opacity: 0.8
             }
         }
@@ -318,12 +356,6 @@ Item {
             ParallelAnimation {
                 ScaleAnimator {
                     target: animatedContainer
-                    duration: 300
-                    easing.type: Easing.OutQuart
-                }
-
-                OpacityAnimator {
-                    target: typeIcon
                     duration: 300
                     easing.type: Easing.OutQuart
                 }

@@ -64,6 +64,9 @@ Item {
     property int contentUpdateStatus: 0
     property var itemFiles: []
     property string installPath: ""
+    property string ownCopyPath: ""
+    property bool isCreatingOwnCopy: false
+    property bool ownCopyFailed: false
 
     readonly property bool isEditMode: root.state === "edit"
 
@@ -95,10 +98,10 @@ Item {
     }
 
     function loadInstalledFiles(): void {
-        const fileList = root.steamWorkshop.itemOps.getItemFileList(root.publishedFileID)
-        root.itemFiles = fileList
         const installInfo = root.steamWorkshop.itemOps.getItemInstallInfo(root.publishedFileID)
         root.installPath = installInfo["path"] ?? ""
+        root.ownCopyPath = root.steamWorkshop.itemOps.ownCopyPath(root.publishedFileID)
+        root.itemFiles = root.steamWorkshop.itemOps.getFolderFileList(root.ownCopyPath !== "" ? root.ownCopyPath : root.installPath)
     }
 
     function getUpdateStatusText(status: int): string {
@@ -207,15 +210,35 @@ Item {
             }
         }
 
-        function onWorkshopItemContentUpdated(success: bool, publishedFileID: var): void {
+        function onWorkshopItemContentUpdated(success: bool, publishedFileID: var, eResult: int): void {
             if (publishedFileID !== root.publishedFileID)
                 return
             root.isContentUpdating = false
             root.contentUpdateProgress = 0
             contentUpdateTimer.stop()
             if (success) {
-                root.loadInstalledFiles()
+                root.steamWorkshop.itemOps.requestProfileItemDetails(root.publishedFileID)
+            } else {
+                errorDialog.errorCode = eResult
+                errorDialog.open()
             }
+        }
+
+        function onOwnCopyCreated(success: bool, publishedFileID: var): void {
+            if (publishedFileID !== root.publishedFileID)
+                return
+            root.isCreatingOwnCopy = false
+            root.ownCopyFailed = !success
+            root.loadInstalledFiles()
+        }
+    }
+
+    // A subscribe only starts the download, the folder exists once this fires.
+    Connections {
+        target: root.steamWorkshop
+
+        function onWorkshopItemInstalled(): void {
+            root.loadInstalledFiles()
         }
     }
 
@@ -400,10 +423,10 @@ Item {
             }
 
             Button {
-                visible: root.installPath !== ""
+                visible: root.ownCopyPath !== "" || root.installPath !== ""
                 text: qsTr("Open Folder")
                 icon.source: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_open_in_new.svg"
-                onClicked: Qt.openUrlExternally("file:///" + root.installPath)
+                onClicked: Qt.openUrlExternally("file:///" + (root.ownCopyPath !== "" ? root.ownCopyPath : root.installPath))
             }
 
             Button {
@@ -866,8 +889,62 @@ Item {
                                     }
                                 }
 
+                                RowLayout {
+                                    visible: root.ownCopyPath !== ""
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    SPCore.ContentSourceBadge {
+                                        readOnly: false
+                                    }
+
+                                    Label {
+                                        objectName: "ownCopyPathLabel"
+                                        text: root.ownCopyPath
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                        color: Material.secondaryTextColor
+                                        font.pointSize: 9
+                                    }
+                                }
+
+                                RowLayout {
+                                    visible: root.installPath !== ""
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    SPCore.ContentSourceBadge {
+                                        readOnly: true
+                                    }
+
+                                    Label {
+                                        text: root.installPath
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                        color: Material.secondaryTextColor
+                                        font.pointSize: 9
+                                    }
+                                }
+
+                                Label {
+                                    objectName: "contentSourceHint"
+                                    text: {
+                                        if (root.ownCopyPath !== "")
+                                            return qsTr("Edit your local copy in Installed, then publish it here.")
+                                        if (root.installPath !== "")
+                                            return qsTr("You have no local copy on this PC. Steam replaces its Workshop download on every update, so it can't be edited or published. Copy it to your content to change it.")
+                                        return qsTr("You have no local copy on this PC. Subscribe to download the item, then copy it to your content to change it.")
+                                    }
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                    color: Material.secondaryTextColor
+                                    font.pointSize: 10
+                                }
+
                                 Button {
-                                    visible: root.installPath !== "" && !root.isContentUpdating
+                                    objectName: "updateContentButton"
+                                    visible: !root.isContentUpdating
+                                    enabled: root.ownCopyPath !== ""
                                     text: qsTr("Update Workshop Content")
                                     icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_upload.svg"
                                     highlighted: true
@@ -875,12 +952,26 @@ Item {
                                     onClicked: changeNoteDialog.open()
                                 }
 
+                                Button {
+                                    objectName: "createOwnCopyButton"
+                                    visible: root.ownCopyPath === "" && root.installPath !== ""
+                                    enabled: !root.isCreatingOwnCopy
+                                    text: root.isCreatingOwnCopy ? qsTr("Copying...") : qsTr("Copy to My Content")
+                                    icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
+                                    Layout.fillWidth: true
+                                    onClicked: {
+                                        root.isCreatingOwnCopy = true
+                                        root.ownCopyFailed = false
+                                        root.steamWorkshop.itemOps.createOwnCopy(root.publishedFileID, root.itemTitle, root.itemDescription, root.itemTags)
+                                    }
+                                }
+
                                 Label {
-                                    visible: root.installPath === "" && root.itemFiles.length === 0
-                                    text: qsTr("Item not installed locally. Subscribe to see and update the files.")
+                                    visible: root.ownCopyFailed
+                                    text: qsTr("Could not copy the item to your content. Check that the content folder is writable and has enough free space.")
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
-                                    color: Material.secondaryTextColor
+                                    color: Material.color(Material.Red)
                                     font.pointSize: 10
                                 }
 
@@ -933,7 +1024,7 @@ Item {
         onAccepted: {
             root.isContentUpdating = true
             root.contentUpdateProgress = 0
-            root.steamWorkshop.itemOps.updateItemContent(root.publishedFileID, root.installPath, changeNoteField.text)
+            root.steamWorkshop.itemOps.updateItemContent(root.publishedFileID, changeNoteField.text)
         }
 
         ColumnLayout {
@@ -941,7 +1032,7 @@ Item {
             spacing: 12
 
             Label {
-                text: qsTr("Modify the files in the installed folder, then submit your changes here.")
+                text: qsTr("Publishes the files, title, description, tags and preview image of your local copy.")
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 color: Material.foreground
@@ -961,7 +1052,7 @@ Item {
             }
 
             Label {
-                text: qsTr("Content folder: %1").arg(root.installPath)
+                text: qsTr("Content folder: %1").arg(root.ownCopyPath)
                 color: Material.secondaryTextColor
                 font.pointSize: 10
                 wrapMode: Text.WordWrap

@@ -25,6 +25,7 @@ set(QML
     # cmake-format: sort
     qml/CloseIcon.qml
     qml/ColorImage.qml
+    qml/ContentSourceBadge.qml
     qml/Dialog.qml
     qml/Dialogs/CriticalError.qml
     qml/Dialogs/MonitorConfiguration.qml
@@ -38,6 +39,7 @@ set(QML
     qml/GrowIconLink.qml
     qml/Headline.qml
     qml/HeadlineSection.qml
+    qml/HoverIconBadge.qml
     qml/ImageBlurContainer.qml
     qml/ImageSelector.qml
     qml/InstantPopup.js
@@ -186,6 +188,7 @@ set(RESOURCES
     assets/icons/icon_info.svg
     assets/icons/icon_installed.svg
     assets/icons/icon_launch.svg
+    assets/icons/icon_lock.svg
     assets/icons/icon_mic.svg
     assets/icons/icon_minimize.svg
     assets/icons/icon_move.svg

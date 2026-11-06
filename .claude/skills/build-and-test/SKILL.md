@@ -175,6 +175,8 @@ closes it.
 | Settings persist across restart (INI) | — | Gap |
 | Create wizard: import a video → appears in Installed | — | Gap (slow, needs ffmpeg) |
 | Monitor selection with several monitors | — | Gap (use the mock monitor list in `monitorlistmodel.cpp`) |
+| Local and Workshop badges in Installed | `test_content_folders.py` | Covered |
+| Own Workshop copy: find, create, metadata | `tst_ownworkshopcopy` | Covered. Publishing an update needs a live Steam session: Exempt |
 | Workshop, Community | — | Exempt (Steam / network) |
 
 ### Driving widget and wallpaper windows

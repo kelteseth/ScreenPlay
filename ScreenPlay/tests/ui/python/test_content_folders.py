@@ -48,6 +48,84 @@ async def _reload_and_open_menu(app: ChuckClient, folder: str) -> None:
 
 
 @pytest.mark.asyncio
+async def test_badges_tell_workshop_download_from_local_copy(user_content_harness: tuple[int, Path], tmp_path: Path) -> None:
+    port, content_dir = user_content_harness
+    _add_item(content_dir.parent / "workshop", WORKSHOP_ID, WORKSHOP_ID)
+    _add_item(content_dir, "own_published", WORKSHOP_ID)
+    _add_item(content_dir, "own_unpublished", None)
+    async with ChuckClient(port=port) as app:
+        await _reload_and_open_menu(app, "own_unpublished")
+        await app.keys(key="Escape")
+
+        async def badge(folder: str) -> dict:
+            index = await find_index(app, lambda p: str(p["absoluteStoragePath"]).endswith("/" + folder))
+            assert index is not None, f"{folder} not in the grid"
+            return await app.get(f"contentSourceBadge{index}", props="visible,readOnly,label")
+
+        download = await badge(WORKSHOP_ID)
+        assert download["visible"] is True
+        assert download["readOnly"] is True
+        assert download["label"] == "Workshop · read only"
+
+        own = await badge("own_published")
+        assert own["visible"] is True
+        assert own["readOnly"] is False
+        assert own["label"] == "Local · editable"
+
+        assert (await badge("own_unpublished"))["visible"] is False
+
+        # Over the card: dark backgrounds behind both icons, still no text.
+        # Over the badge itself: the text.
+        # The grid reloads once after the items were added, which recreates the cards.
+        await asyncio.sleep(2)
+        await app.hover("Installed")
+        index = await find_index(app, lambda p: str(p["absoluteStoragePath"]).endswith("/" + WORKSHOP_ID))
+        await app.hover(f"installedItem{index}")
+        # Both icons fade in together instead of jumping to full opacity.
+        icons = {f"typeBadge{index}Icon", f"contentSourceBadge{index}Icon"}
+        faded = set()
+        for _ in range(30):
+            for icon in icons:
+                if 0.3 < (await app.get(icon, props="opacity"))["opacity"] < 0.99:
+                    faded.add(icon)
+            if faded == icons:
+                break
+        assert faded == icons, f"no fade seen on {icons - faded}"
+        await app.wait(f"typeBadge{index}Background", property="opacity", value=1, timeout=3000)
+        await app.wait(f"contentSourceBadge{index}Background", property="opacity", value=1, timeout=3000)
+        type_background = await app.get(f"typeBadge{index}Background", props="color,width,height,radius")
+        badge_background = await app.get(f"contentSourceBadge{index}Background", props="color,width,height,radius")
+        for key in ("color", "width", "height", "radius"):
+            assert type_background[key] == badge_background[key], key
+        badge_name = f"contentSourceBadge{index}"
+        assert (await app.get(badge_name, props="labelShown"))["labelShown"] is False
+        assert (await app.get(badge_name, props="highlighted"))["highlighted"] is True
+        await asyncio.sleep(1)
+        await app.screenshot(save_to=tmp_path / "badges_card_hover.png")
+        type_badge = f"typeBadge{index}"
+        await app.hover(type_badge)
+        await app.wait(type_badge, property="labelShown", value=True, timeout=3000)
+        assert (await app.get(type_badge, props="label"))["label"] == "QML widget"
+        assert (await app.get(badge_name, props="labelShown"))["labelShown"] is False
+        await asyncio.sleep(0.5)
+        await app.screenshot(save_to=tmp_path / "badges_type_hover.png")
+        await app.hover(badge_name)
+        await app.wait(type_badge, property="labelShown", value=False, timeout=3000)
+        await app.wait(badge_name, property="labelShown", value=True, timeout=3000)
+        await asyncio.sleep(0.5)
+        await app.screenshot(save_to=tmp_path / "badges_badge_hover.png")
+        await app.hover("Installed")
+        await app.wait(f"typeBadge{index}Background", property="opacity", value=0, timeout=3000)
+        assert (await app.get(f"typeBadge{index}Icon", props="opacity"))["opacity"] == pytest.approx(0.25, abs=0.01)
+        assert (await app.get(f"contentSourceBadge{index}Icon", props="opacity"))["opacity"] == pytest.approx(0.25, abs=0.01)
+        assert (await app.get(badge_name, props="labelShown"))["labelShown"] is False
+        assert (await app.get(badge_name, props="highlighted"))["highlighted"] is False
+        await asyncio.sleep(1)
+        await app.screenshot(save_to=tmp_path / "badges_no_hover.png")
+        print("screenshots:", tmp_path)
+
+
+@pytest.mark.asyncio
 async def test_steam_download_cannot_be_edited_only_removed(user_content_harness: tuple[int, Path]) -> None:
     port, content_dir = user_content_harness
     _add_item(content_dir.parent / "workshop", WORKSHOP_ID, WORKSHOP_ID)

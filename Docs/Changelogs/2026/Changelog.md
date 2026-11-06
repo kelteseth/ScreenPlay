@@ -308,6 +308,9 @@ Period: 2026-01-01 – present
 - **More ways to sort**: the Installed page sorts by date installed, last used or most used this month. ScreenPlay keeps a local play history for this. Items now move to their new place when the order changes.
 
 **Workshop**
+- **Updates publish your local copy**: "Update Workshop Content" now uploads the editable copy in your own content folder, with its title, description, tags and preview image. It used to upload the Workshop download, so edits never reached the Workshop. Without a local copy the button is disabled and says why.
+- **Copy to My Content**: on the page of your own Workshop item, this turns the download into a local copy you can edit, for example on a new PC.
+- **Type and source icons on Installed cards**: a card shows its content type and whether it is your editable local copy or a read-only Workshop download. Hover an icon to see its name. The Workshop item page uses the same labels.
 - **Filter tabs**: Workshop search and your Steam profile can show All, Wallpapers, Videos, QML, HTML, Godot or Widgets. Changing the filter or sort keeps your scroll position.
 
 **For developers**

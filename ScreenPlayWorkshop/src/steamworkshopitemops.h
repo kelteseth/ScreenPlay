@@ -4,12 +4,14 @@
 #include <QDebug>
 #include <QDir>
 #include <QDirIterator>
+#include <QFutureWatcher>
 #include <QObject>
 #include <QQmlEngine>
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <array>
+#include <optional>
 
 #include "ScreenPlayCore/steamenumsgenerated.h"
 #include "steam/steam_api.h"
@@ -35,9 +37,11 @@ public:
 
     Q_INVOKABLE void updateItemMetadata(const QVariant publishedFileID, const QString& title,
         const QString& description, const QStringList& tags, int visibility = -1);
-    Q_INVOKABLE void updateItemContent(const QVariant publishedFileID,
-        const QString& absoluteContentPath, const QString& changeNote);
+    Q_INVOKABLE void updateItemContent(const QVariant publishedFileID, const QString& changeNote);
     Q_INVOKABLE QVariantMap getContentUpdateProgress() const;
+    Q_INVOKABLE QString ownCopyPath(const QVariant publishedFileID) const;
+    Q_INVOKABLE void createOwnCopy(const QVariant publishedFileID, const QString& title,
+        const QString& description, const QStringList& tags);
 
     Q_INVOKABLE void deleteItem(const QVariant publishedFileID);
     Q_INVOKABLE void vote(const QVariant publishedFileID, bool voteUp);
@@ -46,20 +50,25 @@ public:
     Q_INVOKABLE void unsubscribeItem(const QVariant publishedFileID);
 
     Q_INVOKABLE QVariantMap getItemInstallInfo(const QVariant publishedFileID) const;
-    Q_INVOKABLE QVariantList getItemFileList(const QVariant publishedFileID) const;
+    Q_INVOKABLE QVariantList getFolderFileList(const QString& path) const;
+
+    void setContentRoot(const QString& contentRoot) { m_contentRoot = contentRoot; }
 
 signals:
     void requestItemDetailReturned(const WorkshopItemDetail& detail);
     void requestProfileItemDetailReturned(const WorkshopProfileItemDetail& detail);
     void workshopItemMetadataUpdated(bool success, QVariant publishedFileID, int eResult);
-    void workshopItemContentUpdated(bool success, QVariant publishedFileID);
+    void workshopItemContentUpdated(bool success, QVariant publishedFileID, int eResult);
     void workshopItemContentUpdateProgress(float progress, int status);
     void workshopItemDeleted(bool success, QVariant publishedFileID);
+    void ownCopyCreated(bool success, QVariant publishedFileID);
 
 private:
     SteamWorkshop& m_workshop;
     quint64 m_appID;
     UGCUpdateHandle_t m_contentUpdateHandle = k_UGCUpdateHandleInvalid;
+    QString m_contentRoot;
+    QFutureWatcher<std::optional<QString>> m_ownCopyWatcher;
 };
 
 } // namespace ScreenPlayWorkshop

@@ -39,7 +39,10 @@ public slots:
             m_installedListModel->init();
         }
         m_installedListFilter->setSourceModel(m_installedListModel.get());
-        return steamWorkshop()->init();
+        if (!steamWorkshop()->init())
+            return false;
+        steamWorkshop()->itemOps()->setContentRoot(m_installedListModel->absoluteStoragePath().toLocalFile());
+        return true;
     }
 
     void setContentPath(const QUrl& contentPath)
