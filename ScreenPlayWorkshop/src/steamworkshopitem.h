@@ -13,6 +13,7 @@
 #include <QString>
 #include <QTimer>
 #include <QUrl>
+#include <optional>
 
 // Steam
 #include "ScreenPlayCore/steamenumsgenerated.h"
@@ -34,6 +35,7 @@ class SteamWorkshopItem : public QObject {
     Q_PROPERTY(QUrl absolutePreviewImagePath READ absolutePreviewImagePath WRITE setAbsolutePreviewImagePath NOTIFY absolutePreviewImagePathChanged)
     Q_PROPERTY(ScreenPlayCore::Steam::EResult status READ status WRITE setStatus NOTIFY statusChanged)
     Q_PROPERTY(QVariant publishedFileId READ publishedFileId WRITE setPublishedFileId NOTIFY publishedFileIdChanged)
+    Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged FINAL)
 
 public:
     SteamWorkshopItem(const QString& name, const QUrl& absolutePath, const quint64 appID);
@@ -45,6 +47,7 @@ public:
     QUrl absolutePreviewImagePath() const { return m_absolutePreviewImagePath; }
     ScreenPlayCore::Steam::EResult status() const { return m_status; }
     QVariant publishedFileId() const { return m_publishedFileId; }
+    QString errorText() const { return m_errorText; }
 
 public slots:
     void createWorkshopItem();
@@ -120,18 +123,21 @@ signals:
     void absolutePathChanged(QUrl absolutePath);
     void uploadProgressChanged(int uploadProgress);
     void uploadStateChanged(ScreenPlayCore::Steam::EItemUpdateStatus uploadState);
-    void removeThis(SteamWorkshopItem* item);
     void absolutePreviewImagePathChanged(QUrl absolutePreviewImagePath);
     void uploadComplete(bool successful);
     void statusChanged(ScreenPlayCore::Steam::EResult status);
     void uploadFailed(const quint64 m_PublishedFileId);
     void userNeedsToAcceptWorkshopLegalAgreement();
     void publishedFileIdChanged(QVariant publishedFileId);
+    void errorTextChanged(const QString& errorText);
 
 private:
     void uploadItemToWorkshop(CreateItemResult_t* pCallback, bool bIOFailure);
     void submitItemUpdateStatus(SubmitItemUpdateResult_t* pCallback, bool bIOFailure);
     void saveWorkshopID();
+    std::optional<QString> loadProject();
+    void fail(ScreenPlayCore::Steam::EResult result, const QString& errorText);
+    QString steamErrorText(EResult result) const;
 
 private:
     QString m_name;
@@ -145,5 +151,6 @@ private:
     UGCUpdateHandle_t m_UGCUpdateHandle { 0 };
     QTimer m_updateTimer;
     QVariant m_publishedFileId { 0 };
+    QString m_errorText;
 };
 }

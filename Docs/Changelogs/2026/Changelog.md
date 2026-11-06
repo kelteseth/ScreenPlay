@@ -353,6 +353,7 @@ Period: 2026-01-01 – present
 - **Removing an item with subfolders** left its folder behind, and it came back in Installed.
 - **Long Workshop titles** ran off the banner. They now end in "...".
 
+- **A failed Workshop upload got stuck** with no reason given. Each item now says in plain words why Steam rejected it, and the upload page ends with a Finish button instead of the "Upload Complete" screen. An item without a preview image is stopped before it reaches Steam.
 **App**
 - **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.
 - **Loading the Installed list could crash the app.**

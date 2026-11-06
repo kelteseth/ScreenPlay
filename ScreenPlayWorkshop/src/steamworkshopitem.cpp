@@ -16,6 +16,13 @@ SteamWorkshopItem::SteamWorkshopItem(const QString& name, const QUrl& absolutePa
 
 void SteamWorkshopItem::createWorkshopItem()
 {
+    if (const auto error = loadProject()) {
+        // Fail on the next event loop turn: bulkUploadToWorkshop is still appending items, and
+        // UploadListModel would otherwise see this one as the only item and end the upload.
+        QMetaObject::invokeMethod(this, [this, error = *error] { fail(ScreenPlayCore::Steam::EResult::K_EResultFileNotFound, error); }, Qt::QueuedConnection);
+        return;
+    }
+
     SteamAPICall_t hSteamAPICall = SteamUGC()->CreateItem(m_appID, EWorkshopFileType::k_EWorkshopFileTypeCommunity);
     SteamAsyncCall<CreateItemResult_t>::create(
         hSteamAPICall,
@@ -50,9 +57,8 @@ void SteamWorkshopItem::checkUploadProgress()
 }
 void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool bIOFailure)
 {
-    if (!pCallback) {
-        qWarning() << "Invalid CreateItemResult_t pointer";
-        emit removeThis(this);
+    if (bIOFailure || !pCallback) {
+        fail(ScreenPlayCore::Steam::EResult::K_EResultIOFailure, tr("Lost the connection to Steam. Please try again."));
         return;
     }
 
@@ -60,9 +66,8 @@ void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool
         emit userNeedsToAcceptWorkshopLegalAgreement();
     }
 
-    if (bIOFailure) {
-        qWarning() << "workshopItemCreated IO Failure";
-        emit removeThis(this);
+    if (pCallback->m_eResult != k_EResultOK) {
+        fail(static_cast<ScreenPlayCore::Steam::EResult>(pCallback->m_eResult), steamErrorText(pCallback->m_eResult));
         return;
     }
 
@@ -71,14 +76,12 @@ void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool
     auto jsonObjectOpt = util.openJsonFileToObject(absoluteContentPath + "/project.json");
 
     if (!jsonObjectOpt.has_value()) {
-        qWarning() << "Unable to load project file";
-        emit removeThis(this);
+        fail(ScreenPlayCore::Steam::EResult::K_EResultFileNotFound, tr("Could not read project.json."));
         return;
     }
 
     auto jsonObject = jsonObjectOpt.value();
-    QString preview = absoluteContentPath + "/" + jsonObject.value("preview").toString();
-    setAbsolutePreviewImagePath(preview);
+    const QString preview = absoluteContentPath + "/" + jsonObject.value("preview").toString();
 
     // Only now we have an workshop id, so we have to add this for later use
     if (!jsonObject.contains("workshopid")) {
@@ -124,9 +127,7 @@ void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool
     // StartItemUpdate MUST be called before any Set*/Add* calls
     m_UGCUpdateHandle = SteamUGC()->StartItemUpdate(m_appID, pCallback->m_nPublishedFileId);
     if (m_UGCUpdateHandle == k_UGCUpdateHandleInvalid) {
-        qWarning() << "StartItemUpdate returned invalid handle - cannot upload item";
-        setStatus(ScreenPlayCore::Steam::EResult::K_EResultFail);
-        emit uploadComplete(false);
+        fail(ScreenPlayCore::Steam::EResult::K_EResultFail, tr("Steam could not start the upload. Please try again."));
         return;
     }
 
@@ -182,7 +183,7 @@ void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool
 
     SteamAPICall_t apicall = SteamUGC()->SubmitItemUpdate(m_UGCUpdateHandle, nullptr);
     if (apicall == k_uAPICallInvalid) {
-        qWarning() << "Failed to submit item update";
+        fail(ScreenPlayCore::Steam::EResult::K_EResultFail, tr("Steam could not start the upload. Please try again."));
         return;
     }
 
@@ -195,39 +196,106 @@ void SteamWorkshopItem::uploadItemToWorkshop(CreateItemResult_t* pCallback, bool
 
 void SteamWorkshopItem::submitItemUpdateStatus(SubmitItemUpdateResult_t* pCallback, bool bIOFailure)
 {
-    if (bIOFailure) {
-        qWarning() << "submitItemUpdateStatus bIOFailure";
+    if (bIOFailure || !pCallback) {
+        fail(ScreenPlayCore::Steam::EResult::K_EResultIOFailure, tr("Lost the connection to Steam. Please try again."));
         return;
     }
-
-    qDebug() << pCallback->m_bUserNeedsToAcceptWorkshopLegalAgreement << pCallback->m_eResult << pCallback->m_nPublishedFileId;
 
     if (pCallback->m_bUserNeedsToAcceptWorkshopLegalAgreement)
         emit userNeedsToAcceptWorkshopLegalAgreement();
 
-    setStatus(static_cast<ScreenPlayCore::Steam::EResult>(pCallback->m_eResult));
-
-    switch (pCallback->m_eResult) {
-    case EResult::k_EResultOK: {
-        emit uploadComplete(true);
-        setUploadProgress(100);
-        break;
-    }
-    case EResult::k_EResultFail: {
-
-        emit uploadComplete(false);
-        setUploadProgress(0);
-        break;
-    }
-    default: {
-        qWarning() << "Upload failed with Steam result:" << pCallback->m_eResult;
-        emit uploadComplete(false);
-        setUploadProgress(0);
-        break;
-    }
+    if (pCallback->m_eResult != k_EResultOK) {
+        fail(static_cast<ScreenPlayCore::Steam::EResult>(pCallback->m_eResult), steamErrorText(pCallback->m_eResult));
+        return;
     }
 
     m_updateTimer.stop();
+    setStatus(ScreenPlayCore::Steam::EResult::K_EResultOK);
+    emit uploadComplete(true);
+    setUploadProgress(100);
+}
+
+/*!
+    \brief Reads the name and preview from project.json and checks the preview Steam needs.
+    \return A message for the user when the project cannot be uploaded.
+*/
+std::optional<QString> SteamWorkshopItem::loadProject()
+{
+    ScreenPlay::Util util;
+    const QString absoluteContentPath = util.toLocal(m_absolutePath.toString());
+    const auto project = util.openJsonFileToObject(absoluteContentPath + "/project.json");
+    if (!project)
+        return tr("Could not read project.json.");
+
+    if (project->contains("title"))
+        setName(project->value("title").toString());
+
+    const QString preview = project->value("preview").toString();
+    if (preview.isEmpty())
+        return tr("This item has no preview image, and Steam needs one. Add an image to the folder and set it as \"preview\" in project.json.");
+
+    const QFileInfo previewFile(absoluteContentPath + "/" + preview);
+    setAbsolutePreviewImagePath(previewFile.filePath());
+    if (!previewFile.isFile())
+        return tr("The preview image %1 is missing.").arg(preview);
+    // Steam's limit for the main preview; it rejects the whole update above it.
+    if (previewFile.size() > 1000 * 1000)
+        return tr("The preview image %1 is larger than 1 MB, which Steam does not accept.").arg(preview);
+
+    return std::nullopt;
+}
+
+void SteamWorkshopItem::fail(ScreenPlayCore::Steam::EResult result, const QString& errorText)
+{
+    qWarning() << "Upload of" << m_absolutePath << "failed:" << errorText;
+    m_updateTimer.stop();
+    setUploadProgress(0);
+    if (m_errorText != errorText) {
+        m_errorText = errorText;
+        emit errorTextChanged(m_errorText);
+    }
+    // Last, because UploadListModel ends the whole upload on the final status change.
+    setStatus(result);
+    emit uploadComplete(false);
+}
+
+QString SteamWorkshopItem::steamErrorText(EResult result) const
+{
+    const QString code = tr("(Steam error %1)").arg(static_cast<int>(result));
+    switch (result) {
+    case k_EResultNoConnection:
+        return tr("No connection to Steam. %1").arg(code);
+    case k_EResultNotLoggedOn:
+        return tr("You are not logged in to Steam. %1").arg(code);
+    case k_EResultInsufficientPrivilege:
+        return tr("Your Steam account is currently not allowed to upload, for example because of a lock or a community ban. %1").arg(code);
+    case k_EResultBanned:
+        return tr("Your Steam account is not allowed to upload to this Workshop. %1").arg(code);
+    case k_EResultAccessDenied:
+        return tr("Steam denied access to this Workshop item. %1").arg(code);
+    case k_EResultTimeout:
+        return tr("Steam took too long to answer. Check your Workshop page to see if the item arrived. %1").arg(code);
+    case k_EResultServiceUnavailable:
+        return tr("The Steam Workshop is unavailable right now. Please try again later. %1").arg(code);
+    case k_EResultServiceReadOnly:
+        return tr("Steam does not accept uploads from your account for a few days after a password or email change. %1").arg(code);
+    case k_EResultInvalidParam:
+        return tr("Steam rejected one of the item's fields, such as the title, the tags or the preview image. %1").arg(code);
+    case k_EResultFileNotFound:
+        return tr("Steam could not find the content folder or the preview image. %1").arg(code);
+    case k_EResultDuplicateName:
+        return tr("Steam says this preview image is already in use. %1").arg(code);
+    case k_EResultLimitExceeded:
+        return tr("Your Steam Cloud storage is full. %1").arg(code);
+    case k_EResultRateLimitExceeded:
+        return tr("Too many uploads in a short time. Please wait a moment and try again. %1").arg(code);
+    case k_EResultDuplicateRequest:
+        return tr("Steam already received this upload. Refresh your Workshop page. %1").arg(code);
+    case k_EResultLockingFailed:
+        return tr("Steam is busy with this item. Please try again. %1").arg(code);
+    default:
+        return tr("Steam rejected the upload. %1").arg(code);
+    }
 }
 
 void SteamWorkshopItem::saveWorkshopID()

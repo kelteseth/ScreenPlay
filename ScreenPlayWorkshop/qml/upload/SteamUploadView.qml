@@ -57,6 +57,14 @@ Item {
         return absoluteStoragePath in selectedItems
     }
 
+    function finish(): void {
+        root.steamWorkshop.uploadListModel.clearWhenFinished()
+        root.resetState()
+        secondPage.uploadDone = false
+        secondPage.failedCount = 0
+        root.stackView.pop()
+    }
+
     SwipeView {
         id: view
         anchors.fill: parent
@@ -260,18 +268,20 @@ Item {
             id: secondPage
 
             property bool uploadDone: false
+            property int failedCount: 0
+            readonly property bool allSucceeded: uploadDone && failedCount === 0
 
             SPCore.FireworksEffect {
                 id: fireworks
                 anchors.fill: parent
-                visible: secondPage.uploadDone
+                visible: secondPage.allSucceeded
             }
 
             Timer {
                 id: burstTimer
                 interval: 1400
                 repeat: true
-                running: secondPage.uploadDone
+                running: secondPage.allSucceeded
                 onTriggered: {
                     const margin = 80
                     const x = margin + Math.random() * (secondPage.width - margin * 2)
@@ -283,7 +293,7 @@ Item {
             SPCore.MaterialListView {
                 id: listView
                 objectName: "uploadListView"
-                visible: !secondPage.uploadDone
+                visible: !secondPage.allSucceeded
 
                 boundsBehavior: Flickable.DragAndOvershootBounds
                 clip: true
@@ -307,11 +317,25 @@ Item {
 
                     Label {
                         anchors.centerIn: parent
-                        text: qsTr("Uploading to Steam Workshop")
+                        text: secondPage.uploadDone ? qsTr("%n upload(s) failed", "", secondPage.failedCount) : qsTr("Uploading to Steam Workshop")
                         font.pointSize: 16
                         font.weight: Font.Normal
                         color: Material.foreground
                         opacity: 0.8
+                    }
+                }
+
+                footer: Item {
+                    width: listView.width
+                    height: 100
+                    visible: secondPage.uploadDone
+
+                    Button {
+                        objectName: "btnFinishFailed"
+                        anchors.centerIn: parent
+                        text: qsTr("Finish")
+                        highlighted: true
+                        onClicked: root.finish()
                     }
                 }
 
@@ -323,6 +347,7 @@ Item {
                     name: m_name
                     steamStatus: m_status
                     uploadState: m_uploadState
+                    errorText: m_errorText
                 }
 
                 ScrollBar.vertical: ScrollBar {
@@ -332,7 +357,7 @@ Item {
 
             ColumnLayout {
                 anchors.centerIn: parent
-                visible: secondPage.uploadDone
+                visible: secondPage.allSucceeded
                 spacing: 24
 
                 Label {
@@ -357,21 +382,19 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     text: qsTr("Finish")
                     highlighted: true
-                    onClicked: {
-                        burstTimer.stop()
-                        root.steamWorkshop.uploadListModel.clearWhenFinished()
-                        root.resetState()
-                        secondPage.uploadDone = false
-                        root.stackView.pop()
-                    }
+                    onClicked: root.finish()
                 }
             }
 
             Connections {
                 target: root.steamWorkshop.uploadListModel
-                function onUploadCompleted(): void {
+                function onUploadCompleted(failedCount: int): void {
+                    // Uploaded items now have a workshopid, which hides them from the grid.
+                    root.screenPlayWorkshop.installedListModel.reset()
+                    secondPage.failedCount = failedCount
                     secondPage.uploadDone = true
-                    fireworks.triggerBurst(secondPage.width / 2, secondPage.height * 0.3)
+                    if (failedCount === 0)
+                        fireworks.triggerBurst(secondPage.width / 2, secondPage.height * 0.3)
                 }
             }
         }
