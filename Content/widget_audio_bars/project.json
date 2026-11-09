@@ -1,0 +1,15 @@
+{
+    "description": "Compact mirrored spectrum bars in your accent colour that react to system audio",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "audio",
+        "music",
+        "spectrum",
+        "visualizer",
+        "sound",
+        "qml"
+    ],
+    "title": "Audio Spectrum Bars",
+    "type": "qmlWidget"
+}

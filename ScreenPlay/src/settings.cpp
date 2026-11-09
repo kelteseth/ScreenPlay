@@ -17,10 +17,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QOperatingSystemVersion>
 #include <QPair>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QQmlPropertyMap>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTextStream>
@@ -29,6 +32,8 @@
 #include <QVector>
 #include <QtConcurrent/QtConcurrent>
 #include <QtGlobal>
+
+#include <algorithm>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -48,12 +53,11 @@ namespace ScreenPlay {
         \li User configuration via AppData\Local\ScreenPlay\ScreenPlay
         \list
             \li profiles.json - saved wallpaper and widgets config
-            \li Computer\\HKEY_CURRENT_USER\\Software\\ScreenPlay\\ScreenPlay - ScreenPlayContentPath for steam plugin
+            \li settings.ini - the QSettings store (ScreenPlayContentPath,
+                theme, graphics API, ...). Stored right next to profiles.json.
         \endlist
         \li Communication via the SDK Connector
     \endlist
-    Currently we save the regular settings (not the setup of the wallpaper and widgets) in two different locations.
-    This can change in the future!
 */
 
 /*!
@@ -71,6 +75,7 @@ namespace ScreenPlay {
 Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
     QObject* parent)
     : QObject(parent)
+    , m_qSettings { Util::settingsFilePath(), QSettings::IniFormat }
     , m_globalVariables { globalVariables }
 {
     const QString qtVersion = QString("Qt Version: %1.%2.%3\n").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR).arg(QT_VERSION_PATCH);
@@ -162,9 +167,18 @@ Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
     }
 
     setWallpaperFpsLimit(m_qSettings.value("WallpaperFpsLimit", 0).toInt());
+    // Windows 10 cannot round the blurred widget backdrop, so square corners
+    // keep its blur by default. Elsewhere 8 is the radius the native backdrop
+    // draws on every platform.
+    const bool legacyWindows = QOperatingSystemVersion::current().type() == QOperatingSystemVersion::Windows
+        && QOperatingSystemVersion::current() < QOperatingSystemVersion(QOperatingSystemVersion::Windows, 10, 0, 22621);
+    setWidgetCornerRadius(m_qSettings.value("WidgetCornerRadius", legacyWindows ? 0 : 8).toInt());
+    setWidgetTheme(QStringToEnum<Theme>(m_qSettings.value("WidgetTheme", "Dark").toString(), Theme::Dark));
 
     setAnonymousTelemetry(m_qSettings.value("AnonymousTelemetry", true).toBool());
     setAlwaysMinimize(m_qSettings.value("alwaysMinimize", false).toBool());
+    setIncludeUserContent(m_qSettings.value("includeUserContent", true).toBool());
+    setIncludeSteamContent(m_qSettings.value("includeSteamContent", true).toBool());
     setIncludeExampleContent(m_qSettings.value("includeExampleContent", true).toBool());
 
     setupProfilesSettings();
@@ -207,7 +221,6 @@ void Settings::setupProfilesSettings()
 void Settings::writeDefaultProfiles()
 {
     QFileInfo fileInfo(m_globalVariables->localSettingsPath().toString() + "/profiles.json");
-    QFile profilesFile(fileInfo.absoluteFilePath());
 
     qInfo() << "Writing default profiles config to: " << fileInfo.absoluteFilePath();
     QDir directory(m_globalVariables->localSettingsPath().toString());
@@ -215,24 +228,20 @@ void Settings::writeDefaultProfiles()
         directory.mkpath(directory.path());
     }
     QFile defaultProfileFile(":/qt/qml/ScreenPlay/profiles.json");
-
-    if (!profilesFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCWarning(settings) << "Could not open profiles file for writing:" << profilesFile.fileName();
-        return;
-    }
-    if (!defaultProfileFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    if (!defaultProfileFile.open(QIODevice::ReadOnly)) {
         qCWarning(settings) << "Could not open default profiles file from resources";
-        profilesFile.close();
         return;
     }
 
-    QTextStream out(&profilesFile);
-    QTextStream defaultOut(&defaultProfileFile);
-
-    out << defaultOut.readAll();
-
-    profilesFile.close();
-    defaultProfileFile.close();
+    // Same reason as Util::writeJsonObjectToFile: never truncate in place.
+    QSaveFile profilesFile(fileInfo.absoluteFilePath());
+    if (!profilesFile.open(QIODevice::WriteOnly)) {
+        qCWarning(settings) << "Could not open profiles file for writing:" << profilesFile.fileName() << profilesFile.errorString();
+        return;
+    }
+    profilesFile.write(defaultProfileFile.readAll());
+    if (!profilesFile.commit())
+        qCWarning(settings) << "Could not write" << profilesFile.fileName() << profilesFile.errorString();
 }
 
 QVersionNumber Settings::getProfilesVersion() const
@@ -322,88 +331,201 @@ void Settings::setupWidgetAndWindowPaths()
 
 void Settings::setupInstalledPath()
 {
-    const QString contentPath = m_qSettings.value("ScreenPlayContentPath", "").toString();
-    if (!contentPath.isEmpty()) {
-        return m_globalVariables->setLocalStoragePath(QUrl::fromUserInput(contentPath));
+    if (m_globalVariables->isSteamVersion()) {
+        const QString savedSteamPath = m_qSettings.value("SteamWorkshopPath", "").toString();
+        if (!savedSteamPath.isEmpty() && QDir(savedSteamPath).exists())
+            m_globalVariables->setSteamWorkshopPath(QUrl::fromLocalFile(savedSteamPath));
+        else
+            initSteamInstalledPath();
     }
 
-    if (m_globalVariables->isSteamVersion()) {
-        initSteamInstalledPath();
-    } else {
-        const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-        m_qSettings.setValue("ScreenPlayContentPath", QUrl::fromUserInput(path));
-        m_qSettings.sync();
-        m_globalVariables->setLocalStoragePath(path);
+    QString contentPath = m_qSettings.value("ScreenPlayContentPath", "").toString();
+    const QString defaultPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/Content";
+
+    // Steam builds used to save the user's own items in the Workshop folder.
+    // App moves them with InstalledContentMigrator. The setting changes only
+    // when that finished, so an interrupted move starts again on the next launch.
+    const QString steamPath = m_globalVariables->steamWorkshopPath().toLocalFile();
+    m_contentMigrationPending = !contentPath.isEmpty() && !steamPath.isEmpty()
+        && QDir(QUrl::fromUserInput(contentPath).toLocalFile()) == QDir(steamPath);
+
+    if (contentPath.isEmpty() || m_contentMigrationPending) {
+        if (!QDir().mkpath(defaultPath))
+            qCWarning(settings) << "Could not create the content folder:" << defaultPath;
+        contentPath = defaultPath;
     }
+    if (!m_contentMigrationPending) {
+        m_qSettings.setValue("ScreenPlayContentPath", contentPath);
+        m_qSettings.sync();
+    }
+    m_globalVariables->setLocalStoragePath(QUrl::fromUserInput(contentPath));
+}
+
+void Settings::finishContentMigration()
+{
+    m_contentMigrationPending = false;
+    m_qSettings.setValue("ScreenPlayContentPath", m_globalVariables->localStoragePath().toLocalFile());
+    m_qSettings.sync();
+}
+
+static constexpr auto s_workshopContentSubPath = "/workshop/content/672870";
+
+/*!
+  \brief Returns the folders Steam is usually installed to on this platform.
+*/
+static QStringList steamRootPaths()
+{
+    QStringList roots;
+    const QString home = QDir::homePath();
+    const auto os = QOperatingSystemVersion::currentType();
+    if (os == QOperatingSystemVersion::Windows) {
+        const QSettings userSteam("HKEY_CURRENT_USER\\Software\\Valve\\Steam", QSettings::NativeFormat);
+        roots << userSteam.value("SteamPath").toString();
+        const QSettings machineSteam("HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Valve\\Steam", QSettings::NativeFormat);
+        roots << machineSteam.value("InstallPath").toString();
+        roots << "C:/Program Files (x86)/Steam";
+    } else if (os == QOperatingSystemVersion::MacOS) {
+        roots << home + "/Library/Application Support/Steam";
+    } else {
+        roots << home + "/.local/share/Steam"
+              << home + "/.steam/steam"
+              << home + "/.steam/root"
+              << home + "/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+              << home + "/snap/steam/common/.local/share/Steam";
+    }
+    QStringList existing;
+    for (const QString& root : std::as_const(roots)) {
+        if (root.isEmpty() || !QDir(root).exists())
+            continue;
+        const QString cleaned = QDir(root).canonicalPath();
+        if (!existing.contains(cleaned))
+            existing << cleaned;
+    }
+    return existing;
 }
 
 /*!
-  \brief Path initialization for Steam workshop content without using Steam API to maintain FOSS status.
+  \brief Returns the \c steamapps folders of every Steam library listed in
+  \a vdfPath (\c libraryfolders.vdf).
+*/
+static QStringList steamAppsPathsFromVdf(const QString& vdfPath)
+{
+    QFile vdf(vdfPath);
+    if (!vdf.open(QIODevice::ReadOnly | QIODevice::Text))
+        return { };
 
-    Starting from the ScreenPlay executable location, we navigate up the folder structure
-    to locate the Steam library folder. There are two possible configurations:
+    QStringList steamAppsPaths;
+    static const QRegularExpression pathEntry(R"re("path"\s+"([^"]+)")re");
+    auto matches = pathEntry.globalMatch(QString::fromUtf8(vdf.readAll()));
+    while (matches.hasNext()) {
+        // VDF escapes backslashes in Windows paths.
+        QString libraryPath = matches.next().captured(1).replace("\\\\", "/");
+        steamAppsPaths << QDir::cleanPath(libraryPath + "/steamapps");
+    }
+    return steamAppsPaths;
+}
 
-    1. Main Steam installation:
+/*!
+  \brief Returns the \c steamapps folder ScreenPlay is installed in, or an empty
+  string if the executable does not live inside a Steam library.
+
     From -> C:\Program Files (x86)\Steam\steamapps\common\ScreenPlay
     To   -> C:\Program Files (x86)\Steam\steamapps\
-    VDF  -> C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf
-
-    2. Secondary Steam library:
-    From -> F:\SteamLibrary\steamapps\common\ScreenPlay
-    To   -> F:\SteamLibrary\steamapps\
-    VDF  -> F:\SteamLibrary\libraryfolder.vdf
-
-    Workshop path (Dest.) -> [Steam Library Path]\steamapps\workshop\content\672870
-
-    The workshop folder may or may not exist depending on whether the user has
-    previously installed workshop content. If it doesn't exist, we create it
-    to prevent QFileSystemWatcher warnings in InstalledListModel.
 */
-void Settings::initSteamInstalledPath()
+static QString steamAppsPathOfExecutable()
 {
-    // QString appBasePath = "C:/Program Files (x86)/Steam/steamapps/common/ScreenPlay";
-    QString appBasePath = QGuiApplication::instance()->applicationDirPath();
-    QString workshopPath;
-
-    // Handle OSX specific path adjustment
-    if (desktopEnvironment() == DesktopEnvironment::OSX) {
+    QString appBasePath = QGuiApplication::applicationDirPath();
+    if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::MacOS)
         appBasePath += "/../../..";
+    QDir steamAppsDir(appBasePath);
+    if (!steamAppsDir.cdUp() || !steamAppsDir.cdUp())
+        return { };
+
+    // The main library has libraryfolders.vdf inside steamapps, secondary
+    // libraries have libraryfolder.vdf next to it.
+    if (!QFileInfo::exists(steamAppsDir.absolutePath() + "/libraryfolders.vdf")
+        && !QFileInfo::exists(steamAppsDir.absolutePath() + "/../libraryfolder.vdf"))
+        return { };
+
+    return QDir::cleanPath(steamAppsDir.absolutePath());
+}
+
+/*!
+  \brief Finds the Steam workshop folder without the Steam API, to keep the
+  app working as FOSS.
+
+    Workshop path -> [Steam Library Path]/steamapps/workshop/content/672870
+
+    Every Steam library is a candidate: the one ScreenPlay runs from, then every
+    library listed in Steam's \c libraryfolders.vdf. A library that already has
+    the workshop folder wins, then the one ScreenPlay is installed in, then the
+    main Steam library. This also covers builds that do not run from inside a
+    Steam library, like development builds.
+
+    The workshop folder only exists after the first workshop download, so it is
+    created here to prevent QFileSystemWatcher warnings in InstalledListModel.
+
+    Returns \c false if no Steam library was found.
+*/
+bool Settings::initSteamInstalledPath()
+{
+    QStringList steamAppsPaths;
+    const QString executableSteamApps = steamAppsPathOfExecutable();
+    if (!executableSteamApps.isEmpty())
+        steamAppsPaths << executableSteamApps;
+
+    const QStringList roots = steamRootPaths();
+    for (const QString& root : roots) {
+        steamAppsPaths << steamAppsPathsFromVdf(root + "/steamapps/libraryfolders.vdf");
+        steamAppsPaths << QDir::cleanPath(root + "/steamapps");
+    }
+    steamAppsPaths.removeDuplicates();
+    steamAppsPaths.removeIf([](const QString& path) { return !QDir(path).exists(); });
+
+    if (steamAppsPaths.isEmpty()) {
+        qCWarning(settings) << "Could not find a Steam library. Searched next to the executable and in:" << roots;
+        return false;
     }
 
-    // From ScreenPlay.exe path, go up exactly 2 directories to reach steamapps
-    QDir currentDir(appBasePath);
-    currentDir.cdUp(); // up from ScreenPlay
-    currentDir.cdUp(); // up from common
+    const auto withWorkshopFolder = std::ranges::find_if(steamAppsPaths, [](const QString& path) {
+        return QDir(path + s_workshopContentSubPath).exists();
+    });
+    const auto withScreenPlay = std::ranges::find_if(steamAppsPaths, [](const QString& path) {
+        return QFileInfo::exists(path + "/appmanifest_672870.acf");
+    });
+    QString steamAppsPath = steamAppsPaths.first();
+    if (withWorkshopFolder != steamAppsPaths.end())
+        steamAppsPath = *withWorkshopFolder;
+    else if (withScreenPlay != steamAppsPaths.end())
+        steamAppsPath = *withScreenPlay;
 
-    // Now we should be in steamapps directory
-    // First check if this is a library folder (libraryfolder.vdf in parent)
-    QFileInfo libraryFolder(currentDir.absolutePath() + "/../libraryfolder.vdf");
-    QFileInfo libraryFolders(currentDir.absolutePath() + "/libraryfolders.vdf");
-
-    if (!libraryFolder.exists() && !libraryFolders.exists()) {
-        qWarning() << "Could not find Steam library VDF files at:" << currentDir.absolutePath();
-        return;
+    const QString workshopPath = QDir::cleanPath(steamAppsPath + s_workshopContentSubPath);
+    if (!QDir().mkpath(workshopPath)) {
+        qCWarning(settings) << "Could not create Steam workshop path:" << workshopPath;
+        return false;
     }
 
-    // Construct workshop path relative to steamapps
-    workshopPath = currentDir.absolutePath() + "/workshop/content/672870";
+    m_globalVariables->setSteamWorkshopPath(QUrl::fromLocalFile(workshopPath));
 
-    // Create workshop directory structure if it doesn't exist
-    QDir workshopDir(workshopPath);
-    if (!workshopDir.exists()) {
-        if (!workshopDir.mkpath(".")) {
-            qWarning() << "Could not create Steam workshop path:" << workshopPath;
-            return;
-        }
-    }
+    qCInfo(settings) << "Steam workshop path initialized:" << workshopPath;
+    return true;
+}
 
-    // Update settings with the new path
-    workshopPath = QDir::cleanPath(workshopPath);
-    m_globalVariables->setLocalStoragePath(QUrl::fromUserInput(workshopPath));
-    m_qSettings.setValue("ScreenPlayContentPath", workshopPath);
-    m_qSettings.sync();
-
-    qInfo() << "Steam workshop path initialized:" << workshopPath;
+/*!
+  \brief Returns where the Steam workshop folder usually is on this platform,
+  to show the user where to look.
+*/
+QString Settings::typicalSteamWorkshopPath() const
+{
+    const QStringList roots = steamRootPaths();
+    if (!roots.isEmpty())
+        return QDir::toNativeSeparators(roots.first() + "/steamapps" + s_workshopContentSubPath);
+    const auto os = QOperatingSystemVersion::currentType();
+    if (os == QOperatingSystemVersion::Windows)
+        return QDir::toNativeSeparators(QString("C:/Program Files (x86)/Steam/steamapps") + s_workshopContentSubPath);
+    if (os == QOperatingSystemVersion::MacOS)
+        return QDir::homePath() + "/Library/Application Support/Steam/steamapps" + s_workshopContentSubPath;
+    return QDir::homePath() + "/.local/share/Steam/steamapps" + s_workshopContentSubPath;
 }
 
 /*!
@@ -459,6 +581,11 @@ bool Settings::retranslateUI()
     }
     qWarning() << tsFile.fileName() << ", cannot be loaded width langCode " << langCode;
     return false;
+}
+
+QVariant Settings::qSetting(const QString& key, const QVariant& defaultValue) const
+{
+    return m_qSettings.value(key, defaultValue);
 }
 
 void Settings::setqSetting(const QString& key, const QVariant& value)
@@ -785,6 +912,31 @@ void Settings::setAlwaysMinimize(bool alwaysMinimize)
     emit alwaysMinimizeChanged(m_alwaysMinimize);
 }
 
+void Settings::setIncludeUserContent(bool includeUserContent)
+{
+    if (m_includeUserContent == includeUserContent)
+        return;
+    m_includeUserContent = includeUserContent;
+    setqSetting("includeUserContent", m_includeUserContent);
+    emit includeUserContentChanged(m_includeUserContent);
+}
+
+void Settings::setIncludeSteamContent(bool includeSteamContent)
+{
+    if (m_includeSteamContent == includeSteamContent)
+        return;
+    m_includeSteamContent = includeSteamContent;
+    setqSetting("includeSteamContent", m_includeSteamContent);
+    emit includeSteamContentChanged(m_includeSteamContent);
+}
+
+void Settings::setSteamWorkshopPath(QUrl steamWorkshopPath)
+{
+    setqSetting("SteamWorkshopPath", steamWorkshopPath.toLocalFile());
+    m_globalVariables->setSteamWorkshopPath(steamWorkshopPath);
+    emit resetInstalledListmodel();
+}
+
 void Settings::setIncludeExampleContent(bool includeExampleContent)
 {
     if (m_includeExampleContent == includeExampleContent)
@@ -858,6 +1010,37 @@ void Settings::setWallpaperFpsLimit(int wallpaperFpsLimit)
 
     m_wallpaperFpsLimit = wallpaperFpsLimit;
     emit wallpaperFpsLimitChanged(m_wallpaperFpsLimit);
+}
+
+/*!
+    \brief Corner radius of every widget window in logical pixels, 0 to 32.
+           Running widgets follow it live.
+*/
+void Settings::setWidgetCornerRadius(int widgetCornerRadius)
+{
+    widgetCornerRadius = std::clamp(widgetCornerRadius, 0, 32);
+    if (m_widgetCornerRadius == widgetCornerRadius)
+        return;
+
+    setqSetting("WidgetCornerRadius", widgetCornerRadius);
+
+    m_widgetCornerRadius = widgetCornerRadius;
+    emit widgetCornerRadiusChanged(m_widgetCornerRadius);
+}
+
+/*!
+    \brief Dark or light look of every widget, or System to follow the
+           operating system's colour scheme live. Separate from the app theme.
+*/
+void Settings::setWidgetTheme(ScreenPlay::Settings::Theme widgetTheme)
+{
+    if (m_widgetTheme == widgetTheme)
+        return;
+
+    setqSetting("WidgetTheme", QVariant::fromValue(widgetTheme).toString());
+
+    m_widgetTheme = widgetTheme;
+    emit widgetThemeChanged(m_widgetTheme);
 }
 }
 

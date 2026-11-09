@@ -1,0 +1,16 @@
+{
+    "description": "Battery level with charging state and estimated time remaining",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "battery",
+        "power",
+        "laptop",
+        "monitoring",
+        "stats",
+        "qml"
+    ],
+    "title": "Battery",
+    "type": "qmlWidget"
+}

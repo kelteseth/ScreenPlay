@@ -40,6 +40,8 @@ public:
     UGCQueryBuilder& withChildren();
     UGCQueryBuilder& withSearchText(const QString& text);
     UGCQueryBuilder& withRequiredTags(const QStringList& tags);
+    UGCQueryBuilder& withRequiredTagGroup(const QStringList& tags);
+    UGCQueryBuilder& withExcludedTags(const QStringList& tags);
 
     UGCQueryHandle_t handle() const { return m_handle; }
 

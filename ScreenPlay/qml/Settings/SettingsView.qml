@@ -14,16 +14,221 @@ Item {
 
     property Item modalSource
 
+    property bool navigating: false
+
+    function scrollTo(target: Item) {
+        navigation.activeTarget = target
+        navigating = true
+        scrollAnimation.scrollTo(target, Flickable.AlignTop)
+        navigating = scrollAnimation.running
+    }
+
+    function updateActiveTarget() {
+        // A click on an entry near the bottom cannot scroll it to the top, so
+        // the clicked entry stays highlighted until the user scrolls by hand.
+        if (navigating)
+            return
+        let active = null
+        for (const section of navigation.model) {
+            for (const entry of [section, ...(section.children ?? [])]) {
+                if (entry.target.visible && entry.target.mapToItem(columnWrapper, 0, 0).y <= flickableWrapper.contentY + 40)
+                    active = entry.target
+            }
+        }
+        navigation.activeTarget = active ?? pageGeneral
+    }
+
+    SettingsNavigation {
+        id: navigation
+
+        width: 284
+        model: [
+            {
+                "key": "general",
+                "text": qsTr("General"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_settings.svg",
+                "target": pageGeneral,
+                "children": [
+                    {
+                        "key": "autostart",
+                        "text": qsTr("Autostart"),
+                        "target": settingAutostart
+                    },
+                    {
+                        "key": "tray",
+                        "text": qsTr("System tray"),
+                        "target": settingAlwaysMinimize
+                    },
+                    {
+                        "key": "telemetry",
+                        "text": qsTr("Crash reports"),
+                        "target": settingTelemetry
+                    },
+                    {
+                        "key": "contentFolders",
+                        "text": qsTr("Content folders"),
+                        "target": settingContentFolders
+                    },
+                    {
+                        "key": "language",
+                        "text": qsTr("Language"),
+                        "target": settingsLanguage
+                    },
+                    {
+                        "key": "theme",
+                        "text": qsTr("Theme"),
+                        "target": settingsTheme
+                    }
+                ]
+            },
+            {
+                "key": "wallpaperAndWidgets",
+                "text": qsTr("Wallpaper and Widgets"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_build.svg",
+                "target": pageWallpaper,
+                "children": [
+                    {
+                        "key": "startMuted",
+                        "text": qsTr("Start muted"),
+                        "target": settingStartMuted
+                    },
+                    {
+                        "key": "fillMode",
+                        "text": qsTr("Fill mode"),
+                        "target": cbVideoFillMode
+                    },
+                    {
+                        "key": "graphicsApi",
+                        "text": qsTr("Graphics API"),
+                        "target": cbGraphicsApi
+                    },
+                    {
+                        "key": "fpsLimit",
+                        "text": qsTr("FPS limit"),
+                        "target": cbWallpaperFpsLimit
+                    },
+                    {
+                        "key": "widgetTheme",
+                        "text": qsTr("Widget theme"),
+                        "target": settingsWidgetTheme
+                    },
+                    {
+                        "key": "cornerRadius",
+                        "text": qsTr("Widget corner radius"),
+                        "target": settingWidgetCornerRadius
+                    }
+                ]
+            },
+            {
+                "key": "accounts",
+                "text": qsTr("Accounts"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_supervisor_account.svg",
+                "target": pageAccounts
+            },
+            {
+                "key": "phone",
+                "text": qsTr("Phone"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_call.svg",
+                "target": pagePhone
+            },
+            {
+                "key": "godot",
+                "text": qsTr("Godot Engine"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_code.svg",
+                "target": pageGodot,
+                "children": [
+                    {
+                        "key": "godotFps",
+                        "text": qsTr("Wallpaper FPS"),
+                        "target": cbGodotFps
+                    },
+                    {
+                        "key": "godotScaleMode",
+                        "text": qsTr("3D scaling mode"),
+                        "target": cbGodot3DScaleMode
+                    },
+                    {
+                        "key": "godotRenderScale",
+                        "text": qsTr("3D render scale"),
+                        "target": settingGodot3DScale
+                    },
+                    {
+                        "key": "godotDriver",
+                        "text": qsTr("Rendering driver"),
+                        "target": cbGodotRenderingDriver
+                    }
+                ]
+            },
+            {
+                "key": "license",
+                "text": qsTr("License & Support"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/lock-solid.svg",
+                "target": pageLicense
+            },
+            {
+                "key": "about",
+                "text": qsTr("About"),
+                "icon": "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_cake.svg",
+                "target": pageAbout,
+                "children": [
+                    {
+                        "key": "version",
+                        "text": qsTr("Version"),
+                        "target": settingVersion
+                    },
+                    {
+                        "key": "thirdParty",
+                        "text": qsTr("Third party software"),
+                        "target": settingThirdParty
+                    },
+                    {
+                        "key": "logs",
+                        "text": qsTr("Logs"),
+                        "target": settingLogs
+                    },
+                    {
+                        "key": "dataProtection",
+                        "text": qsTr("Data protection"),
+                        "target": settingDataProtection
+                    }
+                ]
+            }
+        ]
+        onEntryClicked: target => root.scrollTo(target)
+        Component.onCompleted: activeTarget = pageGeneral
+
+        anchors {
+            top: parent.top
+            topMargin: 20
+            bottom: parent.bottom
+            bottomMargin: 20
+            left: parent.left
+            leftMargin: 4
+        }
+    }
+
     Flickable {
         id: flickableWrapper
+        objectName: "settingsFlickable"
 
-        width: 800
-        height: parent.height
         contentHeight: columnWrapper.childrenRect.height
-        contentWidth: 800
+        contentWidth: width
         flickableDirection: Flickable.VerticalFlick
         ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AlwaysOn
             snapMode: ScrollBar.SnapOnRelease
+        }
+        onContentYChanged: root.updateActiveTarget()
+        onMovementStarted: scrollAnimation.stop()
+
+        SettingsScrollAnimation {
+            id: scrollAnimation
+
+            flickable: flickableWrapper
+            onRunningChanged: {
+                if (!running)
+                    root.navigating = false
+            }
         }
 
         anchors {
@@ -31,17 +236,20 @@ Item {
             topMargin: 20
             bottom: parent.bottom
             bottomMargin: 20
-            horizontalCenter: parent.horizontalCenter
+            left: navigation.right
+            leftMargin: 20
+            right: parent.right
         }
 
         Column {
             id: columnWrapper
 
-            width: parent.width - 40
+            width: Math.min(parent.width - 40, 900)
+            anchors.horizontalCenter: parent.horizontalCenter
             spacing: 30
 
             SettingsPage {
-                id: settingsGeneralWrapper
+                id: pageGeneral
 
                 header: SettingsHeader {
                     id: headerGeneral
@@ -55,6 +263,8 @@ Item {
                     spacing: 20
 
                     SettingsCheckbox {
+                        id: settingAutostart
+
                         headline: qsTr("Autostart")
                         description: qsTr("ScreenPlay will start with Windows and will setup your Desktop every time for you.")
                         isChecked: App.settings.autostart
@@ -66,6 +276,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsCheckbox {
+                        id: settingAlwaysMinimize
+
                         headline: qsTr("Always minimize to system tray")
                         description: qsTr("When enabled, ScreenPlay will automatically minimize to the system tray instead of showing the exit dialog when closing the main window.")
                         isChecked: App.settings.alwaysMinimize
@@ -77,18 +289,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsCheckbox {
-                        headline: qsTr("Show example content")
-                        description: qsTr("Show the wallpapers and widgets that ship with ScreenPlay in the Installed tab. They are read-only and cannot be removed. Restart or reload the Installed tab to apply.")
-                        isChecked: App.settings.includeExampleContent
-                        onCheckboxChanged: function (checked) {
-                            App.settings.setIncludeExampleContent(checked)
-                            App.installedListModel.reset()
-                        }
-                    }
+                        id: settingTelemetry
 
-                    SettingsHorizontalSeperator {}
-
-                    SettingsCheckbox {
                         height: 70
                         headline: qsTr("Send anonymous crash reports and statistics")
                         description: qsTr("Help us make ScreenPlay faster and more stable. All collected data is purely anonymous and only used for development purposes! We use <a href=\"https://sentry.io\">sentry.io</a> to collect and analyze this data. A <b>big thanks to them</b> for providing us with free premium support for open source projects!")
@@ -100,52 +302,78 @@ Item {
 
                     SettingsHorizontalSeperator {}
 
-                    SettingsButton {
-                        headline: qsTr("Set save location")
-                        buttonText: qsTr("Set location")
-                        description: {
-                            // Remove file:/// so the used does not get confused
-                            let path = App.globalVariables.localStoragePath + ""
-                            if (path.length === 0)
-                                return qsTr("Your storage path is empty!")
-                            else
-                                return path.replace('file:///', '')
-                        }
-                        onButtonPressed: {
-                            folderDialogSaveLocation.open()
-                        }
+                    Column {
+                        id: settingContentFolders
+                        width: parent.width
+                        spacing: 4
 
-                        FolderDialog {
-                            id: folderDialogSaveLocation
-                            currentFolder: App.globalVariables.localStoragePath
-                            onAccepted: {
-                                App.settings.setLocalStoragePath(folderDialogSaveLocation.currentFolder)
+                        Text {
+                            x: 20
+                            width: parent.width - 40
+                            text: qsTr("Content folders")
+                            color: Material.foreground
+                            font.family: App.settings.font
+                            font.pointSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                        Text {
+                            x: 20
+                            width: parent.width - 40
+                            text: qsTr("Choose which folders the Installed tab shows. New wallpapers and widgets are saved to your own content folder.")
+                            color: Material.theme === Material.Light ? Qt.lighter(Material.foreground) : Qt.darker(Material.foreground)
+                            font.family: App.settings.font
+                            font.pointSize: 10
+                            wrapMode: Text.WordWrap
+                        }
+                        SettingsContentFolder {
+                            objectName: "settingSteamContent"
+                            visible: App.globalVariables.isSteamVersion()
+                            headline: qsTr("Steam Workshop downloads")
+                            path: {
+                                const steamPath = App.util.toLocal(App.globalVariables.steamWorkshopPath)
+                                return steamPath !== "" ? steamPath : qsTr("Not found. It is usually here: %1").arg(App.settings.typicalSteamWorkshopPath())
+                            }
+                            isChecked: App.settings.includeSteamContent
+                            buttonText: qsTr("Set location")
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeSteamContent(checked)
+                                App.installedListModel.reset()
+                            }
+                            onButtonPressed: folderDialogSteamLocation.open()
+
+                            FolderDialog {
+                                id: folderDialogSteamLocation
+                                currentFolder: App.globalVariables.steamWorkshopPath
+                                onAccepted: App.settings.setSteamWorkshopPath(folderDialogSteamLocation.selectedFolder)
                             }
                         }
-                    }
+                        SettingsContentFolder {
+                            objectName: "settingUserContent"
+                            headline: qsTr("Your own content")
+                            path: App.util.toLocal(App.globalVariables.localStoragePath)
+                            isChecked: App.settings.includeUserContent
+                            buttonText: qsTr("Set location")
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeUserContent(checked)
+                                App.installedListModel.reset()
+                            }
+                            onButtonPressed: folderDialogSaveLocation.open()
 
-                    Text {
-                        id: txtDirChangesInfo
-
-                        text: {
-                            let text = qsTr("Important: Changing this directory has no effect on the workshop download path. ScreenPlay only supports having one content folder! Example Steam paths:\n")
-                            if (App.globalVariables.isSteamVersion()) {
-                                text += "\n    C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\672870\\"
-                                text += "\n    F:\\SteamLibrary\\steamapps\\\workshop\\content\\672870\\"
+                            FolderDialog {
+                                id: folderDialogSaveLocation
+                                currentFolder: App.globalVariables.localStoragePath
+                                onAccepted: App.settings.setLocalStoragePath(folderDialogSaveLocation.selectedFolder)
                             }
                         }
-
-                        color: Qt.darker(Material.foreground)
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        font.pointSize: 10
-                        font.family: App.settings.font
-                        height: App.globalVariables.isSteamVersion() ? 70 : 30
-
-                        anchors {
-                            right: parent.right
-                            rightMargin: 10
-                            left: parent.left
-                            leftMargin: 20
+                        SettingsContentFolder {
+                            objectName: "settingExampleContent"
+                            headline: qsTr("Example content")
+                            path: App.util.toLocal(App.globalVariables.examplesPath())
+                            isChecked: App.settings.includeExampleContent
+                            onCheckboxChanged: function (checked) {
+                                App.settings.setIncludeExampleContent(checked)
+                                App.installedListModel.reset()
+                            }
                         }
                     }
 
@@ -253,6 +481,7 @@ Item {
             }
 
             SettingsPage {
+                id: pageWallpaper
 
                 header: SettingsHeader {
                     id: headerPerformance
@@ -267,6 +496,8 @@ Item {
                     spacing: 20
 
                     SettingsCheckbox {
+                        id: settingStartMuted
+
                         headline: qsTr("Start Wallpaper Muted")
                         description: qsTr("Defaults to a muted wallpaper. You can always change this at a alter date in the Configure Content menu.")
                         isChecked: App.settings.startWallpaperMuted
@@ -423,16 +654,110 @@ Item {
                                 }
                             }
                             onActivated: {
-                                App.settings.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue);
+                                App.settings.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue)
                                 // Apply immediately to every running wallpaper process.
                                 App.screenPlayManager.setWallpaperFpsLimit(cbWallpaperFpsLimit.comboBox.currentValue)
                             }
                         }
                     }
+
+                    SettingsHorizontalSeperator {}
+
+                    SettingsComboBox {
+                        id: settingsWidgetTheme
+
+                        objectName: "cbWidgetTheme"
+                        headline: qsTr("Widget theme")
+                        description: qsTr("Dark or light widgets, applied live. Follow system switches with your operating system's dark mode.")
+                        comboBox {
+                            Component.onCompleted: comboBox.currentIndex = comboBox.indexOfValue(App.settings.widgetTheme)
+                            model: ListModel {
+                                ListElement {
+                                    value: Settings.Theme.Dark
+                                    text: qsTr("Dark")
+                                }
+                                ListElement {
+                                    value: Settings.Theme.Light
+                                    text: qsTr("Light")
+                                }
+                                ListElement {
+                                    value: Settings.Theme.System
+                                    text: qsTr("Follow system")
+                                }
+                            }
+                            onActivated: {
+                                App.settings.setWidgetTheme(settingsWidgetTheme.comboBox.currentValue)
+                            }
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    RowLayout {
+                        id: settingWidgetCornerRadius
+
+                        width: parent.width
+                        spacing: 20
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 20
+                            spacing: 6
+
+                            Text {
+                                text: qsTr("Widget corner radius")
+                                color: Material.foreground
+                                font.family: App.settings.font
+                                font.pointSize: 12
+                            }
+
+                            Text {
+                                text: Qt.platform.os === "windows" ? qsTr("Rounds the corners of every widget, applied live. Windows only blurs the widget background at 0, 4 and 8 px; other values show it without blur.") : qsTr("Rounds the corners of every widget, applied live.")
+                                color: Material.theme === Material.Light ? Qt.lighter(Material.foreground) : Qt.darker(Material.foreground)
+                                font.family: App.settings.font
+                                font.pointSize: 10
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Slider {
+                            id: sliderWidgetCornerRadius
+                            objectName: "sliderWidgetCornerRadius"
+                            from: 0
+                            to: 32
+                            stepSize: 1
+                            snapMode: Slider.SnapAlways
+                            value: App.settings.widgetCornerRadius
+                            Layout.preferredWidth: 200
+                            onMoved: App.settings.setWidgetCornerRadius(value)
+                        }
+
+                        Text {
+                            text: qsTr("%1 px").arg(sliderWidgetCornerRadius.value)
+                            color: Material.foreground
+                            font.family: App.settings.font
+                            font.pointSize: 11
+                            horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 44
+                            Layout.rightMargin: 20
+                        }
+                    }
                 }
             }
 
+            SettingsAccounts {
+                id: pageAccounts
+
+                modalSource: root.modalSource
+            }
+
+            SettingsPhone {
+                id: pagePhone
+            }
+
             SettingsPage {
+                id: pageGodot
 
                 header: SettingsHeader {
                     id: headerGodot
@@ -548,6 +873,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     RowLayout {
+                        id: settingGodot3DScale
+
                         width: parent.width
                         spacing: 20
 
@@ -648,6 +975,7 @@ Item {
             }
 
             SettingsPage {
+                id: pageLicense
 
                 header: SettingsHeader {
                     id: headerLicense
@@ -749,6 +1077,7 @@ Item {
 
                     SettingsButton {
                         visible: !App.settings.isDeployVersion
+                        Layout.fillWidth: true
                         headline: qsTr("Open License File Location")
                         description: qsTr("Opens the folder containing your ScreenPlay license file in Windows Explorer.")
                         buttonText: qsTr("Open Folder")
@@ -770,7 +1099,7 @@ Item {
                             spacing: 15
 
                             Text {
-                                text: App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("ScreenPlay Premium Benefits")
+                                text: App.globalVariables.isProFreeDuringBeta() ? qsTr("ScreenPlay Pro is free during the beta") : App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? qsTr("Thank you for supporting ScreenPlay!") : qsTr("ScreenPlay Premium Benefits")
                                 color: App.globalVariables.isProVersion() || App.globalVariables.isUltraVersion() ? Material.color(Material.LightGreen) : Material.foreground
                                 font.family: App.settings.font
                                 font.pointSize: 14
@@ -939,6 +1268,7 @@ Item {
             }
 
             SettingsPage {
+                id: pageAbout
 
                 header: SettingsHeader {
                     id: headerAbout
@@ -1085,6 +1415,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsButton {
+                        id: settingVersion
+
                         icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_launch.svg"
                         headline: qsTr("Version")
                         description: App.settings.buildInfos
@@ -1095,6 +1427,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsButton {
+                        id: settingThirdParty
+
                         headline: qsTr("Third Party Software")
                         description: qsTr("ScreenPlay would not be possible without the work of others. A big thank you to: ")
                         buttonText: qsTr("Licenses")
@@ -1119,11 +1453,13 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsButton {
+                        id: settingLogs
+
                         headline: qsTr("Logs")
                         description: qsTr("If your ScreenPlay missbehaves this is a good way to look for answers. This shows all logs and warning during runtime.")
                         buttonText: qsTr("Show Logs")
                         onButtonPressed: {
-                            const logsPath = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/ScreenPlay/Logs"
+                            const logsPath = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/ScreenPlay/Logs";
                             App.util.openFolderInExplorer(logsPath)
                         }
                     }
@@ -1131,6 +1467,8 @@ Item {
                     SettingsHorizontalSeperator {}
 
                     SettingsButton {
+                        id: settingDataProtection
+
                         headline: qsTr("Data Protection")
                         description: qsTr("We use you data very carefully to improve ScreenPlay. We do not sell or share this (anonymous) information with others!")
                         buttonText: qsTr("Privacy")

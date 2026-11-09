@@ -170,6 +170,24 @@ void ProjectSettingsListModel::setValueAtIndex(const int row, const QString& key
 }
 
 /*!
+    \brief Sets only the \c value field of the setting \a key in \a category,
+           keeping its type, range and label.
+*/
+bool ProjectSettingsListModel::setValue(const QString& category, const QString& key, const QJsonValue& value)
+{
+    for (qsizetype row = 0; row < m_projectSettings.size(); ++row) {
+        SettingsItem& item = m_projectSettings[row];
+        if (item.m_isHeadline || item.m_category != category || item.m_name != key)
+            continue;
+        item.m_value.insert("value", value);
+        emit dataChanged(index(row, 0), index(row, 0), { ValueRole });
+        return true;
+    }
+    qCWarning(projectSettings) << "No setting" << key << "in category" << category;
+    return false;
+}
+
+/*!
     \brief .
 */
 int ProjectSettingsListModel::rowCount(const QModelIndex& parent) const

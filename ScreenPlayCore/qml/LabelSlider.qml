@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls.Material 2.0 as QQCM
+import QtQuick.Controls.Material as QQCM
 import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import ScreenPlay

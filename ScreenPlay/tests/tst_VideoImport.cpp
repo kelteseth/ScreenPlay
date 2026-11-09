@@ -114,7 +114,7 @@ private slots:
     {
         m_h264Video = QString(SCREENPLAY_SOURCE_DIR) + "/Content/wallpaper_video_nebula_h264/mantissa.xyz_loop_072.mp4";
         m_webmVideo = QString(SCREENPLAY_SOURCE_DIR) + "/Content/wallpaper_video_astronaut_vp9/mantissa.xyz_loop_075.webm";
-        m_av1Video = QString(SCREENPLAY_SOURCE_DIR) + "/Content/wallpaper_video_shapes_av1/Mantissa.Xyz Loop 091.mkv";
+        m_av1Video = QString(SCREENPLAY_SOURCE_DIR) + "/ScreenPlay/tests/videos/Mantissa.Xyz Loop 091.mkv";
 
         m_tmpDir = ScreenPlay::createTestTmpDir("VideoImport");
         QVERIFY2(!m_tmpDir.isEmpty(), "Failed to create test tmp dir");

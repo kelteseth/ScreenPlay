@@ -63,7 +63,35 @@ Item {
     property real contentUpdateProgress: 0
     property int contentUpdateStatus: 0
     property var itemFiles: []
+    // itemFiles carries a "change" per file once the own copy is compared with the download.
+    property bool filesCompared: false
+    readonly property var fileChangeCounts: {
+        const counts = {
+            "added": 0,
+            "changed": 0,
+            "removed": 0
+        }
+        for (const file of root.itemFiles) {
+            if (file["change"] in counts)
+                counts[file["change"]]++
+        }
+        return counts
+    }
+    readonly property bool hasFileChanges: root.fileChangeCounts.added + root.fileChangeCounts.changed + root.fileChangeCounts.removed > 0
+    readonly property string fileChangeSummary: {
+        const parts = []
+        if (root.fileChangeCounts.added > 0)
+            parts.push(qsTr("%n added", "", root.fileChangeCounts.added))
+        if (root.fileChangeCounts.changed > 0)
+            parts.push(qsTr("%n changed", "", root.fileChangeCounts.changed))
+        if (root.fileChangeCounts.removed > 0)
+            parts.push(qsTr("%n removed", "", root.fileChangeCounts.removed))
+        return parts.length > 0 ? parts.join(" · ") : qsTr("No changes")
+    }
     property string installPath: ""
+    property string ownCopyPath: ""
+    property bool isCreatingOwnCopy: false
+    property bool ownCopyFailed: false
 
     readonly property bool isEditMode: root.state === "edit"
 
@@ -95,10 +123,45 @@ Item {
     }
 
     function loadInstalledFiles(): void {
-        const fileList = root.steamWorkshop.itemOps.getItemFileList(root.publishedFileID)
-        root.itemFiles = fileList
         const installInfo = root.steamWorkshop.itemOps.getItemInstallInfo(root.publishedFileID)
         root.installPath = installInfo["path"] ?? ""
+        root.ownCopyPath = root.steamWorkshop.itemOps.ownCopyPath(root.publishedFileID)
+        // Steam's preview URL changes only after its servers have processed an update.
+        const localPreview = root.ownCopyPath !== "" ? root.steamWorkshop.itemOps.ownCopyPreviewUrl(root.ownCopyPath) : ""
+        if (localPreview.toString() !== "")
+            root.previewImageUrl = localPreview
+        if (root.ownCopyPath !== "" && root.installPath !== "") {
+            root.steamWorkshop.itemOps.requestFileChanges(root.publishedFileID, root.ownCopyPath, root.installPath)
+            return
+        }
+        root.filesCompared = false
+        root.itemFiles = root.steamWorkshop.itemOps.getFolderFileList(root.ownCopyPath !== "" ? root.ownCopyPath : root.installPath)
+    }
+
+    function changeColor(change: string): color {
+        switch (change) {
+        case "added":
+            return Material.color(Material.Green, Material.Shade300)
+        case "changed":
+            return Material.color(Material.Amber, Material.Shade300)
+        case "removed":
+            return Material.color(Material.Red, Material.Shade300)
+        default:
+            return Material.foreground
+        }
+    }
+
+    function changeMarker(change: string): string {
+        switch (change) {
+        case "added":
+            return "+"
+        case "changed":
+            return "~"
+        case "removed":
+            return "−"
+        default:
+            return ""
+        }
     }
 
     function getUpdateStatusText(status: int): string {
@@ -176,6 +239,8 @@ Item {
             root.followerCount = detail.followerCount
             root.uniqueWebsiteViews = detail.uniqueWebsiteViews
             root.numChildren = detail.numChildren
+            if (detail.previewUrl !== "")
+                root.previewImageUrl = detail.previewUrl
             root.isLoading = false
             root.isSubscribed = root.steamWorkshop.itemOps.isSubscribed(root.publishedFileID)
             root.loadInstalledFiles()
@@ -207,15 +272,42 @@ Item {
             }
         }
 
-        function onWorkshopItemContentUpdated(success: bool, publishedFileID: var): void {
+        function onWorkshopItemContentUpdated(success: bool, publishedFileID: var, eResult: int): void {
             if (publishedFileID !== root.publishedFileID)
                 return
             root.isContentUpdating = false
             root.contentUpdateProgress = 0
             contentUpdateTimer.stop()
             if (success) {
-                root.loadInstalledFiles()
+                root.steamWorkshop.itemOps.requestProfileItemDetails(root.publishedFileID)
+            } else {
+                errorDialog.errorCode = eResult
+                errorDialog.open()
             }
+        }
+
+        function onOwnCopyCreated(success: bool, publishedFileID: var): void {
+            if (publishedFileID !== root.publishedFileID)
+                return
+            root.isCreatingOwnCopy = false
+            root.ownCopyFailed = !success
+            root.loadInstalledFiles()
+        }
+
+        function onFileChangesReady(publishedFileID: var, files: var): void {
+            if (publishedFileID !== root.publishedFileID)
+                return
+            root.itemFiles = files
+            root.filesCompared = true
+        }
+    }
+
+    // A subscribe only starts the download, the folder exists once this fires.
+    Connections {
+        target: root.steamWorkshop
+
+        function onWorkshopItemInstalled(): void {
+            root.loadInstalledFiles()
         }
     }
 
@@ -250,11 +342,11 @@ Item {
                 }
                 GradientStop {
                     position: 0.5
-                    color: Qt.rgba(Material.backgroundColor.r, Material.backgroundColor.g, Material.backgroundColor.b, 0.85)
+                    color: Qt.rgba(root.Material.backgroundColor.r, root.Material.backgroundColor.g, root.Material.backgroundColor.b, 0.85)
                 }
                 GradientStop {
                     position: 1.0
-                    color: Material.backgroundColor
+                    color: root.Material.backgroundColor
                 }
             }
         }
@@ -400,10 +492,10 @@ Item {
             }
 
             Button {
-                visible: root.installPath !== ""
+                visible: root.ownCopyPath !== "" || root.installPath !== ""
                 text: qsTr("Open Folder")
                 icon.source: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_open_in_new.svg"
-                onClicked: Qt.openUrlExternally("file:///" + root.installPath)
+                onClicked: Qt.openUrlExternally("file:///" + (root.ownCopyPath !== "" ? root.ownCopyPath : root.installPath))
             }
 
             Button {
@@ -499,46 +591,50 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
-
-                    StatCard {
-                        title: qsTr("Subscriptions")
-                        value: root.subscriptionCount.toLocaleString()
-                        iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_download.svg"
-                        Layout.fillWidth: true
-                    }
-
-                    StatCard {
-                        title: qsTr("Favorites")
-                        value: root.favoriteCount.toLocaleString()
-                        iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_thumb_up.svg"
-                        Layout.fillWidth: true
-                    }
-
-                    StatCard {
-                        title: qsTr("Views")
-                        value: root.uniqueWebsiteViews.toLocaleString()
-                        iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_open_in_new.svg"
-                        Layout.fillWidth: true
-                    }
-
-                    StatCard {
-                        title: qsTr("Votes")
-                        value: "👍 " + root.votesUp + "  👎 " + root.votesDown
-                        iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_thumb_up.svg"
-                        Layout.fillWidth: true
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
                     spacing: 16
 
-                    // Left column: Description + Details
+                    // Left column: stats, Description, Tags, Details
+                    // Equal preferred widths split the row in half; content widths would not.
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1
                         Layout.alignment: Qt.AlignTop
                         spacing: 16
+
+                        GridLayout {
+                            columns: 2
+                            Layout.fillWidth: true
+                            rowSpacing: 10
+                            columnSpacing: 10
+
+                            StatCard {
+                                title: qsTr("Subscriptions")
+                                value: root.subscriptionCount.toLocaleString()
+                                iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_download.svg"
+                                Layout.fillWidth: true
+                            }
+
+                            StatCard {
+                                title: qsTr("Favorites")
+                                value: root.favoriteCount.toLocaleString()
+                                iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_thumb_up.svg"
+                                Layout.fillWidth: true
+                            }
+
+                            StatCard {
+                                title: qsTr("Views")
+                                value: root.uniqueWebsiteViews.toLocaleString()
+                                iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_open_in_new.svg"
+                                Layout.fillWidth: true
+                            }
+
+                            StatCard {
+                                title: qsTr("Votes")
+                                value: "👍 " + root.votesUp + "  👎 " + root.votesDown
+                                iconSource: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_thumb_up.svg"
+                                Layout.fillWidth: true
+                            }
+                        }
 
                         SPCore.ImageBlurContainer {
                             Layout.fillWidth: true
@@ -584,114 +680,6 @@ Item {
                                 }
                             }
                         }
-
-                        SPCore.ImageBlurContainer {
-                            Layout.fillWidth: true
-                            implicitHeight: detailsColumn.implicitHeight + 30
-                            backgroundSource: backgroundImage
-                            flickable: scrollView
-                            stackView: root.stackView
-                            radius: 8
-
-                            ColumnLayout {
-                                id: detailsColumn
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    top: parent.top
-                                    margins: 15
-                                }
-                                spacing: 12
-
-                                Label {
-                                    text: qsTr("Details")
-                                    font.pointSize: 14
-                                    font.bold: true
-                                    color: Material.foreground
-                                }
-
-                                GridLayout {
-                                    columns: 2
-                                    columnSpacing: 20
-                                    rowSpacing: 8
-                                    Layout.fillWidth: true
-
-                                    Label {
-                                        text: qsTr("File ID:")
-                                        color: Material.secondaryTextColor
-                                    }
-                                    Label {
-                                        text: root.publishedFileID
-                                        color: Material.foreground
-                                        Layout.fillWidth: true
-                                    }
-
-                                    Label {
-                                        text: qsTr("File Size:")
-                                        color: Material.secondaryTextColor
-                                    }
-                                    Label {
-                                        text: root.formatFileSize(root.totalFileSize > 0 ? root.totalFileSize : root.fileSize)
-                                        color: Material.foreground
-                                    }
-
-                                    Label {
-                                        text: qsTr("Created:")
-                                        color: Material.secondaryTextColor
-                                    }
-                                    Label {
-                                        text: root.formatDateTime(root.timeCreated)
-                                        color: Material.foreground
-                                    }
-
-                                    Label {
-                                        text: qsTr("Updated:")
-                                        color: Material.secondaryTextColor
-                                    }
-                                    Label {
-                                        text: root.formatDateTime(root.timeUpdated)
-                                        color: Material.foreground
-                                    }
-
-                                    Label {
-                                        text: qsTr("Visibility:")
-                                        color: Material.secondaryTextColor
-                                    }
-                                    RowLayout {
-                                        ComboBox {
-                                            visible: root.isEditMode
-                                            model: [qsTr("Public"), qsTr("Friends Only"), qsTr("Private"), qsTr("Unlisted")]
-                                            currentIndex: root.editVisibility
-                                            onActivated: index => root.editVisibility = index
-                                            Layout.preferredWidth: 140
-                                        }
-                                        Label {
-                                            visible: !root.isEditMode
-                                            text: root.getVisibilityText(root.visibility)
-                                            color: Material.foreground
-                                        }
-                                    }
-
-                                    Label {
-                                        text: qsTr("Followers:")
-                                        color: Material.secondaryTextColor
-                                        visible: root.followerCount > 0
-                                    }
-                                    Label {
-                                        text: root.followerCount.toLocaleString()
-                                        color: Material.foreground
-                                        visible: root.followerCount > 0
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Right column: Tags + Files
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 16
 
                         SPCore.ImageBlurContainer {
                             Layout.fillWidth: true
@@ -811,6 +799,116 @@ Item {
 
                         SPCore.ImageBlurContainer {
                             Layout.fillWidth: true
+                            implicitHeight: detailsColumn.implicitHeight + 30
+                            backgroundSource: backgroundImage
+                            flickable: scrollView
+                            stackView: root.stackView
+                            radius: 8
+
+                            ColumnLayout {
+                                id: detailsColumn
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: parent.top
+                                    margins: 15
+                                }
+                                spacing: 12
+
+                                Label {
+                                    text: qsTr("Details")
+                                    font.pointSize: 14
+                                    font.bold: true
+                                    color: Material.foreground
+                                }
+
+                                GridLayout {
+                                    columns: 2
+                                    columnSpacing: 20
+                                    rowSpacing: 8
+                                    Layout.fillWidth: true
+
+                                    Label {
+                                        text: qsTr("File ID:")
+                                        color: Material.secondaryTextColor
+                                    }
+                                    Label {
+                                        text: root.publishedFileID
+                                        color: Material.foreground
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Label {
+                                        text: qsTr("File Size:")
+                                        color: Material.secondaryTextColor
+                                    }
+                                    Label {
+                                        text: root.formatFileSize(root.totalFileSize > 0 ? root.totalFileSize : root.fileSize)
+                                        color: Material.foreground
+                                    }
+
+                                    Label {
+                                        text: qsTr("Created:")
+                                        color: Material.secondaryTextColor
+                                    }
+                                    Label {
+                                        text: root.formatDateTime(root.timeCreated)
+                                        color: Material.foreground
+                                    }
+
+                                    Label {
+                                        text: qsTr("Updated:")
+                                        color: Material.secondaryTextColor
+                                    }
+                                    Label {
+                                        text: root.formatDateTime(root.timeUpdated)
+                                        color: Material.foreground
+                                    }
+
+                                    Label {
+                                        text: qsTr("Visibility:")
+                                        color: Material.secondaryTextColor
+                                    }
+                                    RowLayout {
+                                        ComboBox {
+                                            visible: root.isEditMode
+                                            model: [qsTr("Public"), qsTr("Friends Only"), qsTr("Private"), qsTr("Unlisted")]
+                                            currentIndex: root.editVisibility
+                                            onActivated: index => root.editVisibility = index
+                                            Layout.preferredWidth: 140
+                                        }
+                                        Label {
+                                            visible: !root.isEditMode
+                                            text: root.getVisibilityText(root.visibility)
+                                            color: Material.foreground
+                                        }
+                                    }
+
+                                    Label {
+                                        text: qsTr("Followers:")
+                                        color: Material.secondaryTextColor
+                                        visible: root.followerCount > 0
+                                    }
+                                    Label {
+                                        text: root.followerCount.toLocaleString()
+                                        color: Material.foreground
+                                        visible: root.followerCount > 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Right column: Files, as tall as the left column
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        spacing: 16
+
+                        SPCore.ImageBlurContainer {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             implicitHeight: filesColumn.implicitHeight + 30
                             backgroundSource: backgroundImage
                             flickable: scrollView
@@ -839,8 +937,9 @@ Item {
                                     }
 
                                     Label {
+                                        objectName: "fileChangeSummary"
                                         visible: root.itemFiles.length > 0
-                                        text: root.itemFiles.length + " " + qsTr("files")
+                                        text: root.filesCompared ? root.fileChangeSummary : qsTr("%n file(s)", "", root.itemFiles.length)
                                         font.pointSize: 10
                                         color: Material.secondaryTextColor
                                     }
@@ -866,21 +965,92 @@ Item {
                                     }
                                 }
 
-                                Button {
-                                    visible: root.installPath !== "" && !root.isContentUpdating
-                                    text: qsTr("Update Workshop Content")
-                                    icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_upload.svg"
-                                    highlighted: true
+                                RowLayout {
+                                    visible: root.ownCopyPath !== ""
                                     Layout.fillWidth: true
-                                    onClicked: changeNoteDialog.open()
+                                    spacing: 8
+
+                                    SPCore.ContentSourceBadge {
+                                        readOnly: false
+                                    }
+
+                                    Label {
+                                        objectName: "ownCopyPathLabel"
+                                        text: root.ownCopyPath
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                        color: Material.secondaryTextColor
+                                        font.pointSize: 9
+                                    }
+                                }
+
+                                RowLayout {
+                                    visible: root.installPath !== ""
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    SPCore.ContentSourceBadge {
+                                        readOnly: true
+                                    }
+
+                                    Label {
+                                        text: root.installPath
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                        color: Material.secondaryTextColor
+                                        font.pointSize: 9
+                                    }
                                 }
 
                                 Label {
-                                    visible: root.installPath === "" && root.itemFiles.length === 0
-                                    text: qsTr("Item not installed locally. Subscribe to see and update the files.")
+                                    objectName: "contentSourceHint"
+                                    text: {
+                                        if (root.ownCopyPath !== "" && root.filesCompared)
+                                            return qsTr("Edit your local copy in Installed, then publish it here. The files below show what your local copy changes compared to the Workshop download.")
+                                        if (root.ownCopyPath !== "")
+                                            return qsTr("Edit your local copy in Installed, then publish it here.")
+                                        if (root.installPath !== "")
+                                            return qsTr("You have no local copy on this PC. Steam replaces its Workshop download on every update, so it can't be edited or published. Copy it to your content to change it.")
+                                        return qsTr("You have no local copy on this PC. Subscribe to download the item, then copy it to your content to change it.")
+                                    }
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
                                     color: Material.secondaryTextColor
+                                    font.pointSize: 10
+                                }
+
+                                Button {
+                                    objectName: "updateContentButton"
+                                    visible: !root.isContentUpdating
+                                    // Without a download to compare with, changes are unknown, so it stays enabled.
+                                    enabled: root.ownCopyPath !== "" && (!root.filesCompared || root.hasFileChanges)
+                                    text: qsTr("Update Workshop Content")
+                                    icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_upload.svg"
+                                    highlighted: true
+                                    Layout.alignment: Qt.AlignHCenter
+                                    onClicked: changeNoteDialog.open()
+                                }
+
+                                Button {
+                                    objectName: "createOwnCopyButton"
+                                    visible: root.ownCopyPath === "" && root.installPath !== ""
+                                    enabled: !root.isCreatingOwnCopy
+                                    text: root.isCreatingOwnCopy ? qsTr("Copying...") : qsTr("Copy to My Content")
+                                    icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
+                                    Layout.fillWidth: true
+                                    onClicked: {
+                                        root.isCreatingOwnCopy = true
+                                        root.ownCopyFailed = false
+                                        root.steamWorkshop.itemOps.createOwnCopy(root.publishedFileID, root.itemTitle, root.itemDescription, root.itemTags)
+                                    }
+                                }
+
+                                Label {
+                                    visible: root.ownCopyFailed
+                                    text: qsTr("Could not copy the item to your content. Check that the content folder is writable and has enough free space.")
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                    color: Material.color(Material.Red)
                                     font.pointSize: 10
                                 }
 
@@ -892,15 +1062,28 @@ Item {
                                         required property var modelData
                                         required property int index
 
+                                        readonly property string change: fileDelegate.modelData["change"] ?? ""
+
                                         Layout.fillWidth: true
                                         spacing: 8
+
+                                        Label {
+                                            visible: root.filesCompared
+                                            text: root.changeMarker(fileDelegate.change)
+                                            color: root.changeColor(fileDelegate.change)
+                                            font.pointSize: 10
+                                            font.bold: true
+                                            horizontalAlignment: Text.AlignHCenter
+                                            Layout.preferredWidth: 12
+                                        }
 
                                         Label {
                                             text: fileDelegate.modelData["name"]
                                             elide: Text.ElideMiddle
                                             Layout.fillWidth: true
-                                            color: Material.foreground
+                                            color: root.changeColor(fileDelegate.change)
                                             font.pointSize: 10
+                                            font.strikeout: fileDelegate.change === "removed"
                                         }
 
                                         Label {
@@ -933,7 +1116,7 @@ Item {
         onAccepted: {
             root.isContentUpdating = true
             root.contentUpdateProgress = 0
-            root.steamWorkshop.itemOps.updateItemContent(root.publishedFileID, root.installPath, changeNoteField.text)
+            root.steamWorkshop.itemOps.updateItemContent(root.publishedFileID, changeNoteField.text)
         }
 
         ColumnLayout {
@@ -941,7 +1124,7 @@ Item {
             spacing: 12
 
             Label {
-                text: qsTr("Modify the files in the installed folder, then submit your changes here.")
+                text: qsTr("Publishes the files, title, description, tags and preview image of your local copy.")
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 color: Material.foreground
@@ -961,7 +1144,7 @@ Item {
             }
 
             Label {
-                text: qsTr("Content folder: %1").arg(root.installPath)
+                text: qsTr("Content folder: %1").arg(root.ownCopyPath)
                 color: Material.secondaryTextColor
                 font.pointSize: 10
                 wrapMode: Text.WordWrap

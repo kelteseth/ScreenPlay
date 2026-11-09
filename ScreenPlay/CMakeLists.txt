@@ -11,12 +11,14 @@ include(GenerateCMakeVariableHeader)
 set(SOURCES
     # cmake-format: sort
     src/app.cpp
+    src/contentusagestore.cpp
     src/create.cpp
     src/createimportvideo.cpp
     src/errormanager.cpp
     src/gifoptimizer.cpp
     src/globalvariables.cpp
     src/installedcontentdata.cpp
+    src/installedcontentmigrator.cpp
     src/installedlistfilter.cpp
     src/installedlistmodel.cpp
     src/monitorlistmodel.cpp
@@ -39,6 +41,7 @@ set(SOURCES
 set(HEADER
     # cmake-format: sort
     inc/public/ScreenPlay/app.h
+    inc/public/ScreenPlay/contentusagestore.h
     inc/public/ScreenPlay/create.h
     inc/public/ScreenPlay/createimportstates.h
     inc/public/ScreenPlay/createimportvideo.h
@@ -46,6 +49,7 @@ set(HEADER
     inc/public/ScreenPlay/gifoptimizer.h
     inc/public/ScreenPlay/globalvariables.h
     inc/public/ScreenPlay/installedcontentdata.h
+    inc/public/ScreenPlay/installedcontentmigrator.h
     inc/public/ScreenPlay/installedlistfilter.h
     inc/public/ScreenPlay/installedlistmodel.h
     inc/public/ScreenPlay/monitorlistmodel.h
@@ -71,7 +75,9 @@ set(QML
     qml/Community/CommunityNavItem.qml
     qml/Community/CommunityView.qml
     qml/Community/XMLNewsfeed.qml
+    qml/Components/ClosingOverlay.qml
     qml/Components/ErrorManagerPopup.qml
+    qml/Components/FreeDuringBetaButton.qml
     qml/Components/LineHandle.qml
     qml/Components/LineIndicator.qml
     qml/Components/ScreenPlayProPopup.qml
@@ -85,7 +91,17 @@ set(QML
     qml/ContentSettings/MonitorSelectionItem.qml
     qml/ContentSettings/MonitorsProjectSettingItem.qml
     qml/ContentSettings/SaveNotification.qml
+    qml/ContentSettings/SectionLabel.qml
+    qml/ContentSettings/SettingComboBox.qml
+    qml/ContentSettings/SettingHeadline.qml
+    qml/ContentSettings/SettingRow.qml
+    qml/ContentSettings/SettingSlider.qml
+    qml/ContentSettings/SettingValue.qml
     qml/ContentSettings/WallpaperFpsControl.qml
+    qml/ContentSettings/WallpaperSettingsPage.qml
+    qml/ContentSettings/WidgetDetailsPanel.qml
+    qml/ContentSettings/WidgetMinimap.qml
+    qml/ContentSettings/WidgetsSettingsPage.qml
     qml/Create/CreateSidebar.qml
     qml/Create/CreateView.qml
     qml/Create/StartInfo.qml
@@ -105,22 +121,34 @@ set(QML
     qml/Create/Wizards/QMLWidget.qml
     qml/Create/Wizards/WebsiteWallpaper.qml
     qml/Create/Wizards/WizardPage.qml
+    qml/Installed/ContentEditPopup.qml
+    qml/Installed/InstalledContentMigrationPopup.qml
     qml/Installed/InstalledDrawer.qml
     qml/Installed/InstalledItem.qml
     qml/Installed/InstalledNavigation.qml
     qml/Installed/InstalledView.qml
     qml/Installed/InstalledWelcomeScreen.qml
+    qml/Installed/ProjectSettingInspector.qml
+    qml/Installed/ProjectSettingRow.qml
+    qml/Installed/ProjectSettingsEditor.qml
+    qml/Installed/RemoveContentDialog.qml
     qml/LoggingCategories.qml
     qml/Navigation/ExitPopup.qml
     qml/Navigation/Navigation.qml
     qml/ScreenPlayMain.qml
+    qml/Settings/SettingsAccounts.qml
     qml/Settings/SettingsButton.qml
+    qml/Settings/SettingsCardBackground.qml
     qml/Settings/SettingsCheckbox.qml
     qml/Settings/SettingsComboBox.qml
+    qml/Settings/SettingsContentFolder.qml
     qml/Settings/SettingsExpander.qml
     qml/Settings/SettingsHeader.qml
     qml/Settings/SettingsHorizontalSeperator.qml
+    qml/Settings/SettingsNavigation.qml
     qml/Settings/SettingsPage.qml
+    qml/Settings/SettingsPhone.qml
+    qml/Settings/SettingsScrollAnimation.qml
     qml/Settings/SettingsView.qml
     qml/Workshop/WorkshopView.qml)
 
@@ -146,7 +174,10 @@ set(RESOURCES
     "legal/Qt LGPLv3.txt"
     assets/icons/app.ico
     assets/icons/app_macos.png
+    assets/icons/brand_apple.svg
     assets/icons/brand_godot.svg
+    assets/icons/brand_linux.svg
+    assets/icons/brand_windows.svg
     assets/icons/steam_default_avatar.png
     assets/images/first_startup_mask.png
     assets/images/installed_item_mask.png
@@ -238,6 +269,8 @@ find_package(
                Widgets
                WebSockets
                Svg
+               Multimedia
+               Sql
                Xml
                LinguistTools
                Test)
@@ -279,6 +312,10 @@ target_link_libraries(
            LibArchive::LibArchive
            ScreenPlayCoreLib
            ScreenPlayCoreLibplugin
+           ScreenPlaySysInfoLib
+           ScreenPlaySysInfoLibplugin
+           ScreenPlayIntegrationsLib
+           ScreenPlayIntegrationsLibplugin
            QArchive
            Threads::Threads
            QCoro6::Qml
@@ -289,7 +326,9 @@ target_link_libraries(
            Qt6::Concurrent
            Qt6::WebSockets
            Qt6::Svg
+           Qt6::Multimedia
            Qt6::QuickControls2
+           Qt6::Sql
            Qt6::Xml)
 
 if(${SCREENPLAY_STEAM})
@@ -335,6 +374,17 @@ if(${SCREENPLAY_TESTS})
                 Qt6::Test
                 Qt6::Quick)
 
+    # Embed qtquickcontrols2.conf at the resource ROOT so the GUI test renders with the same Material theme/font as ScreenPlayApp (see the
+    # note on the ScreenPlayApp qt_add_resources above). Without it QQuickStyle never finds the conf and the test falls back to Qt's
+    # defaults.
+    qt_add_resources(
+        tst_ScreenPlayGui
+        "quickcontrolsconf_guitest"
+        PREFIX
+        "/"
+        FILES
+        qtquickcontrols2.conf)
+
     # Generate CMakeVariables.h before building the GUI test
     generate_cmake_variable_header(tst_ScreenPlayGui)
     add_dependencies(tst_ScreenPlayGui ScreenPlayLib)
@@ -356,6 +406,22 @@ if(${SCREENPLAY_TESTS})
     target_link_libraries(tst_external_process PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
     generate_cmake_variable_header(tst_external_process)
     add_dependencies(tst_external_process ScreenPlayLib)
+
+    # Favorites and play history stored in SQLite.
+    qt_add_executable(tst_contentusagestore tests/tst_contentusagestore.cpp)
+    target_link_libraries(tst_contentusagestore PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_contentusagestore)
+    add_dependencies(tst_contentusagestore ScreenPlayLib)
+
+    qt_add_executable(tst_installedcontentmigrator tests/tst_installedcontentmigrator.cpp)
+    target_link_libraries(tst_installedcontentmigrator PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_installedcontentmigrator)
+    add_dependencies(tst_installedcontentmigrator ScreenPlayLib)
+
+    qt_add_executable(tst_installedlistfilter tests/tst_installedlistfilter.cpp)
+    target_link_libraries(tst_installedlistfilter PRIVATE ScreenPlayLib ScreenPlayLibplugin Qt6::Test)
+    generate_cmake_variable_header(tst_installedlistfilter)
+    add_dependencies(tst_installedlistfilter ScreenPlayLib)
 
     # SDK IPC unit tests - SDKConnection readyRead protocol parsing, sendMessage round-trip, and close() return-value regression coverage.
     qt_add_executable(tst_sdk tests/tst_sdk.cpp)
@@ -403,11 +469,11 @@ endif()
 
 if(WIN32)
     include(CopyRecursive)
-    set(FONTS_OUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/fonts)
+    set(FONTS_OUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/assets/fonts)
     file(MAKE_DIRECTORY ${FONTS_OUT_DIR})
     copy_recursive(${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts ${FONTS_OUT_DIR} "*.ttf")
     copy_recursive(${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts ${FONTS_OUT_DIR} "*.otf")
-    set(RESOURCES_DIR "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets")
+    set(RESOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/assets")
     file(MAKE_DIRECTORY ${RESOURCES_DIR})
 endif()
 
@@ -426,7 +492,7 @@ if(WIN32)
     target_sources(ScreenPlayApp PRIVATE ScreenPlay.rc)
 
     # Needed for the installscript.qs Windows entry
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app.ico ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COPYONLY)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app.ico ${CMAKE_CURRENT_BINARY_DIR} COPYONLY)
 
     # Disable console window on Windows
     # https://stackoverflow.com/questions/8249028/how-do-i-keep-my-qt-c-program-from-opening-a-console-in-windows
@@ -436,14 +502,14 @@ if(WIN32)
     file(GLOB files "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/ffmpeg/*")
 
     foreach(filename ${files})
-        configure_file(${filename} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COPYONLY)
+        configure_file(${filename} ${CMAKE_CURRENT_BINARY_DIR} COPYONLY)
     endforeach()
 
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 
-    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 endif()
 
 if(APPLE)
@@ -520,14 +586,25 @@ if(APPLE)
         COMMENT "Copying example content to macOS bundle")
 endif()
 
-# Copy Content folder next to the executable for dev builds
+# Copy Content folder next to the executable for dev builds. Its own target, not a post-build step: a running ScreenPlay locks the exe, the
+# link fails, and a post-build step would then never bring edited widgets over. The stamp makes it run only when a Content file changes;
+# CONFIGURE_DEPENDS picks up new files. If you delete the copied Content folder by hand, delete content_copy.stamp too.
 if(NOT APPLE)
+    file(
+        GLOB_RECURSE
+        SCREENPLAY_CONTENT_FILES
+        CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Content/*")
+    set(SCREENPLAY_CONTENT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/content_copy.stamp")
     add_custom_command(
-        TARGET ScreenPlayApp
-        POST_BUILD
+        OUTPUT "${SCREENPLAY_CONTENT_STAMP}"
         COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../Content"
                 "$<TARGET_FILE_DIR:ScreenPlayApp>/Content"
+        COMMAND ${CMAKE_COMMAND} -E touch "${SCREENPLAY_CONTENT_STAMP}"
+        DEPENDS ${SCREENPLAY_CONTENT_FILES}
         COMMENT "Copying example content to build directory")
+    add_custom_target(ScreenPlayContent ALL DEPENDS "${SCREENPLAY_CONTENT_STAMP}")
+    add_dependencies(ScreenPlayApp ScreenPlayContent)
 endif()
 
 # Must be set before qt_add_lrelease

@@ -12,8 +12,12 @@ Page {
     property string previewImagePath
     property real progress: 0
     property string name: "Headline"
-    property var steamStatus
+    property int steamStatus: Steam.EResult.K_EResultNone
     property int uploadState: 0 // EItemUpdateStatus enum
+    property string errorText
+
+    readonly property bool succeeded: root.steamStatus === Steam.EResult.K_EResultOK
+    readonly property bool failed: root.steamStatus !== Steam.EResult.K_EResultNone && !root.succeeded
 
     // Calculate effective progress: use byte progress if available, otherwise estimate from state
     readonly property real effectiveProgress: {
@@ -63,19 +67,6 @@ Page {
     height: 120
     padding: 10
     onPreviewImagePathChanged: img.source = Qt.resolvedUrl("file:///" + previewImagePath)
-    // Everything that is not OK is a fail. See steam_qt_enums_generated.h
-    // EResult: 0=None, 1=OK, 2=Fail, etc.
-    onSteamStatusChanged: {
-        // Handle success cases first (K_EResultNone=0, K_EResultOK=1)
-        if (steamStatus === Steam.EResult.K_EResultNone || steamStatus === Steam.EResult.K_EResultOK) {
-            root.contentItem.state = "uploadComplete"
-            return
-        }
-
-        // For errors, show a generic message with the error code
-        txtStatus.statusText = qsTr("Error: %1").arg(steamStatus)
-        root.contentItem.state = "error"
-    }
 
     background: Rectangle {
         radius: 4
@@ -90,7 +81,6 @@ Page {
 
     contentItem: Item {
         anchors.fill: parent
-        state: "base"
 
         Image {
             id: img
@@ -129,15 +119,23 @@ Page {
             }
 
             Text {
-                id: txtStatus
-
-                property string statusText: root.uploadStateText(root.uploadState)
-
-                text: qsTr("Status:") + " " + statusText
+                text: root.failed ? qsTr("Status: Failed") : root.succeeded ? qsTr("Status: Uploaded") : qsTr("Status: %1").arg(root.uploadStateText(root.uploadState))
                 verticalAlignment: Text.AlignVCenter
                 color: Material.primaryTextColor
                 font.pointSize: 11
                 opacity: 0.7
+            }
+
+            Label {
+                objectName: "uploadErrorText"
+                visible: root.failed
+                text: root.errorText
+                color: Material.color(Material.Red, Material.Shade300)
+                font.pointSize: 11
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                Layout.fillWidth: true
             }
 
             Item {
@@ -145,6 +143,7 @@ Page {
             }
 
             RowLayout {
+                visible: !root.failed
                 spacing: 8
                 Layout.fillWidth: true
 
@@ -164,17 +163,5 @@ Page {
                 }
             }
         }
-
-        states: [
-            State {
-                name: "uploading"
-            },
-            State {
-                name: "uploadComplete"
-            },
-            State {
-                name: "error"
-            }
-        ]
     }
 }

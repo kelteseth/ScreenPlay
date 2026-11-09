@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ugcquerybuilder.h"
+#include "steamtagarray.h"
 
 #include <QDebug>
 
@@ -155,6 +156,32 @@ UGCQueryBuilder& UGCQueryBuilder::withRequiredTags(const QStringList& tags)
     for (const auto& tag : tags) {
         if (!SteamUGC()->AddRequiredTag(m_handle, tag.toUtf8().constData()))
             qWarning() << "UGCQueryBuilder: AddRequiredTag failed for:" << tag;
+    }
+    return *this;
+}
+
+/*!
+    \brief Restricts results to items that carry at least one entry in \a tags.
+           An empty list is a no-op.
+*/
+UGCQueryBuilder& UGCQueryBuilder::withRequiredTagGroup(const QStringList& tags)
+{
+    if (tags.isEmpty())
+        return *this;
+    const SteamTagArray tagArray(tags);
+    if (!SteamUGC()->AddRequiredTagGroup(m_handle, tagArray.get()))
+        qWarning() << "UGCQueryBuilder: AddRequiredTagGroup failed for:" << tags;
+    return *this;
+}
+
+/*!
+    \brief Removes items that carry any entry in \a tags from the results.
+*/
+UGCQueryBuilder& UGCQueryBuilder::withExcludedTags(const QStringList& tags)
+{
+    for (const auto& tag : tags) {
+        if (!SteamUGC()->AddExcludedTag(m_handle, tag.toUtf8().constData()))
+            qWarning() << "UGCQueryBuilder: AddExcludedTag failed for:" << tag;
     }
     return *this;
 }

@@ -26,7 +26,53 @@ Item {
     Component.onCompleted: root.steamWorkshop.profile.requestUserItems()
 
     function refreshItems(): void {
-        root.steamWorkshop.profile.requestUserItems(gridView.headerItem.cbListType.currentValue, gridView.headerItem.cbSortOrder.currentValue)
+        const header = gridView.headerItem
+        const contentY = gridView.contentY
+        root.steamWorkshop.profile.requestUserItems(header.cbListType.currentValue, header.cbSortOrder.currentValue, header.filterTabs.requiredAnyTags, header.filterTabs.excludedTags)
+        // Clearing the model sends the grid back to the top.
+        gridView.contentY = contentY
+    }
+
+    // Published file IDs, as strings, whose own copy differs from the Workshop download.
+    property var unpublishedChanges: []
+
+    function checkUnpublishedChanges(): void {
+        root.steamWorkshop.itemOps.requestUnpublishedChanges(root.steamWorkshop.profile.workshopProfileListModel.ownItemIDs())
+    }
+
+    // The own copy is edited in Installed, which hides this page without popping it.
+    onVisibleChanged: {
+        if (root.visible)
+            root.checkUnpublishedChanges()
+    }
+    StackView.onActivated: root.checkUnpublishedChanges()
+
+    Connections {
+        target: root.steamWorkshop.profile.workshopProfileListModel
+
+        function onIsLoadingChanged(): void {
+            if (!root.steamWorkshop.profile.workshopProfileListModel.isLoading)
+                root.checkUnpublishedChanges()
+        }
+    }
+
+    // The item page publishes on top of this one, and the cards show its title and preview.
+    Connections {
+        target: root.steamWorkshop.itemOps
+
+        function onUnpublishedChangesReady(publishedFileIDs: list<string>): void {
+            root.unpublishedChanges = publishedFileIDs
+        }
+
+        function onWorkshopItemContentUpdated(success: bool): void {
+            if (success)
+                root.refreshItems()
+        }
+
+        function onWorkshopItemMetadataUpdated(success: bool): void {
+            if (success)
+                root.refreshItems()
+        }
     }
 
     focus: true
@@ -56,11 +102,11 @@ Item {
                 }
                 GradientStop {
                     position: 0.7
-                    color: Qt.rgba(Material.backgroundColor.r, Material.backgroundColor.g, Material.backgroundColor.b, 0.85)
+                    color: Qt.rgba(root.Material.backgroundColor.r, root.Material.backgroundColor.g, root.Material.backgroundColor.b, 0.85)
                 }
                 GradientStop {
                     position: 1.0
-                    color: Material.backgroundColor
+                    color: root.Material.backgroundColor
                 }
             }
         }
@@ -100,8 +146,9 @@ Item {
 
             property alias cbListType: cbListType
             property alias cbSortOrder: cbSortOrder
+            property alias filterTabs: filterTabs
 
-            height: 90 + 20 // navigation bar + top margin
+            height: 139 + 20 // navigation bar + top margin
             width: gridView.width - gridView.anchors.leftMargin
 
             SPCore.ImageBlurContainer {
@@ -110,7 +157,7 @@ Item {
                 flickable: gridView
                 stackView: root.stackView
                 width: parent.width
-                height: 70
+                height: 119
                 radius: 8
                 clip: true
 
@@ -120,10 +167,36 @@ Item {
                     left: parent.left
                 }
 
+                Rectangle {
+                    id: filterDivider
+                    y: 70
+                    width: parent.width
+                    height: 1
+                    color: Material.dividerColor
+                }
+
+                WorkshopFilterTabs {
+                    id: filterTabs
+                    namePrefix: "profile"
+                    onFilterSelected: root.refreshItems()
+
+                    anchors {
+                        top: filterDivider.bottom
+                        horizontalCenter: parent.horizontalCenter
+                        bottom: parent.bottom
+                    }
+                }
+
                 RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 8
+                    height: 54
                     spacing: 12
+
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 8
+                    }
 
                     Button {
                         id: backButton
@@ -161,6 +234,7 @@ Item {
                         }
 
                         Label {
+                            objectName: "lblProfileSubscribers"
                             text: root.steamWorkshop.profile.userTotalSubscriptions.toLocaleString() + " " + qsTr("Subscribers")
                             font.pointSize: 11
                             color: Qt.rgba(1, 1, 1, 0.7)
@@ -275,6 +349,7 @@ Item {
             additionalPreviewUrl: m_additionalPreviewUrl
             additionalPreviewWebpUrl: m_additionalPreviewWebpUrl
             subscriptionCount: m_subscriptionCount
+            hasUnpublishedChanges: m_isOwnItem && root.unpublishedChanges.includes(String(m_publishedFileID))
             itemIndex: index
             steamWorkshop: root.steamWorkshop
 
@@ -298,12 +373,19 @@ Item {
 
         footer: Item {
             width: parent.width
-            height: footerContent.implicitHeight + 40
+            // At least one screen tall, so a short result list leaves room to
+            // keep the filter tabs where they were.
+            height: Math.max(footerContent.implicitHeight + 40, gridView.height - Math.ceil(gridView.count / Math.max(1, Math.floor(gridView.width / gridView.cellWidth))) * gridView.cellHeight)
 
             ColumnLayout {
                 id: footerContent
-                anchors.centerIn: parent
                 spacing: 10
+
+                anchors {
+                    top: parent.top
+                    topMargin: 20
+                    horizontalCenter: parent.horizontalCenter
+                }
 
                 BusyIndicator {
                     Layout.alignment: Qt.AlignHCenter

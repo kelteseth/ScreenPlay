@@ -255,6 +255,21 @@ Dialog {
                 Layout.fillWidth: true
             }
             Button {
+                objectName: "copyErrorsButton"
+                text: copiedFeedback.running ? qsTr("Copied") : qsTr("Copy errors")
+                enabled: App.errorManager?.hasErrors ?? false
+                onClicked: {
+                    App.util.copyToClipboard(App.errorManager.errorsAsText())
+                    copiedFeedback.restart()
+                }
+
+                Timer {
+                    id: copiedFeedback
+                    interval: 2000
+                }
+            }
+
+            Button {
                 text: qsTr("Ask about it in the forums")
                 onClicked: Qt.openUrlExternally("https://forum.screen-play.app/")
             }

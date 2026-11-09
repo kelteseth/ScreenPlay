@@ -3,15 +3,23 @@
 #include "CMakeVariables.h"
 #include "core/qcoroprocess.h"
 
+#include <QBuffer>
 #include <QDesktopServices>
+#include <QDir>
+#include <QDirIterator>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QRandomGenerator>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QTemporaryDir>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(coreUtil, "screenplay.core.util")
 
@@ -64,16 +72,26 @@ std::optional<QJsonObject> Util::openJsonFileToObject(const QString& path) const
 */
 bool Util::writeJsonObjectToFile(const QString& absoluteFilePath, const QJsonObject& object, bool truncate)
 {
-    QFile configTmp;
-    configTmp.setFileName(absoluteFilePath);
-    QIODevice::OpenMode openMode;
+    // Truncating the real file in place leaves it empty or zero-filled when the
+    // system dies before the cache is flushed. QSaveFile syncs a temp file and
+    // swaps it in, so a crash keeps either the old or the new content.
     if (truncate) {
-        openMode = QIODevice::ReadWrite | QIODevice::Truncate;
-    } else {
-        openMode = QIODevice::ReadWrite | QIODevice::Append;
+        QSaveFile file(absoluteFilePath);
+        if (!file.open(QIODevice::WriteOnly)) {
+            qCWarning(coreUtil) << "Could not open out file!" << file.errorString();
+            return false;
+        }
+        file.write(QJsonDocument(object).toJson());
+        if (!file.commit()) {
+            qCWarning(coreUtil) << "Could not write" << absoluteFilePath << file.errorString();
+            return false;
+        }
+        return true;
     }
 
-    if (!configTmp.open(openMode)) {
+    QFile configTmp;
+    configTmp.setFileName(absoluteFilePath);
+    if (!configTmp.open(QIODevice::ReadWrite | QIODevice::Append)) {
         qCWarning(coreUtil) << "Could not open out file!" << configTmp.errorString();
         return false;
     }
@@ -285,6 +303,51 @@ QString Util::bundledExampleContentPath()
 }
 
 /*!
+  \brief Registers the fonts bundled with the manager (assets/fonts, or
+         Contents/Resources/fonts on macOS) with QFontDatabase, so its QML
+         renders in the font requested by qtquickcontrols2.conf instead of the
+         system default.
+
+  On Windows this costs about 110 MB of private memory per process: the
+  DirectWrite font database copies a font's data once per face
+  (QTBUG-140447), and Google Sans Flex has 18 named instances. The wallpaper
+  and widget processes therefore do not call it, since one runs per
+  wallpaper and widget.
+*/
+void Util::loadBundledFonts()
+{
+    const QString appDir = QGuiApplication::applicationDirPath();
+    const QStringList candidates {
+#if defined(Q_OS_MACOS)
+        appDir + "/../Resources/fonts/",
+#endif
+        appDir + "/assets/fonts/",
+    };
+    const auto found = std::ranges::find_if(candidates, [](const QString& path) {
+        const QDir dir(path);
+        return dir.exists() && !dir.isEmpty();
+    });
+    if (found == candidates.end()) {
+        qCWarning(coreUtil) << "Unable to find bundled fonts in:" << candidates;
+        return;
+    }
+    QDirIterator it(*found, { "*.ttf", "*.otf" }, QDir::Files);
+    while (it.hasNext())
+        QFontDatabase::addApplicationFont(it.next());
+}
+
+/*!
+  \brief Absolute path of the app's INI settings file, stored next to
+  profiles.json in AppLocalDataLocation. This is the single source of truth for
+  the app settings store, shared by every default place that used to read the
+  registry.
+*/
+QString Util::settingsFilePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/settings.ini");
+}
+
+/*!
   \brief Return .exe on windows, .app on osx otherwise empty string.
 */
 QString Util::executableAppEnding()
@@ -441,10 +504,12 @@ ScreenPlay::ContentTypes::SearchType Util::getSearchTypeFromInstalledType(const 
     using namespace ScreenPlay;
     switch (type) {
     case ContentTypes::InstalledType::GodotWallpaper:
-    case ContentTypes::InstalledType::HTMLWallpaper:
+        return ContentTypes::SearchType::Godot;
     case ContentTypes::InstalledType::QMLWallpaper:
+        return ContentTypes::SearchType::QML;
+    case ContentTypes::InstalledType::HTMLWallpaper:
     case ContentTypes::InstalledType::WebsiteWallpaper:
-        return ContentTypes::SearchType::Scene;
+        return ContentTypes::SearchType::HTML;
     case ContentTypes::InstalledType::VideoWallpaper:
     case ContentTypes::InstalledType::GifWallpaper:
         return ContentTypes::SearchType::Wallpaper;
@@ -536,6 +601,159 @@ QString Util::toLocal(const QString& urlString) const
 QString Util::toLocal(const QUrl& url) const
 {
     return url.toLocalFile();
+}
+
+/*!
+    \brief Reads the project.json in the given content folder into a QVariantMap
+           (title, description, file, tags, ...). Empty map if it cannot be read.
+*/
+QVariantMap Util::readProjectJson(const QUrl& projectFolder) const
+{
+    const auto jsonObjOpt = openJsonFileToObject(projectFolder.toLocalFile() + "/project.json");
+    if (!jsonObjOpt.has_value())
+        return { };
+    return jsonObjOpt.value().toVariantMap();
+}
+
+/*!
+    \brief Returns the path of \a file relative to \a projectFolder. Empty if
+           the file is outside of that folder.
+*/
+QString Util::projectRelativePath(const QUrl& projectFolder, const QUrl& file) const
+{
+    const QString relative = QDir(projectFolder.toLocalFile()).relativeFilePath(file.toLocalFile());
+    // On another drive relativeFilePath() returns the absolute path.
+    if (relative == ".." || relative.startsWith("../") || QDir::isAbsolutePath(relative))
+        return { };
+    return relative;
+}
+
+/*!
+    \brief Returns the \c fpsLimit from the project.json in \a projectFolder:
+           the highest frame rate the content needs. 0 when it sets none.
+*/
+int Util::projectFpsLimit(const QString& projectFolder) const
+{
+    const auto jsonObjOpt = openJsonFileToObject(projectFolder + "/project.json");
+    if (!jsonObjOpt.has_value())
+        return 0;
+    return std::max(0, jsonObjOpt.value().value("fpsLimit").toInt(0));
+}
+
+/*!
+    \brief Returns the frame rate cap a wallpaper renders at. 0 means unlimited.
+
+    A per-wallpaper choice (\a wallpaperFpsLimit >= 0) always wins. Otherwise
+    the global setting applies, capped by what the content says it needs
+    (\a projectFpsLimit), so slow content does not render at 144 Hz by default
+    while a lower global limit, for example to save battery, still holds.
+*/
+int Util::effectiveFpsLimit(int wallpaperFpsLimit, int globalFpsLimit, int projectFpsLimit) const
+{
+    if (wallpaperFpsLimit >= 0)
+        return wallpaperFpsLimit;
+    if (projectFpsLimit <= 0)
+        return globalFpsLimit;
+    if (globalFpsLimit <= 0)
+        return projectFpsLimit;
+    return std::min(globalFpsLimit, projectFpsLimit);
+}
+
+/*!
+    \brief Merges the given fields into the project.json in the given content
+           folder, preserving all other fields. Returns true on success.
+*/
+bool Util::writeProjectJson(const QUrl& projectFolder, const QVariantMap& fields)
+{
+    const QString path = projectFolder.toLocalFile() + "/project.json";
+    const auto jsonObjOpt = openJsonFileToObject(path);
+    if (!jsonObjOpt.has_value())
+        return false;
+
+    QJsonObject object = jsonObjOpt.value();
+    const QJsonObject patch = QJsonObject::fromVariantMap(fields);
+    for (auto it = patch.constBegin(); it != patch.constEnd(); ++it)
+        object[it.key()] = it.value();
+
+    return writeJsonObjectToFile(path, object, true);
+}
+
+/*!
+    \brief Stores an image file in the given content folder as preview.png,
+           replacing any existing one. Returns true on success.
+
+    The image is re-encoded, so a picked JPEG really becomes a PNG. If the
+    project has a previewThumbnail, that file is replaced with a 320x180 copy,
+    because the Installed list shows it instead of the preview.
+*/
+bool Util::setPreviewImage(const QUrl& sourceImage, const QUrl& projectFolder)
+{
+    const QString source = sourceImage.toLocalFile();
+    if (source.isEmpty() || !QFile::exists(source)) {
+        qCWarning(coreUtil) << "Preview image does not exist:" << sourceImage;
+        return false;
+    }
+
+    const QString destination = projectFolder.toLocalFile() + "/preview.png";
+
+    // Re-saving an already-captured preview.png onto itself: nothing to copy.
+    if (QFileInfo(source) == QFileInfo(destination))
+        return true;
+
+    // Decode fully before touching the destination so a bad source cannot
+    // leave a truncated preview.png behind.
+    const QImage image(source);
+    if (image.isNull()) {
+        qCWarning(coreUtil) << "Could not decode preview image:" << source;
+        return false;
+    }
+
+    // Overwrite in place rather than remove()+copy() so a QFileSystemWatcher on
+    // preview.png keeps firing - deleting the file would drop the watched path.
+    QFile dst(destination);
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        qCWarning(coreUtil) << "Could not open preview for writing:" << destination << dst.errorString();
+        return false;
+    }
+    if (!image.save(&dst, "PNG")) {
+        qCWarning(coreUtil) << "Could not write preview:" << destination << dst.errorString();
+        return false;
+    }
+
+    const auto project = openJsonFileToObject(projectFolder.toLocalFile() + "/project.json");
+    if (!project.has_value())
+        return false;
+    const QString thumbnailName = project->value("previewThumbnail").toString();
+    if (thumbnailName.isEmpty())
+        return true;
+
+    // project.json can come from the Workshop, so its file name must not lead
+    // out of the content folder.
+    const QFileInfo thumbnail(projectFolder.toLocalFile() + "/" + QFileInfo(thumbnailName).fileName());
+    // Older projects use one file for both, which has to stay full size.
+    if (thumbnail == QFileInfo(destination))
+        return true;
+
+    constexpr QSize thumbnailSize(320, 180);
+    const QImage scaled = image.scaled(thumbnailSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    const QPoint cropStart((scaled.width() - thumbnailSize.width()) / 2, (scaled.height() - thumbnailSize.height()) / 2);
+
+    // Encode before opening: the name may not be an image format at all, and
+    // opening would already have emptied that file.
+    QByteArray encoded;
+    QBuffer buffer(&encoded);
+    buffer.open(QIODevice::WriteOnly);
+    if (!scaled.copy(QRect(cropStart, thumbnailSize)).save(&buffer, thumbnail.suffix().toLatin1().constData(), 90)) {
+        qCWarning(coreUtil) << "Could not encode preview thumbnail:" << thumbnail.absoluteFilePath();
+        return false;
+    }
+
+    QFile thumbnailFile(thumbnail.absoluteFilePath());
+    if (!thumbnailFile.open(QIODevice::WriteOnly | QIODevice::Truncate) || thumbnailFile.write(encoded) != encoded.size()) {
+        qCWarning(coreUtil) << "Could not write preview thumbnail:" << thumbnail.absoluteFilePath() << thumbnailFile.errorString();
+        return false;
+    }
+    return true;
 }
 
 /*!

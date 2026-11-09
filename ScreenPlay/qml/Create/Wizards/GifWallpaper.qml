@@ -40,8 +40,12 @@ WizardPage {
             Layout.fillWidth: true
 
             ColumnLayout {
-                Layout.preferredHeight: root.width * 0.5
+                // Cap the preview so the wizard fits the dialog without scrolling.
+                Layout.preferredHeight: Math.min(root.width * 0.5, root.height * 0.6)
                 Layout.preferredWidth: root.width * 0.5
+                // Match the widget wizards' left column so the drop area ends up the
+                // same height as their image preview.
+                spacing: 20
 
                 Rectangle {
                     id: leftWrapper
@@ -99,11 +103,6 @@ WizardPage {
                         fillMode: Image.PreserveAspectCrop
                         source: root.file
                     }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 20
                 }
 
                 SPCore.FileSelector {

@@ -108,12 +108,23 @@ qt_add_qml_module(
     RESOURCES
     ${RESOURCES})
 
+# Add qtquickcontrols2.conf at the root resource path so QQuickStyle can find it. It only reads :/qtquickcontrols2.conf at the resource
+# root, not the module's /qt/qml prefix. Without this the wallpaper process ignores the Dark theme and font set there.
+qt_add_resources(
+    ScreenPlayWallpaperLib
+    "qtquickcontrols2"
+    PREFIX
+    "/"
+    FILES
+    qtquickcontrols2.conf)
+
 target_link_libraries(
     ScreenPlayWallpaperLib
     PUBLIC ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
            ScreenPlayCoreDesktopBackgroundLib
-           ScreenPlayWeatherLibplugin
+           ScreenPlayIntegrationsLibplugin
+           ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui
            Qt6::Widgets
@@ -130,23 +141,18 @@ endif()
 
 qt_add_executable(SPWallpaper main.cpp)
 target_compile_features(SPWallpaper PRIVATE cxx_std_23)
-target_link_libraries(SPWallpaper PRIVATE ScreenPlayWallpaperLib ScreenPlayWallpaperLibplugin)
+target_link_libraries(SPWallpaper PRIVATE ScreenPlayWallpaperLib ScreenPlayWallpaperLibplugin tester)
 
 if(WIN32)
-    target_link_libraries(
-        ScreenPlayWallpaperLib
-        PUBLIC ScreenPlayWallpaperWindowsIntegration
-               ScreenPlaySysInfoLibplugin
-               ScreenPlayCoreWindowsExtrasLib
-               sentry::sentry)
+    target_link_libraries(ScreenPlayWallpaperLib PUBLIC ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib sentry::sentry)
     target_compile_definitions(SPWallpaper PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
     target_compile_definitions(ScreenPlayWallpaperLib PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 
-    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 endif()
 
 if(UNIX AND NOT APPLE)
@@ -174,7 +180,7 @@ if(WIN32)
     # Disable console window on Windows
     # https://stackoverflow.com/questions/8249028/how-do-i-keep-my-qt-c-program-from-opening-a-console-in-windows
     set_property(TARGET SPWallpaper PROPERTY WIN32_EXECUTABLE true)
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/index.html COPYONLY)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_CURRENT_BINARY_DIR}/index.html COPYONLY)
 endif()
 
 # ##### USE CMAKE VARIABLES IN CODE #####

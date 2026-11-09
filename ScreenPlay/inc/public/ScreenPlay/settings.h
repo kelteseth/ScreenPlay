@@ -31,6 +31,8 @@ class Settings : public QObject {
     Q_PROPERTY(bool macReapplySpaces READ macReapplySpaces WRITE setMacReapplySpaces NOTIFY macReapplySpacesChanged FINAL)
     Q_PROPERTY(bool startWallpaperMuted READ startWallpaperMuted WRITE setStartWallpaperMuted NOTIFY startWallpaperMutedChanged FINAL)
     Q_PROPERTY(bool alwaysMinimize READ alwaysMinimize WRITE setAlwaysMinimize NOTIFY alwaysMinimizeChanged FINAL)
+    Q_PROPERTY(bool includeUserContent READ includeUserContent WRITE setIncludeUserContent NOTIFY includeUserContentChanged FINAL)
+    Q_PROPERTY(bool includeSteamContent READ includeSteamContent WRITE setIncludeSteamContent NOTIFY includeSteamContentChanged FINAL)
     Q_PROPERTY(bool includeExampleContent READ includeExampleContent WRITE setIncludeExampleContent NOTIFY includeExampleContentChanged FINAL)
     Q_PROPERTY(bool isDeployVersion READ isDeployVersion NOTIFY isDeployVersionChanged FINAL)
 
@@ -44,6 +46,8 @@ class Settings : public QObject {
     Q_PROPERTY(ScreenPlay::Godot::RenderingDriver godotRenderingDriver READ godotRenderingDriver WRITE setGodotRenderingDriver NOTIFY godotRenderingDriverChanged FINAL)
     Q_PROPERTY(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi READ graphicsApi WRITE setGraphicsApi NOTIFY graphicsApiChanged FINAL)
     Q_PROPERTY(int wallpaperFpsLimit READ wallpaperFpsLimit WRITE setWallpaperFpsLimit NOTIFY wallpaperFpsLimitChanged FINAL)
+    Q_PROPERTY(int widgetCornerRadius READ widgetCornerRadius WRITE setWidgetCornerRadius NOTIFY widgetCornerRadiusChanged FINAL)
+    Q_PROPERTY(ScreenPlay::Settings::Theme widgetTheme READ widgetTheme WRITE setWidgetTheme NOTIFY widgetThemeChanged FINAL)
 
     Q_PROPERTY(QString buildInfos READ buildInfos WRITE setBuildInfos NOTIFY buildInfosChanged FINAL)
     Q_PROPERTY(QString font READ font WRITE setFont NOTIFY fontChanged FINAL)
@@ -110,13 +114,21 @@ public:
     ScreenPlay::Godot::RenderingDriver godotRenderingDriver() const { return m_godotRenderingDriver; }
     ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi() const { return m_graphicsApi; }
     int wallpaperFpsLimit() const { return m_wallpaperFpsLimit; }
+    int widgetCornerRadius() const { return m_widgetCornerRadius; }
+    ScreenPlay::Settings::Theme widgetTheme() const { return m_widgetTheme; }
     ScreenPlay::Settings::DesktopEnvironment desktopEnvironment() const { return m_desktopEnvironment; }
     const QString& buildInfos() const { return m_buildInfos; }
     bool startWallpaperMuted() const { return m_startWallpaperMuted; }
     bool alwaysMinimize() const { return m_alwaysMinimize; }
+    bool includeUserContent() const { return m_includeUserContent; }
+    bool includeSteamContent() const { return m_includeSteamContent; }
     bool includeExampleContent() const { return m_includeExampleContent; }
     bool isDeployVersion() const { return m_isDeployVersion; }
     void writeDefaultProfiles();
+    bool initSteamInstalledPath();
+    bool contentMigrationPending() const { return m_contentMigrationPending; }
+    void finishContentMigration();
+    Q_INVOKABLE QString typicalSteamWorkshopPath() const;
 
     QVersionNumber getProfilesVersion() const;
 
@@ -146,7 +158,11 @@ signals:
     void godotRenderingDriverChanged(ScreenPlay::Godot::RenderingDriver godotRenderingDriver);
     void graphicsApiChanged(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi);
     void wallpaperFpsLimitChanged(int wallpaperFpsLimit);
+    void widgetCornerRadiusChanged(int widgetCornerRadius);
+    void widgetThemeChanged(ScreenPlay::Settings::Theme widgetTheme);
     void alwaysMinimizeChanged(bool alwaysMinimize);
+    void includeUserContentChanged(bool includeUserContent);
+    void includeSteamContentChanged(bool includeSteamContent);
     void includeExampleContentChanged(bool includeExampleContent);
     void isDeployVersionChanged(bool isDeployVersion);
 
@@ -156,6 +172,7 @@ public slots:
     void setupWidgetAndWindowPaths();
     bool retranslateUI();
 
+    QVariant qSetting(const QString& key, const QVariant& defaultValue = { }) const;
     void setqSetting(const QString& key, const QVariant& value);
     void setAutostart(bool autostart);
     void setHighPriorityStart(bool highPriorityStart);
@@ -177,14 +194,16 @@ public slots:
     void setGodotRenderingDriver(ScreenPlay::Godot::RenderingDriver godotRenderingDriver);
     void setGraphicsApi(ScreenPlay::ScreenPlayEnums::GraphicsApi graphicsApi);
     void setWallpaperFpsLimit(int wallpaperFpsLimit);
+    void setWidgetCornerRadius(int widgetCornerRadius);
+    void setWidgetTheme(ScreenPlay::Settings::Theme widgetTheme);
     void setAlwaysMinimize(bool alwaysMinimize);
+    void setIncludeUserContent(bool includeUserContent);
+    void setIncludeSteamContent(bool includeSteamContent);
     void setIncludeExampleContent(bool includeExampleContent);
+    void setSteamWorkshopPath(QUrl steamWorkshopPath);
 
 private:
     void setupInstalledPath();
-    void initSteamInstalledPath();
-    QString findSteamPath();
-    void initStandaloneStoragePath();
     QString fixLanguageCode(const QString& languageCode);
 
 private:
@@ -201,6 +220,9 @@ private:
     bool m_silentStart { false };
     bool m_anonymousTelemetry { true };
     bool m_alwaysMinimize { false };
+    bool m_contentMigrationPending { false };
+    bool m_includeUserContent { true };
+    bool m_includeSteamContent { true };
     bool m_includeExampleContent { true };
     bool m_isDeployVersion { false };
 
@@ -213,6 +235,8 @@ private:
     ScreenPlay::Godot::RenderingDriver m_godotRenderingDriver { Godot::RenderingDriver::Vulkan };
     ScreenPlay::ScreenPlayEnums::GraphicsApi m_graphicsApi { ScreenPlayEnums::GraphicsApi::Auto };
     int m_wallpaperFpsLimit { 0 };
+    int m_widgetCornerRadius { 8 };
+    ScreenPlay::Settings::Theme m_widgetTheme { Theme::Dark };
     ScreenPlay::Settings::DesktopEnvironment m_desktopEnvironment { DesktopEnvironment::Unknown };
     QString m_font { "Google Sans Flex" };
     QString m_buildInfos;

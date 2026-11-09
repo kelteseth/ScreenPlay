@@ -81,6 +81,7 @@ public:
     int timelineSectionCount() const { return m_wallpaperTimelineSectionsList.size(); }
     void printTimelines() const;
     void validateTimelineSections() const;
+    bool repairTimelineSections();
     void sortAndUpdateIndices();
     const std::vector<WallpaperData> wallpaperData() const;
 

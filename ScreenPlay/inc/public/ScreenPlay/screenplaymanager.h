@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <memory>
 
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/globalvariables.h"
 #include "ScreenPlay/monitorlistmodel.h"
 #include "ScreenPlay/projectsettingslistmodel.h"
@@ -31,22 +32,28 @@ class ScreenPlayManager : public QObject {
     Q_PROPERTY(int activeTimelineIndex READ activeTimelineIndex WRITE setActiveTimelineIndex NOTIFY activeTimelineIndexChanged FINAL)
     Q_PROPERTY(int timelineSectionCount READ timelineSectionCount NOTIFY timelineSectionCountChanged FINAL)
     Q_PROPERTY(QJsonArray runningWallpapers READ runningWallpapers NOTIFY runningWallpapersChanged FINAL)
+    Q_PROPERTY(QJsonArray runningWidgets READ runningWidgets NOTIFY runningWidgetsChanged FINAL)
     Q_PROPERTY(bool isMuted READ isMuted WRITE setIsMuted NOTIFY isMutedChanged FINAL)
+    Q_PROPERTY(bool widgetsEditMode READ widgetsEditMode WRITE setWidgetsEditMode NOTIFY widgetsEditModeChanged FINAL)
     Q_PROPERTY(bool isPaused READ isPaused WRITE setIsPaused NOTIFY isPausedChanged FINAL)
     Q_PROPERTY(ScreenPlay::ProjectSettingsListModel* projectSettingsListModel READ projectSettingsListModel WRITE setProjectSettingsListModel NOTIFY projectSettingsListModelChanged FINAL)
 
 public:
     explicit ScreenPlayManager(QObject* parent = nullptr);
+    void loadProfilesOrDefaults();
     void init(
         const std::shared_ptr<GlobalVariables>& globalVariables,
         const std::shared_ptr<MonitorListModel>& mlm,
         const std::shared_ptr<Settings>& settings,
-        const std::shared_ptr<ErrorManager>& errorManager);
+        const std::shared_ptr<ErrorManager>& errorManager,
+        const std::shared_ptr<ContentUsageStore>& contentUsageStore);
 
     QCoro::Task<Result> shutdown();
 
     Q_INVOKABLE QCoro::QmlTask removeAllRunningWallpapers(bool saveToProfile = false);
     Q_INVOKABLE bool removeAllRunningWidgets(bool saveToProfile = false);
+    Q_INVOKABLE int widgetTesterPort(const QString& folderName) const;
+    Q_INVOKABLE int wallpaperTesterPort(const int monitorIndex);
     Q_INVOKABLE WallpaperData getWallpaperData(const int monitorIndex,
         const int timelineIndex,
         const QString sectionIdentifier);
@@ -65,6 +72,11 @@ public:
     Q_INVOKABLE void setWallpaperFrameStats(const bool visible);
     Q_INVOKABLE void setWallpaperFpsLimit(const int fps);
     QJsonArray runningWallpapers() const;
+    QJsonArray runningWidgets() const;
+    Q_INVOKABLE bool closeWidget(const QString& appID);
+    Q_INVOKABLE QPoint nextWidgetPosition() const;
+    Q_INVOKABLE bool projectSettingsForWidget(const QString& appID);
+    Q_INVOKABLE bool setWidgetValue(const QString& appID, const QString& key, const QVariant& value, const QString& category);
     Q_INVOKABLE QCoro::QmlTask removeAllTimlineSections();
     Q_INVOKABLE QCoro::QmlTask removeWallpaperAt(
         const int timelineIndex,
@@ -107,6 +119,7 @@ public:
     int selectedTimelineIndex() const { return m_selectedTimelineIndex; }
     int activeTimelineIndex() const { return m_activeTimelineIndex; }
     bool isMuted() const { return m_isMuted; }
+    bool widgetsEditMode() const { return m_widgetsEditMode; }
     bool isPaused() const { return m_isPaused; }
     int timelineSectionCount() const { return m_screenPlayTimelineManager.timelineSectionCount(); }
 
@@ -116,6 +129,7 @@ public:
 public slots:
     void setSelectedTimelineIndex(int selectedTimelineIndex);
     void setIsMuted(bool isMuted);
+    void setWidgetsEditMode(bool widgetsEditMode);
     void setIsPaused(bool isPaused);
 
 signals:
@@ -125,7 +139,9 @@ signals:
     void activeTimelineIndexChanged(int activeTimelineIndex);
     void timelineSectionCountChanged(int count);
     void runningWallpapersChanged();
+    void runningWidgetsChanged();
     void isMutedChanged(bool isMuted);
+    void widgetsEditModeChanged(bool widgetsEditMode);
     void isPausedChanged(bool isPaused);
     void monitorConfigurationChanged();
     void requestRaise();
@@ -144,6 +160,7 @@ private slots:
                overtake the registration.
     */
     void registerLink(ScreenPlayExternalProcess* link);
+    void trackUsage(ScreenPlayExternalProcess* link);
     void setActiveWallpaperCounter(int activeWallpaperCounter);
     void setActiveWidgetsCounter(int activeWidgetsCounter);
     void setActiveTimelineIndex(int activeTimelineIndex);
@@ -183,6 +200,7 @@ private:
     std::shared_ptr<MonitorListModel> m_monitorListModel;
     std::shared_ptr<Settings> m_settings;
     std::shared_ptr<ErrorManager> m_errorManager;
+    std::shared_ptr<ContentUsageStore> m_contentUsageStore;
     std::unique_ptr<QLocalServer> m_server;
     std::shared_ptr<ProjectSettingsListModel> m_projectSettingsListModel;
     QVector<std::shared_ptr<ScreenPlayWidget>> m_screenPlayWidgets;
@@ -212,6 +230,8 @@ private:
     int m_selectedTimelineIndex { 0 };
     int m_activeTimelineIndex { -1 };
     bool m_isMuted { false };
+    bool m_widgetsEditMode { false };
     bool m_isPaused { false };
+    bool m_isShuttingDown { false };
 };
 }

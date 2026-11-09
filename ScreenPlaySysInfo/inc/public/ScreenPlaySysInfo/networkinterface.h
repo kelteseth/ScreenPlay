@@ -8,11 +8,6 @@
 #include <QString>
 #include <QTimer>
 
-// Forward declare Windows-specific types
-#ifdef Q_OS_WIN
-typedef unsigned long NET_IFINDEX;
-#endif
-
 class NetworkInterface : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString name READ name NOTIFY statsChanged)
@@ -44,6 +39,7 @@ private slots:
 
 private:
     QString findMainInterface();
+    void selectInterface();
 
     QString m_name;
     QString m_interfaceIndex;
@@ -57,8 +53,10 @@ private:
     bool m_isActive { false };
     QTimer m_updateTimer;
     qint64 m_lastUpdateTime { 0 };
+    bool m_warnedNoInterface { false };
 
-#ifdef Q_OS_WIN
-    NET_IFINDEX m_ifIndex { 0 };
-#endif
+    // QNetworkInterface::index() of the selected interface. Only the Windows
+    // byte-counter backend consumes it today, but the index itself is portable
+    // and updateStats() resets it on every platform.
+    quint32 m_ifIndex { 0 };
 };

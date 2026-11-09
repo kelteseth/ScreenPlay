@@ -24,6 +24,14 @@ Item {
             sidebar.close()
     }
 
+    function keepScrollPosition(change: var): void {
+        const contentY = gridView.contentY
+        change()
+        // The model reset sends the grid back to the top. Only a filter or sort
+        // change keeps the position, a new search should start at the top.
+        gridView.contentY = contentY
+    }
+
     MouseArea {
         id: rootMouseArea
         enabled: false
@@ -126,11 +134,12 @@ Item {
         header: Item {
             id: header
             property alias searchField: tiSearch
+            property alias sortComboBox: cbQuerySort
             property bannerInfo bannerInfo
             property string creatorName: ""
             property string creatorSteamID: ""
 
-            height: 450 + 100 + 90 // banner + topMargin + search bar
+            height: 450 + 100 + 139 // banner + topMargin + search bar
             width: gridView.width - gridView.anchors.leftMargin
 
             Item {
@@ -176,8 +185,12 @@ Item {
 
                     HeaderLabel {
                         id: bannerTxt
+                        objectName: "workshopBannerTitle"
+                        Layout.maximumWidth: banner.width - 200
                         text: header.bannerInfo.title
                         font.pointSize: 42
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
                     }
 
                     HeaderLabel {
@@ -248,13 +261,48 @@ Item {
                 stackView: root.stackView
                 radius: 8
                 width: parent.width - 10
-                height: 70
+                height: 119
                 clip: true
 
                 anchors {
                     top: banner.bottom
                     topMargin: 100
                     horizontalCenter: parent.horizontalCenter
+                }
+
+                Item {
+                    id: searchRow
+
+                    height: 70
+
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                    }
+                }
+
+                Rectangle {
+                    height: 1
+                    color: Material.dividerColor
+
+                    anchors {
+                        top: searchRow.bottom
+                        left: parent.left
+                        right: parent.right
+                    }
+                }
+
+                WorkshopFilterTabs {
+                    namePrefix: "workshop"
+                    onFilterSelected: (requiredAnyTags, excludedTags) => root.keepScrollPosition(() => root.steamWorkshop.search.setContentFilter(requiredAnyTags, excludedTags))
+
+                    anchors {
+                        top: searchRow.bottom
+                        topMargin: 1
+                        horizontalCenter: parent.horizontalCenter
+                        bottom: parent.bottom
+                    }
                 }
 
                 SteamImage {
@@ -269,7 +317,7 @@ Item {
                     anchors {
                         left: parent.left
                         leftMargin: 8
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                     }
 
                     Connections {
@@ -293,7 +341,7 @@ Item {
                     objectName: "btnSteamProfile"
 
                     anchors {
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                         left: avatar.right
                         leftMargin: 20
                     }
@@ -315,7 +363,7 @@ Item {
                     objectName: "btnSteamUpload"
 
                     anchors {
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                         left: btnSteamProfile.right
                         leftMargin: 20
                     }
@@ -341,7 +389,7 @@ Item {
                         right: wrapperRight.left
                         rightMargin: 20
                         leftMargin: 20
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                     }
 
                     TextField {
@@ -362,12 +410,12 @@ Item {
                             root.state = "searching"
                             if (tiSearch.text === "") {
                                 Qt.callLater(function () {
-                                    root.steamWorkshop.search.searchWorkshop(SPCore.Steam.EUGCQuery.K_EUGCQuery_RankedByTrend)
+                                    root.steamWorkshop.search.searchWorkshop(cbQuerySort.currentValue)
                                 })
                                 return
                             }
                             Qt.callLater(function () {
-                                root.steamWorkshop.search.searchWorkshopByText(tiSearch.text)
+                                root.steamWorkshop.search.searchWorkshopByText(tiSearch.text, cbQuerySort.currentValue)
                             })
                         }
 
@@ -388,13 +436,13 @@ Item {
                                 root.state = "searching"
                                 tiSearch.clear()
                                 Qt.callLater(function () {
-                                    root.steamWorkshop.search.searchWorkshop(SPCore.Steam.EUGCQuery.K_EUGCQuery_RankedByTrend)
+                                    root.steamWorkshop.search.searchWorkshop(cbQuerySort.currentValue)
                                 })
                                 return
                             }
                             root.state = "searching"
                             Qt.callLater(function () {
-                                root.steamWorkshop.search.searchWorkshopByText(tiSearch.text)
+                                root.steamWorkshop.search.searchWorkshopByText(tiSearch.text, cbQuerySort.currentValue)
                             })
                         }
                         icon.width: 20
@@ -414,7 +462,7 @@ Item {
                     anchors {
                         right: cbQuerySort.left
                         rightMargin: 20
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                     }
 
                     Item {
@@ -435,6 +483,7 @@ Item {
 
                 ComboBox {
                     id: cbQuerySort
+                    objectName: "cbWorkshopSort"
 
                     width: 220
                     height: searchWrapper.height
@@ -484,13 +533,22 @@ Item {
                             "text": qsTr("Total Unique Subscriptions")
                         }
                     ]
+                    delegate: ItemDelegate {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "workshopSortOption" + index
+                        width: ListView.view.width
+                        text: modelData.text
+                        highlighted: cbQuerySort.highlightedIndex === index
+                    }
                     onActivated: {
                         root.state = "searching"
-                        root.steamWorkshop.search.searchWorkshop(cbQuerySort.currentValue)
+                        root.keepScrollPosition(() => root.steamWorkshop.search.setSortOrder(cbQuerySort.currentValue))
                     }
 
                     anchors {
-                        verticalCenter: parent.verticalCenter
+                        verticalCenter: searchRow.verticalCenter
                         right: parent.right
                         rightMargin: 10
                     }
@@ -522,12 +580,19 @@ Item {
 
         footer: Item {
             width: parent.width
-            height: footerContent.implicitHeight + 40
+            // At least one screen tall, so a short result list leaves room to
+            // keep the filter tabs where they were.
+            height: Math.max(footerContent.implicitHeight + 40, gridView.height - Math.ceil(gridView.count / Math.max(1, gridView.itemsPerRow)) * gridView.cellHeight)
 
             ColumnLayout {
                 id: footerContent
-                anchors.centerIn: parent
                 spacing: 10
+
+                anchors {
+                    top: parent.top
+                    topMargin: 20
+                    horizontalCenter: parent.horizontalCenter
+                }
 
                 BusyIndicator {
                     Layout.alignment: Qt.AlignHCenter
@@ -540,6 +605,14 @@ Item {
                     text: qsTr("Loading more...")
                     color: Material.secondaryTextColor
                     visible: root.steamWorkshop.search.workshopListModel.isLoading
+                }
+
+                Label {
+                    objectName: "lblNoResults"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: qsTr("No items found. Try another filter or search.")
+                    color: Material.secondaryTextColor
+                    visible: gridView.count === 0 && !root.steamWorkshop.search.workshopListModel.isLoading
                 }
 
                 Label {
@@ -584,7 +657,7 @@ Item {
         onTagClicked: tag => {
             const quoted = '"' + tag + '"'
             gridView.headerItem.searchField.text = quoted
-            root.steamWorkshop.search.searchWorkshopByText(quoted)
+            root.steamWorkshop.search.searchWorkshopByText(quoted, gridView.headerItem.sortComboBox.currentValue)
             sidebar.close()
         }
         onCreatorSearchRequested: (creatorName, creatorSteamID) => {

@@ -15,6 +15,12 @@ var connect_retry_timer: Timer
 # timeline-switch reload is still in flight).
 var is_reloading: bool = false
 
+# Wallpaper-specific properties from project.json, kept so they can be applied
+# again when the scene is reloaded.
+var wallpaper_properties: Dictionary = {}
+const HOST_PROPERTIES := ["command", "volume", "godotFps", "godot3DScale", "godot3DScaleMode", "fillmode", "fpsLimit",
+	"type", "absolutePath", "file", "checkWallpaperVisible", "projectPackageFile", "properties"]
+
 # Crossfade overlay: a snapshot of the last rendered frame is shown on top and
 # faded out to reveal the freshly loaded scene, mirroring the video crossfade.
 const TRANSITION_DURATION: float = 0.4
@@ -116,6 +122,22 @@ func _apply_properties(data: Dictionary) -> void:
 	if data.has("godot3DScaleMode"):
 		_set_scale_mode_from_enum(str(data["godot3DScaleMode"]))
 
+	for key in data:
+		if not HOST_PROPERTIES.has(key):
+			wallpaper_properties[key] = data[key]
+	if data.has("properties") and typeof(data["properties"]) == TYPE_DICTIONARY:
+		wallpaper_properties.merge(data["properties"], true)
+	apply_wallpaper_properties()
+
+## Hands the project.json properties to the wallpaper scene, if it takes them.
+func apply_wallpaper_properties() -> void:
+	if loaded_scene_instance == null or not is_instance_valid(loaded_scene_instance):
+		return
+	if not loaded_scene_instance.has_method("set_wallpaper_property"):
+		return
+	for key in wallpaper_properties:
+		loaded_scene_instance.set_wallpaper_property(key, wallpaper_properties[key])
+
 ## Handles a full wallpaper swap on a Godot->Godot timeline switch. Mirrors the
 ## Qt SDK's "replace" command: update the content path, apply the settings that
 ## ride along in the message, and reload the scene if the content changed.
@@ -133,6 +155,10 @@ func _handle_replace(data: Dictionary) -> void:
 		if not new_package.is_empty() and new_package != screen_play_wallpaper.get_projectPackageFile():
 			screen_play_wallpaper.set_projectPackageFile(new_package)
 			content_changed = true
+
+	# The replace message carries the full property set of the new wallpaper.
+	if content_changed:
+		wallpaper_properties.clear()
 
 	# Apply settings first so reload_wallpaper() re-applies them to the new scene.
 	_apply_properties(data)
@@ -380,6 +406,7 @@ func apply_all_settings():
 	apply_fps(screen_play_wallpaper.get_fps())
 	apply_3d_scale(screen_play_wallpaper.get_scale3d())
 	apply_3d_scale_mode(screen_play_wallpaper.get_scale3dMode())
+	apply_wallpaper_properties()
 
 ## Applies initial settings from parsed arguments (call after init)
 func apply_initial_settings(arg_dict: Dictionary):

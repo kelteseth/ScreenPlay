@@ -35,8 +35,8 @@ sourcedirs  += ../ScreenPlayUtil/src/
 sourcedirs  += ../ScreenPlayWallpaper/
 sourcedirs  += ../ScreenPlayWallpaper/src/
  
-sourcedirs  += ../ScreenPlayWeather/
-sourcedirs  += ../ScreenPlayWeather/src/
+sourcedirs  += ../ScreenPlayIntegrations/
+sourcedirs  += ../ScreenPlayIntegrations/src/
  
 sourcedirs  += ../ScreenPlayWidget/
 sourcedirs  += ../ScreenPlayWidget/src/
@@ -66,8 +66,8 @@ headerdirs  += ../ScreenPlayUtil/src/
 headerdirs  += ../ScreenPlayWallpaper/
 headerdirs  += ../ScreenPlayWallpaper/src/
  
-headerdirs  += ../ScreenPlayWeather/
-headerdirs  += ../ScreenPlayWeather/src/
+headerdirs  += ../ScreenPlayIntegrations/
+headerdirs  += ../ScreenPlayIntegrations/src/
  
 headerdirs  += ../ScreenPlayWidget/
 headerdirs  += ../ScreenPlayWidget/src/
@@ -97,8 +97,8 @@ includepaths += ../ScreenPlayUtil/src/
 includepaths += ../ScreenPlayWallpaper/
 includepaths += ../ScreenPlayWallpaper/src/
 
-includepaths += ../ScreenPlayWeather/
-includepaths += ../ScreenPlayWeather/src/
+includepaths += ../ScreenPlayIntegrations/
+includepaths += ../ScreenPlayIntegrations/src/
 
 includepaths += ../ScreenPlayWidget/
 includepaths += ../ScreenPlayWidget/src/

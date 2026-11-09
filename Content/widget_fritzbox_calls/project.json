@@ -1,0 +1,24 @@
+{
+    "description": "Who is calling right now and the latest calls of your FRITZ!Box",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "FRITZ!Box": {
+            "account": {
+                "type": "account",
+                "service": "fritzbox",
+                "text": "FRITZ!Box",
+                "value": ""
+            }
+        }
+    },
+    "tags": [
+        "fritzbox",
+        "router",
+        "phone",
+        "calls",
+        "qml"
+    ],
+    "title": "FRITZ!Box Calls",
+    "type": "qmlWidget"
+}

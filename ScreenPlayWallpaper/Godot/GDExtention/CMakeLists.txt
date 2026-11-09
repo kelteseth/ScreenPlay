@@ -110,9 +110,20 @@ else()
     endif()
 endif()
 
+# godot-cpp writes to <build>/bin and, on Windows, creates a bin folder in the source tree for its PDB.
+if(TARGET godot-cpp)
+    get_target_property(_godot_cpp_binary_dir godot-cpp BINARY_DIR)
+    set_target_properties(godot-cpp PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${_godot_cpp_binary_dir}" PDB_OUTPUT_DIRECTORY
+                                                                                                   "${_godot_cpp_binary_dir}")
+endif()
+
 set(SOURCES
     src/ScreenPlayGodotWallpaper.h
     src/ScreenPlayGodotWallpaper.cpp
+    src/ScreenPlayAudioVisualizer.h
+    src/ScreenPlayAudioVisualizer.cpp
+    src/ScreenPlaySystemInfo.h
+    src/ScreenPlaySystemInfo.cpp
     src/LocalSocket.h
     src/LocalSocket.cpp
     src/RegisterExtension.cpp)
@@ -131,9 +142,11 @@ if(WIN32)
                                                        $<$<CONFIG:Release>:_ITERATOR_DEBUG_LEVEL=0>)
 endif()
 
-# ScreenPlayCoreIpcLib / ScreenPlayCoreDesktopBackgroundLib are Qt-free by design - they give this extension the exact same IPC frame
-# reassembly and desktop-background reading as the Qt endpoints (see ipcframebuffer.h / desktopbackground.h).
-target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreIpcLib ScreenPlayCoreDesktopBackgroundLib)
+# Every ScreenPlay library linked here is Qt-free by design, so this extension shares the exact same code as the Qt endpoints instead of
+# reimplementing it: IPC frame reassembly (ipcframebuffer.h), desktop-background reading (desktopbackground.h) plus, from
+# ScreenPlaySysInfoNativeLib, the system audio capture and spectrum analysis (spectrumanalyzer.h) and the counters behind the
+# RAM/Battery/Uptime/CPU types (systemmetrics.h, cpumetrics.h).
+target_link_libraries(${PROJECT_NAME} PUBLIC ScreenPlayCoreIpcLib ScreenPlayCoreDesktopBackgroundLib ScreenPlaySysInfoNativeLib)
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PUBLIC ${godot_cpp_target} ScreenPlayWallpaperWindowsIntegration ScreenPlayCoreWindowsExtrasLib)
 elseif(APPLE)
@@ -144,43 +157,6 @@ endif()
 target_include_directories(${PROJECT_NAME} PRIVATE "src")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES DEBUG_POSTFIX "d")
-
-file(
-    REAL_PATH
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../"
-    SPGodot_BASE_PATH
-    EXPAND_TILDE)
-set(OUT_BASE_PATH "${SPGodot_BASE_PATH}/Godot/ScreenPlayGodot/ScreenPlayGodotWallpaper/lib")
-
-if(WIN32)
-    set(GODOT_LIB_SUBDIR "Windows-AMD64")
-elseif(APPLE)
-    set(GODOT_LIB_SUBDIR "macOS-universal")
-else()
-    set(GODOT_LIB_SUBDIR "Linux-x86_64")
-endif()
-
-set(GODOT_LIB_OUTPUT_DIR "${OUT_BASE_PATH}/${GODOT_LIB_SUBDIR}")
-
-set_target_properties(
-    ${PROJECT_NAME}
-    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
-               LIBRARY_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}"
-               ARCHIVE_OUTPUT_DIRECTORY "${GODOT_LIB_OUTPUT_DIR}")
-
-foreach(
-    config
-    DEBUG
-    RELEASE
-    RELWITHDEBINFO
-    MINSIZEREL)
-    string(TOUPPER ${config} config_upper)
-    set_target_properties(
-        ${PROJECT_NAME}
-        PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
-                   LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}"
-                   ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${GODOT_LIB_OUTPUT_DIR}")
-endforeach()
 
 # Copy the GDExtension library next to the ScreenPlay executable inside the .app bundle so Godot can find it at runtime during development
 add_custom_command(
@@ -242,11 +218,13 @@ file(
     "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/project.godot"
     "${CMAKE_SOURCE_DIR}/ScreenPlayWallpaper/Godot/ScreenPlayGodot/export_presets.cfg")
 
+# build_godot.py copies the Godot project here and exports from it, so nothing it generates lands in the source tree.
+set(GODOT_STAGE_PATH "${CMAKE_BINARY_DIR}/GodotProject")
 set(GODOT_EXPORT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/godot_export.stamp")
 add_custom_command(
     OUTPUT "${GODOT_EXPORT_STAMP}"
-    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_extension_build --build_type
-            $<IF:$<CONFIG:Debug>,debug,release>
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_extension_build --project_path "${GODOT_STAGE_PATH}"
+            --build_type $<IF:$<CONFIG:Debug>,debug,release>
     COMMAND ${CMAKE_COMMAND} -E touch "${GODOT_EXPORT_STAMP}"
     DEPENDS ${GODOT_PROJECT_FILES}
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -306,7 +284,8 @@ add_dependencies(GodotExport ScreenPlayGodotWallpaper)
 add_custom_command(
     TARGET ScreenPlayGodotWallpaper
     POST_BUILD
-    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists --build_type $<IF:$<CONFIG:Debug>,debug,release>
+    COMMAND uv run Tools/build_godot.py --build_path "${GODOT_BUILD_PATH}" --skip_if_exists --project_path "${GODOT_STAGE_PATH}"
+            --build_type $<IF:$<CONFIG:Debug>,debug,release>
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Exporting Godot project for ${CMAKE_SYSTEM_NAME} (if bundle missing)"
     VERBATIM)

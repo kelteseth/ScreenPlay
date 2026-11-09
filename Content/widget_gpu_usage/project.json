@@ -1,0 +1,16 @@
+{
+    "description": "Live GPU load over the last minute, with load and video memory for every graphics adapter",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "gpu",
+        "graphics",
+        "monitoring",
+        "performance",
+        "stats",
+        "qml"
+    ],
+    "title": "GPU Usage",
+    "type": "qmlWidget"
+}

@@ -1,10 +1,15 @@
 .base_windows_build:
   interruptible: true
   dependencies: []
+  # Doesn't use the Linux CI images, so start right away instead of
+  # waiting for linux_ci_images in the prepare stage.
+  needs: []
   before_script:
     - powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
     - uv sync
-    - uv run python Tools/setup.py
+    # --no-debug-symbols: CI never reads Qt's debug symbols or sources (Sentry gets
+    # our own symbols out of Build/), and they are several GB we have no room for.
+    - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
   tags:
@@ -17,21 +22,25 @@
 .base_ubuntu2604_build:
   interruptible: true
   dependencies: []
-  # The system package list lives in setup_linux.sh (--system-deps), which is the
-  # single source of truth shared with bare-metal developers; the plain
-  # setup_linux.sh call afterwards builds the source deps (ECM + layer-shell-qt).
-  # Tools/docker/Dockerfile.ubuntu2604 bakes the same packages for local use.
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.ubuntu2604. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
   before_script:
-    - bash Tools/setup_linux.sh --system-deps
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
+    - df -h .
     - uv sync
-    - uv run python Tools/setup.py
+    - bash Tools/docker/link_baked_deps.sh
+    # --no-debug-symbols drops Qt's debug symbols (~1.2 GB compressed, several GB
+    # unpacked) and the Qt sources. Nothing in CI reads either; downloading them is
+    # what filled the runner disk and wedged the job mid-install.
+    - uv run python Tools/setup.py --no-debug-symbols
+    - df -h .
     - git submodule sync --recursive
     - git submodule update --init --recursive
-    - bash Tools/setup_linux.sh
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
   image:
-    name: ubuntu:26.04
+    name: $CI_REGISTRY_IMAGE/ci-ubuntu2604:latest
   tags:
     - docker
     - docker_internal_vm
@@ -43,21 +52,45 @@
 .base_fedora44_build:
   interruptible: true
   dependencies: []
-  # The system package list lives in setup_linux.sh (--system-deps), which is the
-  # single source of truth shared with bare-metal developers; the plain
-  # setup_linux.sh call afterwards builds the source deps (ECM + layer-shell-qt).
-  # Tools/docker/Dockerfile.fedora44 bakes the same packages for local use.
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.fedora44. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
   before_script:
-    - bash Tools/setup_linux.sh --system-deps
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    - uv run python Tools/setup.py
+    - bash Tools/docker/link_baked_deps.sh
+    - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
-    - bash Tools/setup_linux.sh
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
   image:
-    name: fedora:44
+    name: $CI_REGISTRY_IMAGE/ci-fedora44:latest
+  tags:
+    - docker
+    - docker_internal_vm
+  artifacts:
+    expire_in: "4 weeks"
+    paths:
+      - Build/Deploy
+
+.base_arch_build:
+  interruptible: true
+  dependencies: []
+  # Registry image with the distro packages baked in, built by linux_ci_images
+  # from Tools/docker/Dockerfile.arch. The setup.py and setup_linux.sh results are
+  # baked in too and linked by link_baked_deps.sh, so those steps only check them.
+  before_script:
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - source $HOME/.local/bin/env
+    - uv sync
+    - bash Tools/docker/link_baked_deps.sh
+    - uv run python Tools/setup.py --no-debug-symbols
+    - git submodule sync --recursive
+    - git submodule update --init --recursive
+    - test -f /opt/screenplay/.source-deps-installed || bash Tools/setup_linux.sh
+  image:
+    name: $CI_REGISTRY_IMAGE/ci-arch:latest
   tags:
     - docker
     - docker_internal_vm
@@ -69,6 +102,9 @@
 .base_osx_build:
   interruptible: true
   dependencies: []
+  # Doesn't use the Linux CI images, so start right away instead of
+  # waiting for linux_ci_images in the prepare stage.
+  needs: []
   before_script:
     # Make sure to use the correct Python version
     - export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -77,7 +113,7 @@
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - source $HOME/.local/bin/env
     - uv sync
-    - uv run python Tools/setup.py
+    - uv run python Tools/setup.py --no-debug-symbols
     - git submodule sync --recursive
     - git submodule update --init --recursive
   tags:

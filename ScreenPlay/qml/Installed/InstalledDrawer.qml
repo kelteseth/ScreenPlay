@@ -60,7 +60,7 @@ Drawer {
         console.log(LoggingCategories.installed, "Content folder:", root.contentFolderName)
         txtHeadline.text = item.title
         const previewGiFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.previewGIF)
-        const previewImageFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.preview)
+        const previewImageFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.preview) + "#" + item.previewModified
         root.hasPreviewGif = App.util.fileExists(previewGiFilePath)
         if (hasPreviewGif) {
             animatedImagePreview.source = previewGiFilePath
@@ -177,6 +177,7 @@ Drawer {
                 Layout.horizontalStretchFactor: 4
 
                 Text {
+                    id: timelineHeadline
                     Layout.leftMargin: 20
                     text: {
                         if (App.globalVariables.isBasicVersion()) {
@@ -190,6 +191,16 @@ Drawer {
                     verticalAlignment: Text.AlignVCenter
                     font.pointSize: 14
                     color: Material.secondaryTextColor
+
+                    FreeDuringBetaButton {
+                        objectName: "drawerTimelineBetaButton"
+                        featureName: qsTr("The timeline")
+                        anchors {
+                            left: parent.left
+                            leftMargin: timelineHeadline.contentWidth + 10
+                            verticalCenter: parent.verticalCenter
+                        }
+                    }
                 }
                 Item {
                     Layout.fillWidth: true
@@ -401,10 +412,10 @@ Drawer {
                         }
                     }
                     function updateButtonEnabledState() {
-                        const selectedAndValid = monitorSelection.isSelected && timeline.selectedTimelineIndex > -1;
+                        const selectedAndValid = monitorSelection.isSelected && timeline.selectedTimelineIndex > -1
 
                         // Create a proper model index using the index() method
-                        const modelIndex = App.monitorListModel.index(App.monitorListModel.selectedIndex, 0);
+                        const modelIndex = App.monitorListModel.index(App.monitorListModel.selectedIndex, 0)
 
                         // Now use this model index with the data() method
                         const state = App.monitorListModel.data(modelIndex, MonitorListModel.MonitorRole.AppState)
@@ -630,6 +641,19 @@ Drawer {
                 root.close()
                 installedDrawerWrapper.state = "inactive"
             }
+        }
+    }
+
+    FreeDuringBetaButton {
+        objectName: "drawerGodotBetaButton"
+        parent: root.contentItem
+        featureName: qsTr("The Godot wallpaper")
+        visible: App.globalVariables.isProFreeDuringBeta() && root.type === SPCore.ContentTypes.InstalledType.GodotWallpaper
+        anchors {
+            top: parent.top
+            right: parent.right
+            topMargin: 8
+            rightMargin: 48
         }
     }
 }

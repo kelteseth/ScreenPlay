@@ -1,0 +1,253 @@
+{
+    "description": "Warm campfire in a cave high above a misty, snowy fjord at sunset, with an aurora overhead",
+    "file": "wallpaper.tscn",
+    "godotVersionMajor": "4",
+    "godotVersionMinor": "7",
+    "preview": "preview.png",
+    "properties": {
+        "Aurora": {
+            "auroraBrightness": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Brightness",
+                "to": 10,
+                "type": "slider",
+                "value": 4
+            },
+            "auroraColorHigh": {
+                "text": "Upper color",
+                "type": "color",
+                "value": "#994dff"
+            },
+            "auroraColorLow": {
+                "text": "Lower color",
+                "type": "color",
+                "value": "#40ff8c"
+            },
+            "auroraEnabled": {
+                "text": "Aurora",
+                "type": "bool",
+                "value": true
+            },
+            "auroraSpeed": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Speed",
+                "to": 5,
+                "type": "slider",
+                "value": 1
+            }
+        },
+        "Fire": {
+            "fireBrightness": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Brightness",
+                "to": 3,
+                "type": "slider",
+                "value": 1
+            },
+            "fireColor": {
+                "text": "Color",
+                "type": "color",
+                "value": "#ff8c40"
+            },
+            "fireEnabled": {
+                "text": "Fire",
+                "type": "bool",
+                "value": true
+            }
+        },
+        "Fog": {
+            "fogColor": {
+                "text": "Fog color",
+                "type": "color",
+                "value": "#4d4d80"
+            },
+            "fogDensity": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Fog density",
+                "to": 3,
+                "type": "slider",
+                "value": 0.5
+            },
+            "mistColor": {
+                "text": "Mist color",
+                "type": "color",
+                "value": "#806b94"
+            },
+            "mistDensity": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Mist density",
+                "to": 1,
+                "type": "slider",
+                "value": 0.3
+            }
+        },
+        "Look": {
+            "brightness": {
+                "from": 0.3,
+                "stepSize": 0.05,
+                "text": "Brightness",
+                "to": 2,
+                "type": "slider",
+                "value": 1
+            },
+            "fieldOfView": {
+                "from": 40,
+                "stepSize": 1,
+                "text": "Field of view",
+                "to": 90,
+                "type": "slider",
+                "value": 62
+            },
+            "glow": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Glow",
+                "to": 2,
+                "type": "slider",
+                "value": 0.7
+            },
+            "saturation": {
+                "from": 0,
+                "stepSize": 0.02,
+                "text": "Saturation",
+                "to": 2,
+                "type": "slider",
+                "value": 1.12
+            },
+            "vignette": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Vignette",
+                "to": 1,
+                "type": "slider",
+                "value": 0.6
+            }
+        },
+        "Sky": {
+            "cloudCover": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Clouds",
+                "to": 1,
+                "type": "slider",
+                "value": 0.45
+            },
+            "horizonColor": {
+                "text": "Horizon color",
+                "type": "color",
+                "value": "#ff5c3d"
+            },
+            "skyColor": {
+                "text": "Sky color",
+                "type": "color",
+                "value": "#1f1a4d"
+            },
+            "zenithColor": {
+                "text": "Zenith color",
+                "type": "color",
+                "value": "#050a21"
+            }
+        },
+        "Sound": {
+            "fireSound": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Fire crackling",
+                "to": 1,
+                "type": "slider",
+                "value": 0.15
+            }
+        },
+        "Sun": {
+            "sunBrightness": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Sun brightness",
+                "to": 3,
+                "type": "slider",
+                "value": 1.4
+            },
+            "sunColor": {
+                "text": "Sun color",
+                "type": "color",
+                "value": "#ff4d1f"
+            },
+            "sunHeight": {
+                "from": -2,
+                "stepSize": 0.5,
+                "text": "Sun height",
+                "to": 20,
+                "type": "slider",
+                "value": 0
+            }
+        },
+        "Sword": {
+            "runeGlow": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Rune glow",
+                "to": 2,
+                "type": "slider",
+                "value": 1
+            },
+            "swordEnabled": {
+                "text": "Rune sword",
+                "type": "bool",
+                "value": true
+            }
+        },
+        "Water": {
+            "waterColor": {
+                "text": "Water color",
+                "type": "color",
+                "value": "#03080f"
+            },
+            "waves": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Waves",
+                "to": 3,
+                "type": "slider",
+                "value": 1
+            }
+        },
+        "Weather": {
+            "snowAmount": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Snow",
+                "to": 2,
+                "type": "slider",
+                "value": 1
+            },
+            "wind": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Wind",
+                "to": 3,
+                "type": "slider",
+                "value": 1
+            }
+        }
+    },
+    "tags": [
+        "3d",
+        "aurora",
+        "campfire",
+        "cave",
+        "fjord",
+        "fog",
+        "godot",
+        "snow",
+        "sunset"
+    ],
+    "title": "Fjord Cave",
+    "type": "GodotWallpaper",
+    "version": 1,
+    "visibility": "public"
+}

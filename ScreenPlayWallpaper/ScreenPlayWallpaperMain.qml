@@ -2,11 +2,14 @@
 import QtQml
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import ScreenPlayWallpaper
 import ScreenPlayCore
 
 Rectangle {
     id: root
+
+    objectName: "wallpaperRoot"
 
     // Black, not the Rectangle default white: the white otherwise shows as a 1px
     // edge where the content does not perfectly cover the screen, and bleeds
@@ -18,7 +21,11 @@ Rectangle {
     // Desktop-background crossfade length, used for both the startup fade-in and
     // the close fade-out.
     readonly property int fadeDuration: 1000
+    readonly property bool fading: fadeInTransition.running || exitTransition.running
+    readonly property bool showsWebPage: Wallpaper.type === ContentTypes.InstalledType.HTMLWallpaper || Wallpaper.type === ContentTypes.InstalledType.WebsiteWallpaper
+    property var pendingPageSettings: ({})
     anchors.fill: parent
+    Material.accent: Material.color(Material.Orange)
 
     function start() {
         fadeInImageSetup()
@@ -76,7 +83,7 @@ Rectangle {
 
         // The desktop's solid / letterbox fill color, painted behind the image
         // so Fit and Center modes (and pure solid-color desktops) crossfade too.
-        imgCoverColor.color = dp.color;
+        imgCoverColor.color = dp.color
 
         // A single image spanning multiple monitors is not reproduced per
         // monitor here; only crossfade when this wallpaper owns exactly one
@@ -170,6 +177,15 @@ Rectangle {
         }
 
         function onQmlSceneValueReceived(key, value) {
+            if (root.showsWebPage) {
+                // Saved values are sent as soon as the manager connects, which
+                // can be before the page item exists.
+                if (loader.status === Loader.Ready)
+                    loader.item.setSetting(key, value)
+                else
+                    root.pendingPageSettings[key] = value
+                return
+            }
             // Properly serialize the value for QML
             let serializedValue = value
             if (typeof value === "string") {
@@ -207,6 +223,8 @@ Rectangle {
     }
     Loader {
         id: loader
+
+        objectName: "wallpaperLoader"
         anchors.fill: parent
         // QML Engine deadlocks in 5.15.2 when a loader cannot load
         // an item. QGuiApplication::quit(); waits for the destruction forever.
@@ -216,9 +234,14 @@ Rectangle {
                 if (Wallpaper.type === ContentTypes.InstalledType.QMLWallpaper) {
                     root.fadeIn()
                 }
+                if (root.showsWebPage) {
+                    for (const key in root.pendingPageSettings)
+                        loader.item.setSetting(key, root.pendingPageSettings[key])
+                    root.pendingPageSettings = {}
+                }
             }
             if (loader.status === Loader.Error) {
-                print("ScreenPlayWallpaper encountered an error and will be terminated.");
+                print("ScreenPlayWallpaper encountered an error and will be terminated.")
                 // Must be callLater so we do not kill on startup
                 // See  emit window.qmlStart();
                 Qt.callLater(function () {
@@ -289,6 +312,8 @@ Rectangle {
         ]
         transitions: [
             Transition {
+                id: fadeInTransition
+
                 from: "showDefaultBackgroundImage"
                 to: "hideDefaultBackgroundImage"
                 reversible: true
@@ -306,6 +331,8 @@ Rectangle {
                 }
             },
             Transition {
+                id: exitTransition
+
                 // Runs from any state so terminate() is always reached, even if
                 // the wallpaper is closed before the startup fade finished.
                 to: "exit"
@@ -323,6 +350,12 @@ Rectangle {
                 }
             }
         ]
+    }
+
+    Binding {
+        target: Wallpaper
+        property: "fading"
+        value: root.fading
     }
 
     // Frame pacing overlay, toggled together with the main app's overlay

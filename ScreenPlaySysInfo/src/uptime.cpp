@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "uptime.h"
 
-#ifdef Q_OS_WINDOWS
-#include <Windows.h>
-#include <sysinfoapi.h>
-#endif
+#include "systemmetrics.h"
 
 /*!
     \class Uptime
@@ -16,6 +13,7 @@ Uptime::Uptime(QObject* parent)
 {
     QObject::connect(&m_updateTimer, &QTimer::timeout, this, &Uptime::update);
     m_updateTimer.start(m_tickRate);
+    update();
 }
 
 /*!
@@ -23,25 +21,18 @@ Uptime::Uptime(QObject* parent)
  */
 void Uptime::update()
 {
-#ifdef Q_OS_WINDOWS
-    auto ticks = GetTickCount64();
-    ticks /= 1000;
-    auto seconds = ticks % 60;
-    ticks /= 60;
-    auto minutes = ticks % 60;
-    ticks /= 60;
-    auto hours = ticks;
-    ticks /= 24;
-    auto days = ticks;
-    ticks /= 365;
-    auto years = ticks;
+    const qint64 total = ScreenPlaySysInfo::readUptimeSeconds();
+    if (total < 0)
+        return;
 
-    setSeconds(seconds);
-    setMinutes(minutes);
-    setHours(hours);
-    setDays(days);
-    setYears(years);
-#endif
+    // Each value is the remainder within the next larger unit, so QML can print
+    // them together as one "3 days 4 hours 12 minutes" breakdown. Years are
+    // approximated as 365 days.
+    setSeconds(int(total % 60));
+    setMinutes(int((total / 60) % 60));
+    setHours(int((total / 3600) % 24));
+    setDays(int((total / 86400) % 365));
+    setYears(int(total / (86400 * 365)));
 }
 
 #include "moc_uptime.cpp"

@@ -273,3 +273,135 @@ Period: 2026-01-01 – present
 - **Godot wallpaper engine updated 4.5.1 → 4.7.2** — editor, export templates, and the packed wallpaper runtime all move to Godot 4.7.2-stable.
 - **godot-cpp bindings updated 4.4 → 4.5**; the GDExtension `compatibility_minimum` is now 4.5.
 - **vcpkg** switched to the [`kelteseth/screenplay-vcpkg`](https://gitlab.com/kelteseth/screenplay-vcpkg) fork (current upstream master plus the godot-cpp `GODOTCPP_TARGET` fix and the custom `64-osx-universal` triplet).
+
+---
+
+## [!118](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/118) Audio & system-stat widgets, widget edit mode, and content editing
+#### New
+
+**Widgets**
+- **Audio visualizer**: widgets and wallpapers can react to the sound your PC plays (`AudioVisualizer` in `ScreenPlaySysInfo`). Works on Windows, macOS 14.2+ and Linux (PipeWire).
+- **System info on every platform**: CPU, per-core load, GPU load, RAM, battery, network speed, Wi-Fi and drives now work on Windows, macOS and Linux.
+- **Now playing**: shows the track any media player is playing, with play/pause and skip.
+- **FRITZ!Box Phone**: this computer becomes a phone of your FRITZ!Box, to take and make calls. Settings ▸ Phone picks and tests the microphone and speaker.
+- **New example widgets**: audio bars, audio shader, CPU cores, GPU usage, network speed, battery, disk usage, calendar, sun & moon, now playing, Wi-Fi, Twitch Live, Twitch Alert, Home Assistant, Bambu Lab printer, FRITZ!Box Internet, Calls and Phone.
+- **Edit mode**: "Move widgets" in the toolbar or tray shows a drag bar, close button and resize grip on every widget. Outside edit mode the whole widget can be clicked.
+- **Widgets can be resized**, and their content scales with them.
+- **Widget theme and corner radius**: set in Settings ▸ Wallpaper and Widgets, for all widgets at once.
+- **Widgets tab on the Configure page**: a map of your monitors with every running widget. Pick one to change its settings or close it.
+- **New widgets start in a free spot** on the right of the screen, not all in the top-left corner.
+
+**Accounts**
+- **Settings ▸ Accounts**: add Twitch, Home Assistant, Bambu Lab and FRITZ!Box once, and widgets use them. Tokens are kept in the system's password store.
+
+**Wallpapers**
+- **Fjord Cave**: a new Godot wallpaper, a campfire in a cave above a fjord.
+- **Godot Hello World**: the Godot example is now a spinning cube under a sunset sky, with color, speed and text settings. A good start for your own Godot wallpaper.
+- **Aurora**: a new QML wallpaper. Aurora curtains in the ScreenPlay colors dance over snowy mountains and pines under a starry sky, with color, brightness and speed settings.
+- **Hello World HTML and QML and Rising Embers**: the HTML, QML and particle examples got a new look. The QML ones have settings that now work, and every example scales to any screen size.
+- **Godot wallpapers have settings**, and the same audio and system info as QML.
+- **HTML wallpapers have settings**, on the Configure page like every other wallpaper.
+
+**Content**
+- **Edit your own content**: "Edit project settings" in the Installed menu changes the title, description, tags, preview image and the settings an item offers, with their types, ranges and starting values. Works for all content types.
+- **Favorites**: the star on an item marks it as a favorite. Favorites get their own tab on the Installed page and stay on top of the list, which you can turn off in the sort dropdown.
+- **More ways to sort**: the Installed page sorts by date installed, last used or most used this month. ScreenPlay keeps a local play history for this. Items now move to their new place when the order changes.
+- **Show or hide content folders from the sort dropdown**: Workshop downloads, your own content and the examples each have a checkbox there, the same ones as in Settings.
+
+**Workshop**
+- **Updates publish your local copy**: "Update Workshop Content" now uploads the editable copy in your own content folder, with its title, description, tags and preview image. It used to upload the Workshop download, so edits never reached the Workshop. Without a local copy the button is disabled and says why.
+- **See what an update changes**: the file list on your Workshop item page marks the files your local copy added, changed or removed since the Workshop version, and sums them up at the top. Without changes, "Update Workshop Content" is disabled. Items with changes to upload get a gold label in your profile list. After you publish, Steam downloads the new version right away, and the page and your profile list show it.
+- **Copy to My Content**: on the page of your own Workshop item, this turns the download into a local copy you can edit, for example on a new PC.
+- **Type and source icons on Installed cards**: a card shows its content type and whether it is your editable local copy or a read-only Workshop download. Hover an icon to see its name. The Workshop item page uses the same labels.
+- **Filter tabs**: Workshop search and your Steam profile can show All, Wallpapers, Videos, QML, HTML, Godot or Widgets. Changing the filter or sort keeps your scroll position.
+
+**For developers**
+- **`ScreenPlayIntegrations`**: new QML module for online services (`Weather`, `Twitch`, `HomeAssistant`, `BambuLab`, `FritzBox`, `SipPhone`).
+- **Widget settings in `project.json`**, like wallpapers, with new `text`, `list` and `account` types.
+- **`screenplaysetting` event**: HTML wallpapers get their `project.json` settings as a DOM event, with `window.screenplaySettings` holding the current values.
+- **`"fpsLimit"` in `project.json`** caps the frame rate a wallpaper needs. It applies while you have not picked an FPS for that wallpaper, and a lower global FPS setting still wins. Aurora uses 12 and Rising Embers 30.
+- **Plain `.frag` and `.vert` shaders work in QML wallpapers and widgets.** ScreenPlay compiles them when the content loads and again when you save one, so `ShaderEffect` can point at the `.frag` file and you no longer need Qt's `qsb` tool.
+- **`SPWidget --standalone`** runs a widget without ScreenPlay; `Tools/run_widget.py` wraps it.
+- **UI tests reach widget and wallpaper windows**, and can profile, inspect, live-preview and record a run.
+- **`Tools/build.py`** builds dev presets incrementally, single targets with `--target`, and summarises errors with `--log`.
+- **Unit tests are not in the default build** any more. Build one by name or all with `screenplay_tests`.
+- **`--isolated-appdata` runs** no longer connect to a ScreenPlay that is already open.
+- **Agent guides** are now `AGENTS.md`, and the project skills in `.claude/` are tracked.
+
+#### Fixed
+
+**Wallpapers & widgets**
+- **Video wallpapers fast forwarded after the PC woke from sleep** on Windows.
+- **The fade when a wallpaper starts or closes stuttered** with a low FPS limit. Fades now always run at full frame rate.
+- **The wallpaper disappeared after the PC woke from sleep** on Windows, or when Explorer restarted. It now comes back on its own.
+- **Widgets came to the front** on Windows and macOS. They now stay below your app windows. On Linux they are frameless and out of the taskbar.
+- **Widgets and wallpapers kept running** after ScreenPlay let go of them.
+- **A widget closed with its close button came back** on the next start.
+- **HTML widgets never appeared.**
+- **Widget and wallpaper settings**: checkboxes saved the opposite, sliders only knew whole numbers, and text values broke the widget.
+- **Example widgets**: wrong Analog clock times, wrong Weather icons, missing Hacker News points, Year countdown too small.
+- **Logs lost their last lines** before a crash or close.
+- **Old log files piled up.** Logs nothing wrote to for 30 days are now deleted.
+- **A timeline section that failed to load** left hours without a wallpaper. The next section now fills the gap.
+
+**System info**
+- **Wrong values**: a network speed spike at start, overlapping uptime units, drives shown as read-only, and the wrong GPU name.
+
+**Workshop**
+- **Workshop search**: changing the sort dropped your search text, pressing Enter reset the sort, and quoted tag searches went wrong after the first page.
+- **Profile could stay empty** when you opened it while another Workshop request was running.
+- **Workshop downloads can be removed from Installed**: "Remove via Workshop" could not be clicked. "Unsubscribe and Remove" now does both, so Steam does not download the item again.
+- **Removing an item with subfolders** left its folder behind, and it came back in Installed.
+- **Long Workshop titles** ran off the banner. They now end in "...".
+- **A failed Workshop upload got stuck** with no reason given. Each item now says in plain words why Steam rejected it, and the upload page ends with a Finish button instead of the "Upload Complete" screen. An item without a preview image is stopped before it reaches Steam.
+
+**App**
+- **A PC crash while saving could break the wallpaper settings**, and the app then started with an empty timeline. Saving is now crash-safe, and a broken file is reset to one full-day timeline.
+- **Loading the Installed list could crash the app.**
+- **Installed right-click menu**: right clicking another item while the menu was open kept it at the old spot. It now moves to the new item.
+- **The Steam version could not find the Workshop folder** outside a Steam library. The "no content folder" popup now helps you pick one.
+- **Settings ▸ Set save location** saved the wrong folder.
+- **Refreshing the monitor list** hid the wallpaper previews.
+- **Create wizards**: the scrollbar covered the content and tags were off-centre.
+- **Workshop pages faded to white** in the dark theme.
+- **Tray menu icons were missing** on macOS 27.
+
+#### Removed
+- **The AV1 "Mantissa.Xyz Loop 091" example video**: at 137 MB it was too big to ship. It stays in the repo for the video tests.
+- **The "Configure Content" button**: the Configure tab replaces it.
+- **`SearchType.Scene`**: use `QML`, `HTML` or `Godot`.
+- **WMI dependency** of `ScreenPlaySysInfo`. `CPU.socketDesignation` is now always empty.
+
+#### Changed
+- **Configure tab**: content settings are a page instead of a popup. Wallpaper settings are one compact list next to the timeline.
+- **The Configure tab glows** while a wallpaper or widget runs, and lights up when one starts.
+- **All Pro features are free for everyone** until the public 1.0 release, and always on Linux. A rocket button on the timeline and Godot wallpapers explains this, and so does the Pro window.
+- **Installed tabs**: Video, QML, HTML and Godot wallpapers each get a tab, and switching tabs is smoother.
+- **Installed right-click menu**: when an item can't be edited or removed, the menu says so instead of showing a blank row. "Open Workshop Page" only shows for Workshop items.
+- **Content folders in Settings**: Steam Workshop downloads, your own content and example content are listed with their paths, each with a checkbox to show it in the Installed tab.
+- **Your own content has its own folder**: Steam builds no longer save new wallpapers and widgets in the Workshop folder. Your items there move once to the new folder, with a progress bar, your timelines follow, and items you uploaded stay editable.
+- **Example widgets redesigned**: one compact look that works in light and dark. Weather, Analog clock (now a world clock), System stats, Hacker News, The Guardian and xkcd got new layouts.
+- **Create ▸ Example Content**: now "Start from an Example", a grid of cards with big previews. "Add" copies an example into your library to edit it.
+- **Widget look**: widgets and wallpapers use the app's theme. Windows 11 and macOS widgets get a native blurred, rounded background.
+- **"Close all" keeps widgets closed** after a restart.
+- **Settings page**: a sidebar jumps to any section.
+- **Pro window**: new look. Pro owners see a thank-you.
+- **Workshop background**: the featured image fades in from below, with a soft blurred vignette at the edges in the image's own colors.
+- **Quitting** shows a closing screen.
+- **Error popup**: a new button copies the error messages, to paste them into a forum post.
+- **App settings are an INI file** next to `profiles.json` instead of the Windows registry. Old settings are not migrated.
+- **`ScreenPlayWeather` is now `Weather`** in `import ScreenPlayIntegrations`.
+- **`CPU.l2CacheSize` and `l3CacheSize`** are now the size of one cache, in bytes.
+
+#### Build & dependencies
+- **Qt 6.12.0** with Qt WebEngine 6.140.0. aqt is pinned to [aqtinstall#1048](https://github.com/miurahr/aqtinstall/pull/1048) until it is merged.
+- **New dependencies**: QtKeychain 0.17.0 (Linux needs `libsecret`), paho-mqtt, libre 4.10.0, speexdsp 1.2.1 and Qt Multimedia.
+- **Linux CI uses prebuilt images** for Ubuntu 26.04, Fedora 44 and Arch.
+- **Setup scripts** for Windows (`setup_windows.ps1`) and macOS (`setup_mac.sh`).
+- **Godot build output stays in the build folder.** Delete an old `ScreenPlayGodotWallpaper/lib/` folder by hand.
+- **ccache** is used when installed. **clang-format 22** in CI.
+- **Visual Studio 2019** is no longer supported.
+- `setup.py --no-debug-symbols` skips Qt's debug symbols. `check_format_qml.py --check` no longer touches your files.
+- **Steamworks SDK 1.65**.
+- **chuck_tester 0.2** and **vcpkg** updated.
+- `steam_publish.py` shows the Steam Guard prompt, no longer prints the password and can use the saved steamcmd login.

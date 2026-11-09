@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://terrain.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://textures/noise.png" id="2_noise"]
+[ext_resource type="Texture2D" path="res://textures/cave_warm.jpg" id="3_rock"]
+[ext_resource type="Texture2D" path="res://textures/cave_warm.jpg" id="4_ground"]
+[ext_resource type="Texture2D" path="res://textures/snow.jpg" id="5_snow"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/rock_texture = ExtResource("3_rock")
+shader_parameter/ground_texture = ExtResource("4_ground")
+shader_parameter/snow_texture = ExtResource("5_snow")
+shader_parameter/rock_scale = 0.12
+shader_parameter/ground_scale = 0.12
+shader_parameter/snow_scale = 0.15
+shader_parameter/snow_amount = 0.5
+shader_parameter/rock_tint = Color(0.72, 0.66, 0.64, 1)

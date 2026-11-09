@@ -41,14 +41,17 @@ set(QML
     qml/upload/UploadProjectBigItem.qml
     qml/upload/UploadProjectItem.qml
     qml/Workshop.qml
+    qml/WorkshopFilterTabs.qml
     qml/WorkshopItem.qml)
 
 set(SOURCES
     # cmake-format: sort
     src/installedlistmodel.cpp
+    src/ownworkshopcopy.cpp
     src/screenplayworkshop.cpp
     src/steamaccount.cpp
     src/steamqmlimageprovider.cpp
+    src/steamutil.cpp
     src/steamworkshop.cpp
     src/steamworkshopitem.cpp
     src/steamworkshopitemops.cpp
@@ -61,11 +64,13 @@ set(HEADER
     # cmake-format: sort
     src/installedlistfilter.h
     src/installedlistmodel.h
+    src/ownworkshopcopy.h
     src/screenplayworkshop.h
     src/steamaccount.h
     src/steamasynccall.h
     src/steamqmlimageprovider.h
     src/steamtagarray.h
+    src/steamutil.h
     src/steamworkshop.h
     src/steamworkshopitem.h
     src/steamworkshopitemops.h
@@ -186,8 +191,6 @@ if(${SCREENPLAY_STEAM})
             tst_ScreenPlayWorkshop
             PRIVATE Qt6::Quick
                     Qt6::QuickControls2
-                    ScreenPlayLib
-                    ScreenPlayLibplugin
                     ScreenPlayWorkshopLib
                     ScreenPlayWorkshopLibplugin
                     ScreenPlayCoreLib
@@ -204,6 +207,24 @@ if(${SCREENPLAY_STEAM})
                     ScreenPlayCoreLib
                     ScreenPlayCoreLibplugin)
 
+        qt_add_executable(tst_steamutil tests/tst_steamutil.cpp)
+        target_link_libraries(
+            tst_steamutil
+            PRIVATE Qt6::Test
+                    ScreenPlayWorkshopLib
+                    ScreenPlayWorkshopLibplugin
+                    ScreenPlayCoreLib
+                    ScreenPlayCoreLibplugin)
+
+        qt_add_executable(tst_ownworkshopcopy tests/tst_ownworkshopcopy.cpp)
+        target_link_libraries(
+            tst_ownworkshopcopy
+            PRIVATE Qt6::Test
+                    ScreenPlayWorkshopLib
+                    ScreenPlayWorkshopLibplugin
+                    ScreenPlayCoreLib
+                    ScreenPlayCoreLibplugin)
+
         # Generate CMakeVariables.h for the workshop upload test
         generate_cmake_variable_header(tst_WorkshopUpload)
         add_dependencies(tst_WorkshopUpload ScreenPlayWorkshopLib)
@@ -213,6 +234,10 @@ if(${SCREENPLAY_STEAM})
                                                                     "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
             set_target_properties(tst_WorkshopUpload PROPERTIES RUNTIME_OUTPUT_DIRECTORY
                                                                 "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
+            set_target_properties(tst_steamutil PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                           "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
+            set_target_properties(tst_ownworkshopcopy PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                                 "${CMAKE_BINARY_DIR}/bin/ScreenPlay.app/Contents/MacOS/")
         endif()
     endif()
 endif()

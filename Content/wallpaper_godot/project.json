@@ -1,13 +1,43 @@
 {
-    "createdBy": "",
+    "description": "A spinning cube under a sunset sky. A small starting point for your own Godot wallpaper",
     "file": "wallpaper.tscn",
     "godotVersionMajor": "4",
-    "godotVersionMinor": "5",
+    "godotVersionMinor": "7",
     "license": "Creative Commons - Attribution-ShareAlike 4.0",
-    "preview": "preview.png",
+    "preview": "preview.jpg",
+    "properties": {
+        "Cube": {
+            "cubeColor": {
+                "text": "Color",
+                "type": "color",
+                "value": "#478cbf"
+            },
+            "spinSpeed": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Spin speed",
+                "to": 3,
+                "type": "slider",
+                "value": 0.8
+            }
+        },
+        "Text": {
+            "text": {
+                "text": "Text",
+                "type": "text",
+                "value": "Hello World"
+            }
+        }
+    },
     "tags": [
+        "3d",
+        "cube",
+        "godot",
+        "hello world",
+        "starter",
+        "sunset"
     ],
-    "title": "4.5.1",
+    "title": "Godot Hello World",
     "type": "GodotWallpaper",
     "version": 1
 }

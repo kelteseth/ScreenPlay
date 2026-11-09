@@ -99,7 +99,7 @@ Item {
         if (_activePlayer === CrossFadeVideoPlayer.Player.One) {
             // Switching TO player Two
             mediaPlayer2.source = root.source
-            ao2.volume = 0;
+            ao2.volume = 0
             // Incoming starts silent
 
             vo2.z = 0
@@ -112,7 +112,7 @@ Item {
         } else {
             // Switching TO player One
             mediaPlayer1.source = source
-            ao1.volume = 0;
+            ao1.volume = 0
             // Incoming starts silent
 
             vo1.z = 0
@@ -185,6 +185,38 @@ Item {
         z: 0
     }
 
+    // Workaround for a Qt Multimedia FFmpeg backend bug on Windows: its media
+    // clock is std::chrono::steady_clock (QueryPerformanceCounter), which
+    // keeps counting while the system sleeps. After resume every queued frame
+    // looks hours overdue and the video renderer fast forwards (up to ~20x)
+    // until it has caught up. Timers do not fire during sleep, so a large gap
+    // between ticks means we just resumed; seeking to the current position
+    // re-anchors the clock (QFFmpeg PlaybackEngine::seek syncs it).
+    Timer {
+        id: resumeResyncTimer
+        interval: 1000
+        repeat: true
+        running: Qt.platform.os === "windows"
+
+        property real lastWall: Date.now()
+
+        function resync(name, player) {
+            if (player.playbackState !== MediaPlayer.PlayingState)
+                return
+            console.info("Resync", name, "media clock after system resume at position", player.position)
+            player.setPosition(player.position)
+        }
+
+        onTriggered: {
+            const now = Date.now()
+            if (now - lastWall > 3000) {
+                resync("player 1", mediaPlayer1)
+                resync("player 2", mediaPlayer2)
+            }
+            lastWall = now
+        }
+    }
+
     AudioOutput {
         id: ao1
         muted: root.muted
@@ -232,7 +264,7 @@ Item {
 
         incomingPlayer.play()
         incomingOutput.opacity = 1
-        fadeOut.start();
+        fadeOut.start()
 
         // Audio crossfade: outgoing fades from current volume to 0
         //                  incoming fades from 0 to targetVolume

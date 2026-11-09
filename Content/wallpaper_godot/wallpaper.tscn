@@ -1,47 +1,123 @@
-[gd_scene load_steps=5 format=3 uid="uid://d105uliklnkd5"]
+[gd_scene format=3 uid="uid://d105uliklnkd5"]
 
-[ext_resource type="Script" uid="uid://dmgxbymhppihy" path="res://spinner.gd" id="1_ggnsn"]
+[ext_resource type="Script" path="res://wallpaper.gd" id="1_script"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_e2y6e"]
-sky_top_color = Color(0.0431373, 0.431373, 0.490196, 1)
-sky_horizon_color = Color(0.290196, 0.486275, 0.592157, 1)
-ground_bottom_color = Color(0.47451, 0.596078, 0.247059, 1)
-ground_horizon_color = Color(0.533333, 0.72549, 0.266667, 1)
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.05, 0.06, 0.18, 1)
+sky_horizon_color = Color(0.95, 0.5, 0.45, 1)
+sky_curve = 0.05
+ground_bottom_color = Color(0.04, 0.04, 0.09, 1)
+ground_horizon_color = Color(0.95, 0.5, 0.45, 1)
+sun_angle_max = 20.0
 
-[sub_resource type="Sky" id="Sky_lblg2"]
-sky_material = SubResource("ProceduralSkyMaterial_e2y6e")
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
 
-[sub_resource type="Environment" id="Environment_o4j5r"]
+[sub_resource type="Environment" id="Environment"]
 background_mode = 2
-sky = SubResource("Sky_lblg2")
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.35
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.1
+fog_enabled = true
+fog_light_color = Color(0.95, 0.5, 0.45, 1)
+fog_density = 0.015
+fog_sky_affect = 0.0
 
-[node name="Node3D" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="CubeMaterial"]
+albedo_color = Color(0.278431, 0.54902, 0.74902, 1)
+roughness = 0.35
+rim_enabled = true
+rim = 0.25
 
-[node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+[sub_resource type="BoxMesh" id="CubeMesh"]
+material = SubResource("CubeMaterial")
+size = Vector3(1.2, 1.2, 1.2)
 
-[node name="Cube" type="CSGBox3D" parent="."]
-transform = Transform3D(0.707107, -0.5, -0.5, 0, 0.707107, -0.707107, 0.707107, 0.5, 0.5, 0, 0.645491, 0)
-script = ExtResource("1_ggnsn")
+[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.7, 1)
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
 
-[node name="Godot Engine 3d Text" type="Label3D" parent="Cube"]
-transform = Transform3D(1, 0, 0, 0, -5.96046e-08, 1, 0, -1, -1.19209e-07, 0.00762761, 0.513576, 0.00745064)
-text = "Godot Wallpaper"
-font_size = 22
+[sub_resource type="SphereMesh" id="SparkMesh"]
+material = SubResource("SparkMaterial")
+radius = 0.012
+height = 0.024
+radial_segments = 6
+rings = 3
 
-[node name="OmniLight3D" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.37605, 0.497631)
-shadow_enabled = true
-omni_range = 7.41946
+[sub_resource type="Curve" id="SparkFade"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
 
-[node name="Label3D" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.29892, 0.37249)
-text = "You can edit this wallpaper by right click
-edit in the Installed tab."
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.07, 0.06, 0.13, 1)
+roughness = 0.7
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+material = SubResource("FloorMaterial")
+size = Vector2(80, 80)
+
+[node name="Wallpaper" type="Node3D"]
+script = ExtResource("1_script")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_o4j5r")
+environment = SubResource("Environment")
 
-[node name="Floor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.78161, 0)
-size = Vector3(94.9521, 0.361328, 7.57324)
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.45, -0.6, 0)
+light_color = Color(1, 0.86, 0.78, 1)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="RimLight" type="OmniLight3D" parent="."]
+position = Vector3(-1.2, 2.4, -1.5)
+light_color = Color(1, 0.45, 0.6, 1)
+light_energy = 2.0
+light_specular = 0.0
+omni_range = 3.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 1.7, 5)
+rotation = Vector3(-0.08, 0, 0)
+fov = 60.0
+
+[node name="Pivot" type="Node3D" parent="."]
+position = Vector3(0, 1.2, 0)
+
+[node name="Cube" type="MeshInstance3D" parent="Pivot"]
+rotation = Vector3(0.615479, 0, 0.785398)
+mesh = SubResource("CubeMesh")
+
+[node name="Label" type="Label3D" parent="."]
+position = Vector3(0, 2.75, 0)
+pixel_size = 0.004
+text = "Hello World"
+font_size = 96
+outline_size = 24
+outline_modulate = Color(0.08, 0.09, 0.2, 0.6)
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("FloorMesh")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+position = Vector3(0, 1.5, 0)
+cast_shadow = 0
+amount = 80
+lifetime = 6.0
+preprocess = 6.0
+mesh = SubResource("SparkMesh")
+emission_shape = 3
+emission_box_extents = Vector3(5, 1.5, 3)
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.05
+initial_velocity_max = 0.2
+scale_amount_curve = SubResource("SparkFade")

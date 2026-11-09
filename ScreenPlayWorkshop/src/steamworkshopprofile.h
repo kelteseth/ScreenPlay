@@ -33,7 +33,9 @@ public:
 
     Q_INVOKABLE void requestUserItems(
         ScreenPlayCore::Steam::EUserUGCList listType = ScreenPlayCore::Steam::EUserUGCList::K_EUserUGCList_Published,
-        ScreenPlayCore::Steam::EUserUGCListSortOrder sortOrder = ScreenPlayCore::Steam::EUserUGCListSortOrder::K_EUserUGCListSortOrder_LastUpdatedDesc);
+        ScreenPlayCore::Steam::EUserUGCListSortOrder sortOrder = ScreenPlayCore::Steam::EUserUGCListSortOrder::K_EUserUGCListSortOrder_LastUpdatedDesc,
+        const QStringList& requiredAnyTags = { },
+        const QStringList& excludedTags = { });
     Q_INVOKABLE bool loadNextProfilePage();
 
     SteamWorkshopListModel* workshopProfileListModel() const { return m_workshopProfileListModel.get(); }
@@ -54,6 +56,9 @@ private:
 
     ScreenPlayCore::Steam::EUserUGCList m_currentProfileListType = ScreenPlayCore::Steam::EUserUGCList::K_EUserUGCList_Published;
     ScreenPlayCore::Steam::EUserUGCListSortOrder m_currentProfileSortOrder = ScreenPlayCore::Steam::EUserUGCListSortOrder::K_EUserUGCListSortOrder_LastUpdatedDesc;
+    QStringList m_filterRequiredAnyTags;
+    QStringList m_filterExcludedTags;
+    bool m_requestPending = false;
 
     int m_userPublishedItemCount = 0;
     quint64 m_userTotalSubscriptions = 0;

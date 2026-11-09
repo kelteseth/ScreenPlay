@@ -1,9 +1,28 @@
 #include "ScreenPlayCore/projectfile.h"
+#include <QDateTime>
 #include <QLoggingCategory>
+
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(coreProject, "screenplay.core.project")
 
 namespace ScreenPlay {
+
+/*!
+    \brief Returns \c true if \a folderName is a folder Steam downloaded, which
+    it names after the Workshop id. \a publishedFileID alone can't tell: uploading
+    also writes the id into the user's own folder, and older uploads lack it in
+    the download. Create names its folders \c ddMMyyyyhhmmss, which is numeric too.
+*/
+bool ProjectFile::isSteamDownloadFolder(const QString& folderName, const QVariant& publishedFileID)
+{
+    if (folderName.isEmpty())
+        return false;
+    if (folderName == publishedFileID.toString())
+        return true;
+    const bool numeric = std::ranges::all_of(folderName, [](const QChar c) { return c.isDigit(); });
+    return numeric && !QDateTime::fromString(folderName, "ddMMyyyyhhmmss").isValid();
+}
 
 bool ProjectFile::init()
 {
@@ -82,6 +101,7 @@ bool ProjectFile::init()
     // later be converted with toULongLong().
     if (obj.contains("workshopid"))
         publishedFileID = obj.value("workshopid").toVariant();
+    isSteamDownload = isSteamDownloadFolder(folderName, publishedFileID);
 
     if (obj.contains("previewThumbnail")) {
         preview = obj.value("previewThumbnail").toString();
@@ -107,6 +127,10 @@ bool ProjectFile::init()
         if (preview.isEmpty())
             preview = previewGIF;
     }
+
+    if (const QFileInfo previewFile(folder.path() + "/" + preview); !preview.isEmpty() && previewFile.exists())
+        previewModified = previewFile.lastModified().toMSecsSinceEpoch();
+
     if (type == ContentTypes::InstalledType::WebsiteWallpaper) {
         if (url.isEmpty()) {
             qWarning() << "No url was specified for a websiteWallpaper!";

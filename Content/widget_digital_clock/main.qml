@@ -1,69 +1,89 @@
+// SPDX-License-Identifier: BSD-3-Clause
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Material
-import QtQuick.Window
 
+// Hours and minutes large, seconds small beside them, the date below in the
+// user's locale. Tabular figures keep the digits from shifting every second.
 Item {
     id: root
-    implicitWidth: 250
-    implicitHeight: 150
+    // Design size this widget was laid out for. Every hard-coded dimension
+    // below is multiplied by scaleFactor so the widget stays proportional
+    // when the user resizes it.
+    readonly property real designWidth: 260
+    readonly property real designHeight: 130
+    readonly property real scaleFactor: (width > 0 && height > 0) ? Math.min(width / designWidth, height / designHeight) : 1
 
-    function timeChanged() {
-        var date = new Date
-        var hours = ""
-        var minutes = ""
-        var seconds = ""
-        if (date.getHours() < 10) {
-            hours = "0" + date.getHours().toString()
-        } else {
-            hours = date.getHours().toString()
-        }
-        if (date.getMinutes() < 10) {
-            minutes = "0" + date.getMinutes().toString()
-        } else {
-            minutes = date.getMinutes().toString()
-        }
-        if (date.getSeconds() < 10) {
-            seconds = "0" + date.getSeconds().toString()
-        } else {
-            seconds = date.getSeconds().toString()
-        }
-        var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-        var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-        var day = days[date.getDay()]
-        var month = months[date.getMonth()]
-        txtClock.text = hours + ":" + minutes + ":" + seconds
-        txtDate.text = day + ", " + date.getDate() + " " + month + ", " + date.getFullYear()
+    property date now: new Date()
+
+    // Set from the widget's settings in ScreenPlay (project.json properties).
+    property bool showSeconds: true
+    property bool showDate: true
+    property bool twelveHour: false
+
+    implicitWidth: designWidth
+    implicitHeight: designHeight
+
+    function px(value) {
+        return Math.max(1, Math.round(value * root.scaleFactor))
     }
 
+    // Short interval so the seconds flip close to the real second boundary.
     Timer {
-        interval: 100
-        triggeredOnStart: true
+        interval: 250
         running: true
         repeat: true
-        onTriggered: root.timeChanged()
+        triggeredOnStart: true
+        onTriggered: root.now = new Date()
     }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 20
-        Text {
-            id: txtClock
+        anchors.centerIn: parent
+        width: parent.width - 2 * root.px(16)
+        spacing: root.px(2)
+
+        RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            font.pointSize: 40
-            color: "white"
-            font.weight: Font.Light
-            font.family: "monospace"
-            horizontalAlignment: Text.AlignHCenter
+            spacing: root.px(4)
+
+            Text {
+                objectName: "clockTime"
+                Layout.alignment: Qt.AlignBaseline
+                text: Qt.formatTime(root.now, root.twelveHour ? "h:mm" : "HH:mm")
+                color: Material.foreground
+                font.pixelSize: root.px(44)
+                font.weight: Font.Light
+                font.features: {
+                    "tnum": 1
+                }
+            }
+            Text {
+                objectName: "clockSeconds"
+                Layout.alignment: Qt.AlignBaseline
+                visible: root.showSeconds || root.twelveHour
+                text: {
+                    const seconds = root.showSeconds ? Qt.formatTime(root.now, "ss") : ""
+                    const period = root.twelveHour ? Qt.formatTime(root.now, "AP") : ""
+                    return [seconds, period].filter(part => part !== "").join(" ")
+                }
+                color: Material.accent
+                font.pixelSize: root.px(18)
+                font.weight: Font.Medium
+                font.features: {
+                    "tnum": 1
+                }
+            }
         }
+
         Text {
-            id: txtDate
-            Layout.alignment: Qt.AlignHCenter
-            font.pointSize: 12
-            color: Material.color(Material.LightBlue)
-            font.weight: Font.Light
-            font.family: "monospace"
+            objectName: "clockDate"
+            Layout.fillWidth: true
+            visible: root.showDate
             horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: root.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM yyyy")
+            color: Qt.alpha(Material.foreground, 0.6)
+            font.pixelSize: root.px(13)
         }
     }
 }

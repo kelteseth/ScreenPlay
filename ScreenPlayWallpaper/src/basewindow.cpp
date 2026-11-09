@@ -80,6 +80,21 @@ WallpaperExit::Code BaseWindow::setup()
 }
 
 /*!
+    \brief The settings in the project.json of this wallpaper by name, without
+           their groups. Empty if the file cannot be read.
+*/
+QVariantMap BaseWindow::projectSettings() const
+{
+    Util util;
+    const auto project = util.openJsonFileToObject(projectPath() + "/project.json");
+    if (!project.has_value()) {
+        qCWarning(wallpaperBase) << "Could not read the settings of" << projectPath();
+        return { };
+    }
+    return util.flattenProperties(project->value("properties").toObject()).toVariantMap();
+}
+
+/*!
  \brief .
  */
 void BaseWindow::connectToMainApp()
@@ -91,7 +106,12 @@ void BaseWindow::connectToMainApp()
         m_sdk->setMainAppPID(m_mainAppPID);
         connect(m_sdk.get(), &ScreenPlaySDK::incomingMessage, this, &BaseWindow::messageReceived);
         connect(m_sdk.get(), &ScreenPlaySDK::replaceWallpaper, this, &BaseWindow::replaceWallpaper);
-        connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, &BaseWindow::destroyThis);
+        connect(m_sdk.get(), &ScreenPlaySDK::sdkDisconnected, this, [this]() {
+            destroyThis();
+            // destroyThis() only starts the QML exit fade (1 s), whose last
+            // step calls terminate(). Quit anyway if that never completes.
+            QTimer::singleShot(3000, this, &BaseWindow::terminate);
+        });
         sdk()->start();
     }
 }
@@ -270,7 +290,7 @@ void BaseWindow::setupLiveReloading()
     QObject::connect(&m_fileSystemWatcher, &QFileSystemWatcher::fileChanged, this, timeoutLambda);
     QObject::connect(&m_liveReloadLimiter, &QTimer::timeout, this, reloadQMLLambda);
     m_fileSystemWatcher.addPath(projectPath());
-    QDirIterator projectFilesIter(projectPath(), { "*.qml", "*.html", "*.css", "*.js" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    QDirIterator projectFilesIter(projectPath(), { "*.qml", "*.html", "*.css", "*.js", "*.frag", "*.vert" }, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
     m_fileSystemWatcher.addPath({ projectPath() });
     while (projectFilesIter.hasNext()) {
         m_fileSystemWatcher.addPath(projectFilesIter.next());

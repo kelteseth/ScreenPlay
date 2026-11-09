@@ -5,6 +5,7 @@
 #include <QLoggingCategory>
 #include <QtQml>
 #include <shellscalingapi.h>
+#include <utility>
 #include <vector>
 
 #include <qt_windows.h>
@@ -35,6 +36,7 @@ WallpaperExit::Code WinWindow::start()
     connect(guiAppInst, &QGuiApplication::primaryScreenChanged, this, &WinWindow::configureWindowGeometry);
     connect(this, &BaseWindow::reloadQML, this, &WinWindow::clearComponentCache);
     connect(&m_checkForFullScreenWindowTimer, &QTimer::timeout, this, &WinWindow::checkForFullScreenWindow);
+    guiAppInst->installNativeEventFilter(this);
 
     const auto screens = QGuiApplication::screens();
     for (const auto& screen : screens) {
@@ -238,6 +240,67 @@ void WinWindow::configureWindowGeometry()
     }
 }
 
+/*!
+  \brief Notices when Explorer destroys our window. Our window is a child of
+         Explorer's WorkerW, and Windows destroys child windows with their
+         parent, even across processes. Explorer can destroy our window on
+         resume from standby and on restart, which would otherwise leave this
+         process running with nothing on screen.
+*/
+bool WinWindow::nativeEventFilter(const QByteArray& eventType, void* message, qintptr* result)
+{
+    Q_UNUSED(result)
+    if (m_terminating || eventType != "windows_generic_MSG")
+        return false;
+
+    const auto* msg = static_cast<const MSG*>(message);
+    if (msg->message == WM_DESTROY && msg->hwnd == m_windowsIntegration.windowHandle()) {
+        // Qt's own teardown sends WM_DESTROY too, but then it drops or replaces
+        // its platform window. Only an external destroy leaves Qt holding a
+        // dead HWND. Checking the WorkerW instead is not enough: on resume from
+        // standby Explorer can destroy our window and keep the WorkerW.
+        QTimer::singleShot(1000, this, [this]() {
+            if (!m_quickView->handle() || IsWindow(reinterpret_cast<HWND>(m_quickView->winId())))
+                return;
+            qCWarning(wallpaperWin) << "Window destroyed by Explorer, recreating it";
+            recreateWindow(1);
+        });
+    }
+    return false;
+}
+
+void WinWindow::recreateWindow(int attempt)
+{
+    if (m_terminating)
+        return;
+
+    // Explorer can take several seconds to bring the WorkerW back after a
+    // restart or a slow resume from standby.
+    if (!m_windowsIntegration.searchWorkerWindowToParentTo()) {
+        constexpr int maxAttempts = 30;
+        if (attempt >= maxAttempts) {
+            qCCritical(wallpaperWin) << "No worker window found after" << attempt << "attempts";
+            QGuiApplication::exit(std::to_underlying(WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error));
+            return;
+        }
+        QTimer::singleShot(1000, this, [this, attempt]() { recreateWindow(attempt + 1); });
+        return;
+    }
+
+    // Qt still holds the dead HWND. destroy() drops it together with the
+    // swapchain, so the next winId() creates a fresh native window.
+    m_quickView->destroy();
+    const auto winHandle = reinterpret_cast<HWND>(m_quickView->winId());
+    if (!IsWindow(winHandle)) {
+        qCCritical(wallpaperWin) << "Could not recreate the window handle";
+        QGuiApplication::exit(std::to_underlying(WallpaperExit::Code::Invalid_Start_Windows_HandleError));
+        return;
+    }
+    m_windowsIntegration.setWindowHandle(winHandle);
+    configureWindowGeometry();
+    m_quickView->show();
+}
+
 std::tuple<int, QString> WinWindow::mapVirtualKeyToQtKey(UINT vkCode)
 {
     switch (vkCode) {
@@ -393,6 +456,7 @@ std::tuple<int, QString> WinWindow::mapVirtualKeyToQtKey(UINT vkCode)
 */
 void WinWindow::terminate()
 {
+    m_terminating = true;
 
     ShowWindow(m_windowsIntegration.windowHandle(), SW_HIDE);
 

@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <QTcpServer>
 
 Q_LOGGING_CATEGORY(screenPlayExternalProcess, "screenplay.screenplayexternalprocess")
 
@@ -352,6 +353,27 @@ bool ScreenPlayExternalProcess::attemptRestart()
     return success;
 }
 
+/*!
+    \brief While the manager itself runs under chuck (--tester-port), every
+           process it starts gets a chuck server of its own, so UI tests can
+           drive the widget or wallpaper window directly. The OS picks a free
+           port, which is handed over; the child binds it a moment later and
+           nothing else on a test machine races for it.
+*/
+QStringList ScreenPlayExternalProcess::testerArguments()
+{
+    m_testerPort = 0;
+    if (!m_globalVariables->childTesterEnabled())
+        return { };
+    QTcpServer probe;
+    if (!probe.listen(QHostAddress::LocalHost, 0)) {
+        qWarning() << "Could not find a free port for the tester:" << probe.errorString();
+        return { };
+    }
+    m_testerPort = probe.serverPort();
+    probe.close();
+    return { "--tester-port", QString::number(m_testerPort) };
+}
 }
 
 #include "moc_screenplayexternalprocess.cpp"

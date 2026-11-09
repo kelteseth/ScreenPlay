@@ -21,7 +21,9 @@ elif sys.platform == "linux":
 REPO_PATH =  Path(__file__, "../../").resolve()
 THIRDPATH_PATH =  Path(REPO_PATH, "ThirdParty").resolve()
 QT_PATH = path = Path(REPO_PATH, "../aqt").resolve()
-QT_VERSION = "6.11.1"
+QT_VERSION = "6.12.0"
+# Since Qt 6.12, WebEngine is versioned separately and must be requested as qtwebengine@<version>.
+QT_WEBENGINE_VERSION = "6.140.0"
 QT_BIN_PATH = QT_PATH.joinpath(f"{QT_VERSION}/{QT_PLATFORM}/bin")
 # Qt source modules for debugging - excludes qtwebengine which pulls chromium
 QT6_SOURCE_MODULES = [
@@ -41,16 +43,19 @@ QT6_SOURCE_MODULES = [
 ]
 QT_TOOLS_PATH = QT_PATH.joinpath("Tools/")
 QT_IFW_VERSION = "4.8.1"
-# 19.08.2026 https://gitlab.com/kelteseth/screenplay-vcpkg (fork of microsoft/vcpkg
+# 25.09.2026 https://gitlab.com/kelteseth/screenplay-vcpkg (fork of microsoft/vcpkg
 # master + godot-cpp GODOTCPP_TARGET fix, see godot-cpp#1882) :
-VCPKG_VERSION = "da2e43d0b4e076ff60993d96878b1d906bbdac89"
+VCPKG_VERSION = "f23747753b5e71e7cbd438bb2b219c0145be1ffd"
 VCPKG_BASE_PACKAGES =  [
         "curl",
         "openssl",
         "libarchive",
         "fmt",
         "catch2",
-        "libxml2"
+        "libxml2",
+        "paho-mqtt",
+        "baresip-libre",
+        "speexdsp"
     ]
 PYTHON_EXECUTABLE = "python" if sys.platform == "win32" else "python3"
 # macOS uses the ffmpeg.martin-riedl.de static builds, which exist for arm64 and

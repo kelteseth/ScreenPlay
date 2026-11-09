@@ -1,9 +1,26 @@
 {
-    "title": "Digital Clock",
-    "description": "Digital clock widget displaying current time and date",
+    "description": "Digital clock with seconds and the date in your locale",
     "file": "main.qml",
     "preview": "preview.png",
-    "type": "qmlWidget",
+    "properties": {
+        "Clock": {
+            "showSeconds": {
+                "type": "bool",
+                "text": "Show seconds",
+                "value": true
+            },
+            "showDate": {
+                "type": "bool",
+                "text": "Show the date",
+                "value": true
+            },
+            "twelveHour": {
+                "type": "bool",
+                "text": "12-hour clock",
+                "value": false
+            }
+        }
+    },
     "tags": [
         "clock",
         "digital",
@@ -11,5 +28,7 @@
         "date",
         "simple",
         "qml"
-    ]
+    ],
+    "title": "Digital Clock",
+    "type": "qmlWidget"
 }

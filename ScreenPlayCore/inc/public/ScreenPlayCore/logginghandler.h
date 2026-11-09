@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #pragma once
 #include <QFile>
 #include <QLoggingCategory>
 #include <QObject>
+#include <expected>
 #include <mutex>
 
 namespace ScreenPlayCore {
@@ -13,8 +15,10 @@ public:
     ~LoggingHandler() override;
 
 private:
-    static void start();
+    [[nodiscard]] static std::expected<void, QString> start();
     static void stop();
+    static QString logDirectoryPath();
+    static void removeOldLogFiles();
     static std::mutex& logFileMutex();
     static QFile& logFile();
     static size_t& logFileCounter();
@@ -31,6 +35,7 @@ private:
     // When increasing the allowed file size, the code that selects the correct log file must be adjusted.
     // Otherwise already completed log files of the day will be expanded.
     static constexpr qint64 m_maxFileSize = 2000000000; // 2GB
+    static constexpr int m_maxLogFileAgeDays = 30;
     static QString m_logFileName;
 };
 }

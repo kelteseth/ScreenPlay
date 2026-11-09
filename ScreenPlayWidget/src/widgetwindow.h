@@ -19,10 +19,6 @@
 #include <QtQuick/QQuickView>
 #include <QtQuick/QQuickWindow>
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
-
 #include "ScreenPlayCore/contenttypes.h"
 #include "ScreenPlaySDK/screenplaysdk.h"
 #include <memory>
@@ -52,6 +48,10 @@ public:
     Q_PROPERTY(ScreenPlay::ContentTypes::InstalledType type READ type WRITE setType NOTIFY typeChanged)
     Q_PROPERTY(ScreenPlaySDK* sdk READ sdk WRITE setSdk NOTIFY sdkChanged)
     Q_PROPERTY(bool debugMode READ debugMode WRITE setDebugMode NOTIFY debugModeChanged)
+    Q_PROPERTY(qreal cornerRadius READ cornerRadius WRITE setCornerRadius NOTIFY cornerRadiusChanged FINAL)
+    // "Dark", "Light" or "System", the names of Settings::Theme in the manager.
+    Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
+    Q_PROPERTY(bool editMode READ editMode NOTIFY editModeChanged)
 
     QString appID() const { return m_appID; }
     QPoint position() const { return m_position; }
@@ -61,6 +61,9 @@ public:
     const QUrl& projectSourceFileAbsolute() const { return m_projectSourceFileAbsolute; }
     ScreenPlaySDK* sdk() const { return m_sdk.get(); }
     bool debugMode() const { return m_debugMode; }
+    qreal cornerRadius() const { return m_cornerRadius; }
+    QString theme() const { return m_theme; }
+    bool editMode() const { return m_editMode; }
 
     qint64 mainAppPID() const;
     void setMainAppPID(qint64 mainAppPID);
@@ -79,6 +82,9 @@ signals:
     void debugModeChanged(bool debugMode);
 
     void mainAppPIDChanged(qint64 mainAppPID);
+    void editModeChanged(bool editMode);
+    void cornerRadiusChanged(qreal cornerRadius);
+    void themeChanged(const QString& theme);
 
 public slots:
     void setSize(QSize size);
@@ -102,9 +108,9 @@ public slots:
 
     QPointF cursorPos() { return QCursor::pos(); }
 
-#ifdef Q_OS_WIN
-    void setWindowBlur(quint64 style = 3);
-#endif
+    void setBackdropEnabled(const bool enabled);
+    void setCornerRadius(qreal cornerRadius);
+    void setTheme(const QString& theme);
 
     void setPosition(QPoint position)
     {
@@ -165,6 +171,7 @@ public slots:
 
 private:
     void setupLiveReloading();
+    void sendPositionUpdate();
 
 private:
     std::shared_ptr<QQuickView> m_quickView;
@@ -182,9 +189,10 @@ private:
     QFileSystemWatcher m_fileSystemWatcher;
     QTimer m_liveReloadLimiter;
     QUrl m_projectSourceFileAbsolute;
-#ifdef Q_OS_WIN
-    HWND m_hwnd;
-#endif
     bool m_debugMode = false;
+    bool m_editMode = false;
+    bool m_backdropEnabled = false;
+    qreal m_cornerRadius = 8.0;
+    QString m_theme = "Dark";
 };
 }

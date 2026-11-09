@@ -1,0 +1,406 @@
+[gd_scene format=3 uid="uid://dp883pjlm7gk8"]
+
+[ext_resource type="PackedScene" path="res://models/cave.glb" id="1_cave"]
+[ext_resource type="PackedScene" path="res://models/fjord.glb" id="2_fjord"]
+[ext_resource type="Script" path="res://cave_layers.gd" id="3_layers"]
+[ext_resource type="Script" path="res://fire_light.gd" id="4_light"]
+[ext_resource type="Shader" path="res://sky.gdshader" id="5_sky"]
+[ext_resource type="Shader" path="res://water.gdshader" id="6_water"]
+[ext_resource type="Shader" path="res://flame.gdshader" id="7_flame"]
+[ext_resource type="PackedScene" path="res://models/pines.glb" id="8_pines"]
+[ext_resource type="Script" path="res://pines.gd" id="9_pines"]
+[ext_resource type="MultiMesh" path="res://models/pine_2.tres" id="10_pine2"]
+[ext_resource type="MultiMesh" path="res://models/pine_4.tres" id="11_pine4"]
+[ext_resource type="MultiMesh" path="res://models/pine_5.tres" id="12_pine5"]
+[ext_resource type="Texture2D" path="res://textures/flake.png" id="13_flake"]
+[ext_resource type="Shader" path="res://aurora.gdshader" id="14_aurora"]
+[ext_resource type="Texture2D" path="res://textures/noise.png" id="15_noise"]
+[ext_resource type="Shader" path="res://vignette.gdshader" id="16_vignette"]
+[ext_resource type="Script" path="res://wallpaper.gd" id="17_wallpaper"]
+[ext_resource type="Shader" path="res://mist.gdshader" id="18_mist"]
+[ext_resource type="Shader" path="res://card.gdshader" id="19_card"]
+[ext_resource type="Texture2D" path="res://textures/sword.png" id="20_sword"]
+[ext_resource type="Texture2D" path="res://textures/sword_glow.png" id="24_sword_glow"]
+[ext_resource type="AudioStream" path="res://sounds/fire.ogg" id="25_fire_sound"]
+[ext_resource type="Texture2D" path="res://textures/antlers.png" id="21_antlers"]
+[ext_resource type="Texture2D" path="res://textures/nest.png" id="22_nest"]
+[ext_resource type="Texture2D" path="res://textures/frost.png" id="23_frost"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("5_sky")
+shader_parameter/zenith_color = Color(0.02, 0.04, 0.13, 1)
+shader_parameter/mid_color = Color(0.12, 0.1, 0.3, 1)
+shader_parameter/horizon_color = Color(1, 0.36, 0.24, 1)
+shader_parameter/sun_color = Color(1, 0.3, 0.12, 1)
+shader_parameter/cloud_color = Color(0.62, 0.42, 0.66, 1)
+shader_parameter/sun_energy = 1.6
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ShaderMaterial_sky")
+radiance_size = 1
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.45, 0.8, 1)
+ambient_light_energy = 0.28
+reflected_light_source = 2
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.05
+glow_hdr_threshold = 0.9
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.3, 0.3, 0.5, 1)
+fog_density = 0.00035
+fog_aerial_perspective = 0.3
+fog_sun_scatter = 0.12
+fog_sky_affect = 0.0
+fog_height = -120.0
+fog_height_density = 0.0015
+adjustment_enabled = true
+adjustment_saturation = 1.12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+render_priority = 0
+shader = ExtResource("6_water")
+shader_parameter/noise_texture = ExtResource("15_noise")
+shader_parameter/water_color = Color(0.012, 0.03, 0.06, 1)
+shader_parameter/wave_scale = 0.12
+shader_parameter/fade_distance = 250.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_water"]
+material = SubResource("ShaderMaterial_water")
+size = Vector2(12000, 12000)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
+render_priority = 0
+shader = ExtResource("7_flame")
+
+[sub_resource type="QuadMesh" id="QuadMesh_flame"]
+material = SubResource("ShaderMaterial_flame")
+size = Vector2(0.85, 1.25)
+center_offset = Vector3(0, 0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ember"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.55, 0.2, 1)
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_ember"]
+material = SubResource("StandardMaterial3D_ember")
+size = Vector2(0.03, 0.03)
+
+[sub_resource type="Gradient" id="Gradient_ember"]
+offsets = PackedFloat32Array(0, 0.15, 0.7, 1)
+colors = PackedColorArray(1, 0.9, 0.6, 0, 1, 0.8, 0.5, 1, 1, 0.45, 0.15, 0.8, 1, 0.3, 0.1, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flake"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.88, 0.93, 1, 0.9)
+albedo_texture = ExtResource("13_flake")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_flake"]
+material = SubResource("StandardMaterial3D_flake")
+size = Vector2(0.13, 0.13)
+
+[sub_resource type="Gradient" id="Gradient_flake"]
+offsets = PackedFloat32Array(0, 0.1, 0.85, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_flake"]
+gradient = SubResource("Gradient_flake")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wind"]
+emission_shape = 3
+emission_box_extents = Vector3(34, 12, 18)
+direction = Vector3(-1, -0.35, 0.15)
+spread = 4.0
+initial_velocity_min = 6.0
+initial_velocity_max = 10.0
+gravity = Vector3(0, -1.2, 0)
+scale_min = 0.6
+scale_max = 1.6
+color_ramp = SubResource("GradientTexture1D_flake")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_flurry"]
+emission_shape = 3
+emission_box_extents = Vector3(9, 3.5, 1.5)
+direction = Vector3(-1, -0.45, 0.3)
+spread = 6.0
+initial_velocity_min = 2.5
+initial_velocity_max = 5.0
+gravity = Vector3(0, -0.7, 0)
+scale_min = 0.3
+scale_max = 0.8
+color_ramp = SubResource("GradientTexture1D_flake")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aurora"]
+render_priority = 0
+shader = ExtResource("14_aurora")
+shader_parameter/noise_texture = ExtResource("15_noise")
+shader_parameter/intensity = 10.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_aurora"]
+material = SubResource("ShaderMaterial_aurora")
+radius = 5800.0
+height = 5800.0
+radial_segments = 32
+rings = 8
+is_hemisphere = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("16_vignette")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mist"]
+render_priority = 0
+shader = ExtResource("18_mist")
+shader_parameter/noise_texture = ExtResource("15_noise")
+shader_parameter/mist_color = Color(0.5, 0.42, 0.58, 1)
+shader_parameter/density = 0.3
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_mist"]
+material = SubResource("ShaderMaterial_mist")
+size = Vector2(11000, 11000)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_antlers"]
+render_priority = 0
+shader = ExtResource("19_card")
+shader_parameter/albedo_texture = ExtResource("21_antlers")
+shader_parameter/tint = Color(1.5, 1.4, 1.3, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_antlers"]
+material = SubResource("ShaderMaterial_antlers")
+size = Vector2(0.6, 0.67)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nest"]
+render_priority = 0
+shader = ExtResource("19_card")
+shader_parameter/albedo_texture = ExtResource("22_nest")
+shader_parameter/tint = Color(1.1, 1, 0.95, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_nest"]
+material = SubResource("ShaderMaterial_nest")
+size = Vector2(0.6, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frost"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.55, 0.85, 1, 1)
+albedo_texture = ExtResource("13_flake")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_frost"]
+material = SubResource("StandardMaterial3D_frost")
+size = Vector2(0.035, 0.035)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_frost"]
+emission_shape = 3
+emission_box_extents = Vector3(0.08, 0.02, 0.5)
+direction = Vector3(-0.4, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.03
+initial_velocity_max = 0.08
+gravity = Vector3(-0.03, 0, 0)
+scale_min = 0.5
+scale_max = 1.2
+color_ramp = SubResource("GradientTexture1D_flake")
+
+[node name="Fjord" type="Node3D"]
+script = ExtResource("17_wallpaper")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(0, 2.78, 0)
+light_color = Color(1, 0.545, 0.43, 1)
+light_energy = 1.4
+light_cull_mask = 4294967293
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0.3, 2.1, 1.8)
+rotation = Vector3(-0.12, 0, 0)
+fov = 62.0
+far = 6000.0
+
+[node name="Cave" parent="." instance=ExtResource("1_cave")]
+script = ExtResource("3_layers")
+
+[node name="Fjord" parent="." instance=ExtResource("2_fjord")]
+
+[node name="Pines" type="Node3D" parent="."]
+script = ExtResource("9_pines")
+trees = ExtResource("8_pines")
+forests = Dictionary[String, MultiMesh]({
+"Pine_2": ExtResource("10_pine2"),
+"Pine_4": ExtResource("11_pine4"),
+"Pine_5": ExtResource("12_pine5")
+})
+
+[node name="Water" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -220.35, -5000)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_water")
+
+[node name="MistLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -205, -5000)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_mist")
+
+[node name="MistHigh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1700, -170, -5300)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_mist")
+
+[node name="Aurora" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_aurora")
+
+[node name="Vignette" type="CanvasLayer" parent="."]
+
+[node name="Shade" type="ColorRect" parent="Vignette"]
+material = SubResource("ShaderMaterial_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WindSnow" type="GPUParticles3D" parent="."]
+position = Vector3(12, 7, -26)
+cast_shadow = 0
+amount = 2200
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-60, -20, -30, 120, 40, 60)
+process_material = SubResource("ParticleProcessMaterial_wind")
+draw_pass_1 = SubResource("QuadMesh_flake")
+
+[node name="MouthFlurry" type="GPUParticles3D" parent="."]
+position = Vector3(4, 3, -6.5)
+cast_shadow = 0
+amount = 180
+lifetime = 4.0
+preprocess = 4.0
+visibility_aabb = AABB(-20, -6, -6, 40, 12, 12)
+process_material = SubResource("ParticleProcessMaterial_flurry")
+draw_pass_1 = SubResource("QuadMesh_flake")
+
+[node name="Campfire" type="Node3D" parent="."]
+position = Vector3(-2.3, 0.05, -1.8)
+
+[node name="FireLight" type="OmniLight3D" parent="Campfire"]
+position = Vector3(0, 0.6, 0)
+light_color = Color(1, 0.55, 0.25, 1)
+light_energy = 3.4
+light_specular = 0.6
+shadow_enabled = true
+omni_range = 13.0
+omni_attenuation = 1.3
+omni_shadow_mode = 0
+script = ExtResource("4_light")
+base_energy = 3.4
+
+[node name="Flame1" type="MeshInstance3D" parent="Campfire"]
+cast_shadow = 0
+instance_shader_parameters/seed = 0.0
+mesh = SubResource("QuadMesh_flame")
+
+[node name="Flame2" type="MeshInstance3D" parent="Campfire"]
+transform = Transform3D(0.8, 0, 0, 0, 0.85, 0, 0, 0, 0.8, 0.12, 0, 0.05)
+cast_shadow = 0
+instance_shader_parameters/seed = 0.37
+mesh = SubResource("QuadMesh_flame")
+
+[node name="Flame3" type="MeshInstance3D" parent="Campfire"]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -0.12, 0, -0.06)
+cast_shadow = 0
+instance_shader_parameters/seed = 0.71
+mesh = SubResource("QuadMesh_flame")
+
+[node name="Embers" type="CPUParticles3D" parent="Campfire"]
+position = Vector3(0, 0.3, 0)
+cast_shadow = 0
+amount = 16
+lifetime = 2.6
+randomness = 0.5
+mesh = SubResource("QuadMesh_ember")
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(0, 1, 0)
+spread = 18.0
+gravity = Vector3(0, 0.15, 0)
+initial_velocity_min = 0.35
+initial_velocity_max = 0.8
+damping_min = 0.1
+damping_max = 0.2
+scale_amount_min = 0.5
+scale_amount_max = 1.3
+color_ramp = SubResource("Gradient_ember")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Sword" type="Decal" parent="Props"]
+transform = Transform3D(0.4976, 0, 0.8674, 0, 1, 0, -0.8674, 0, 0.4976, 1.2, 0.05, -1.45)
+size = Vector3(0.35, 0.5, 1.3)
+texture_albedo = ExtResource("20_sword")
+texture_emission = ExtResource("24_sword_glow")
+modulate = Color(1.15, 1.1, 1.05, 1)
+emission_energy = 0.6
+upper_fade = 0.1
+lower_fade = 0.1
+
+[node name="FrostLight" type="OmniLight3D" parent="Props/Sword"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.1)
+light_color = Color(0.45, 0.8, 1, 1)
+light_energy = 0.12
+light_specular = 0.1
+omni_range = 1.2
+omni_attenuation = 1.6
+
+[node name="FrostMotes" type="GPUParticles3D" parent="Props/Sword"]
+cast_shadow = 0
+amount = 5
+lifetime = 3.0
+preprocess = 3.0
+visibility_aabb = AABB(-1.5, -0.5, -1.5, 3, 2, 3)
+process_material = SubResource("ParticleProcessMaterial_frost")
+draw_pass_1 = SubResource("QuadMesh_frost")
+
+[node name="Frost" type="Decal" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.05, -1.45)
+size = Vector3(1.3, 0.6, 1.3)
+modulate = Color(0.75, 0.9, 1, 0.14)
+texture_albedo = ExtResource("23_frost")
+texture_emission = ExtResource("23_frost")
+emission_energy = 0.0
+
+[node name="Antlers" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(0.7223, -0.205, 0.6604, 0.0484, 0.9677, 0.2474, -0.6898, -0.1467, 0.7089, -4.7, 0.48, -3.0)
+layers = 2
+mesh = SubResource("QuadMesh_antlers")
+
+[node name="Nest" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(0.7712, 0.0, -0.6365, 0.0, 1.0, 0.0, 0.6365, 0.0, 0.7712, 6.05, 3.08, -5.2)
+layers = 2
+mesh = SubResource("QuadMesh_nest")
+
+[node name="FireSound" type="AudioStreamPlayer3D" parent="Campfire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+stream = ExtResource("25_fire_sound")
+volume_db = -20.5
+unit_size = 4.0

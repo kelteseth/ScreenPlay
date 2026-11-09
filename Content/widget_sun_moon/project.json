@@ -1,0 +1,26 @@
+{
+    "description": "Sunrise, sunset and day length for your city, plus the current moon phase",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "Location": {
+            "city": {
+                "type": "text",
+                "text": "City",
+                "placeholder": "City name, like Oslo",
+                "value": ""
+            }
+        }
+    },
+    "tags": [
+        "sun",
+        "moon",
+        "sunrise",
+        "sunset",
+        "astronomy",
+        "time",
+        "qml"
+    ],
+    "title": "Sun & Moon",
+    "type": "qmlWidget"
+}

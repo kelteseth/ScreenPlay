@@ -1,1 +1,1 @@
-Widget that shows Hacker News RSS feeds with selectable categories (Best, Front Page, Jobs, Newest > 100 pts) and displays posts with points, comments, and publication dates.
+Widget that shows Hacker News stories from hnrss.org. Switch between the Top, Best, New (newest with 100+ points) and Jobs feeds in the header. Each story shows its rank, points, comment count and age; click it to open the story, or click the meta line to open the discussion. The feed reloads every 15 minutes or with the reload button.

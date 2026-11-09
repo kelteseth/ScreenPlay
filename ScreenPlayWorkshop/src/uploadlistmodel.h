@@ -5,6 +5,7 @@
 #include <QString>
 #include <QUrl>
 #include <QVector>
+#include <algorithm>
 
 #include "ScreenPlayCore/steamenumsgenerated.h"
 #include "steamworkshopitem.h"
@@ -15,14 +16,9 @@ class UploadListModel : public QAbstractListModel {
     Q_OBJECT
 
 public:
-    UploadListModel()
-    {
-        // Defer the clear to the next event loop iteration. clearWhenFinished destroys all
-        // SteamWorkshopItem objects; a direct connection would do that while statusChanged is
-        // still being dispatched on one of those items, causing a use-after-free in Qt's
-        // signal machinery (QQmlData::isSignalConnected on a deleted object).
-        QObject::connect(this, &UploadListModel::uploadCompleted, this, &UploadListModel::clearWhenFinished, Qt::QueuedConnection);
-    }
+    // The items stay after the upload so failed ones can show their error. Clear them only
+    // from outside a SteamWorkshopItem signal, or the item is deleted while it emits.
+    UploadListModel() = default;
 
     enum class UploadListModelRole {
         NameRole = Qt::UserRole + 1,
@@ -31,6 +27,7 @@ public:
         AbsolutePreviewImagePath,
         Status,
         UploadState,
+        ErrorText,
     };
     Q_ENUM(UploadListModelRole)
 
@@ -68,6 +65,8 @@ public:
                 return static_cast<int>(m_uploadListModelItems.at(row)->status());
             case UploadListModelRole::UploadState:
                 return static_cast<int>(m_uploadListModelItems.at(row)->uploadState());
+            case UploadListModelRole::ErrorText:
+                return m_uploadListModelItems.at(row)->errorText();
             }
         return QVariant();
     }
@@ -81,11 +80,12 @@ public:
             { static_cast<int>(UploadListModelRole::AbsolutePreviewImagePath), "m_absolutePreviewImagePath" },
             { static_cast<int>(UploadListModelRole::Status), "m_status" },
             { static_cast<int>(UploadListModelRole::UploadState), "m_uploadState" },
+            { static_cast<int>(UploadListModelRole::ErrorText), "m_errorText" },
         };
     }
 
 signals:
-    void uploadCompleted();
+    void uploadCompleted(int failedCount);
     void itemUploadCompleted(QVariant publishedFileId, bool successful);
     void userNeedsToAcceptWorkshopLegalAgreement();
 
@@ -105,7 +105,8 @@ public slots:
             static_cast<int>(UploadListModelRole::NameRole),
             static_cast<int>(UploadListModelRole::AbsolutePreviewImagePath),
             static_cast<int>(UploadListModelRole::Status),
-            static_cast<int>(UploadListModelRole::UploadState) };
+            static_cast<int>(UploadListModelRole::UploadState),
+            static_cast<int>(UploadListModelRole::ErrorText) };
 
         // Capture the item pointer so we can locate its exact row at signal time instead of
         // invalidating every row in the model on every progress tick.
@@ -124,10 +125,11 @@ public slots:
         QObject::connect(item.get(), &SteamWorkshopItem::uploadStateChanged, this, onDataChanged);
         QObject::connect(item.get(), &SteamWorkshopItem::nameChanged, this, onDataChanged);
         QObject::connect(item.get(), &SteamWorkshopItem::absolutePreviewImagePathChanged, this, onDataChanged);
+        QObject::connect(item.get(), &SteamWorkshopItem::errorTextChanged, this, onDataChanged);
         QObject::connect(item.get(), &SteamWorkshopItem::uploadComplete, this, [this, itemPtr = item.get()](bool successful) {
             emit this->itemUploadCompleted(itemPtr->publishedFileId(), successful);
         });
-        QObject::connect(item.get(), &SteamWorkshopItem::statusChanged, this, [=, this](ScreenPlayCore::Steam::EResult status) {
+        QObject::connect(item.get(), &SteamWorkshopItem::statusChanged, this, [=, this]() {
             onDataChanged();
 
             if (m_uploadListModelItems.empty()) {
@@ -135,17 +137,17 @@ public slots:
                 return;
             }
 
-            bool allItemsUploaded = std::all_of(m_uploadListModelItems.cbegin(), m_uploadListModelItems.cend(), [](const auto& item) {
-                const auto status = item->status();
-                return status == ScreenPlayCore::Steam::EResult::K_EResultOK || status == ScreenPlayCore::Steam::EResult::K_EResultFail;
+            const bool allItemsFinished = std::ranges::all_of(m_uploadListModelItems, [](const auto& item) {
+                return item->status() != ScreenPlayCore::Steam::EResult::K_EResultNone;
             });
+            if (!allItemsFinished)
+                return;
 
-            qInfo() << "statusChanged: allItemsUploaded =" << allItemsUploaded << "itemCount =" << m_uploadListModelItems.size();
-
-            if (allItemsUploaded) {
-                qInfo() << "Emitting uploadCompleted signal";
-                emit this->uploadCompleted();
-            }
+            const auto failedCount = std::ranges::count_if(m_uploadListModelItems, [](const auto& item) {
+                return item->status() != ScreenPlayCore::Steam::EResult::K_EResultOK;
+            });
+            qInfo() << "Upload finished," << failedCount << "of" << m_uploadListModelItems.size() << "failed";
+            emit this->uploadCompleted(static_cast<int>(failedCount));
         });
 
         beginInsertRows(QModelIndex(), rowCount(), rowCount());

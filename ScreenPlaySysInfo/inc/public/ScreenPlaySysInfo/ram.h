@@ -7,12 +7,6 @@
 #include <QQmlEngine>
 #include <QTimer>
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-#endif
-
-#define DWORDLONG quint64
-
 class RAM : public QObject {
     Q_OBJECT
 
@@ -35,37 +29,37 @@ public:
     }
 
     // used physical memory in byte
-    DWORDLONG usedPhysicalMemory() const
+    quint64 usedPhysicalMemory() const
     {
         return m_usedPhysicalMemory;
     }
 
     // total physical memory in byte
-    DWORDLONG totalPhysicalMemory() const
+    quint64 totalPhysicalMemory() const
     {
         return m_totalPhysicalMemory;
     }
 
     // total virtual memory in byte
-    DWORDLONG totalVirtualMemory() const
+    quint64 totalVirtualMemory() const
     {
         return m_totalVirtualMemory;
     }
 
     // used virtual memory in byte
-    DWORDLONG usedVirtualMemory() const
+    quint64 usedVirtualMemory() const
     {
         return m_usedVirtualMemory;
     }
 
     // used paging memory in byte
-    DWORDLONG usedPagingMemory() const
+    quint64 usedPagingMemory() const
     {
         return m_usedPagingMemory;
     }
 
     // total paging memory in byte
-    DWORDLONG totalPagingMemory() const
+    quint64 totalPagingMemory() const
     {
         return m_totalPagingMemory;
     }
@@ -74,17 +68,17 @@ signals:
 
     void usageChanged(float usage);
 
-    void usedPhysicalMemoryChanged(DWORDLONG usedPhysicalMemory);
+    void usedPhysicalMemoryChanged(quint64 usedPhysicalMemory);
 
-    void usedVirtualMemoryChanged(DWORDLONG usedVirtualMemory);
+    void usedVirtualMemoryChanged(quint64 usedVirtualMemory);
 
-    void usedPagingMemoryChanged(DWORDLONG usedPagingMemory);
+    void usedPagingMemoryChanged(quint64 usedPagingMemory);
 
-    void totalPhysicalMemoryChanged(DWORDLONG totalPhysicalMemory);
+    void totalPhysicalMemoryChanged(quint64 totalPhysicalMemory);
 
-    void totalVirtualMemoryChanged(DWORDLONG totalVirtualMemory);
+    void totalVirtualMemoryChanged(quint64 totalVirtualMemory);
 
-    void totalPagingMemoryChanged(DWORDLONG totalPagingMemory);
+    void totalPagingMemoryChanged(quint64 totalPagingMemory);
 
 private slots:
     void update();
@@ -98,7 +92,7 @@ private slots:
         emit usageChanged(m_usage);
     }
 
-    void setUsedPhysicalMemory(DWORDLONG usedPhysicalMemory)
+    void setUsedPhysicalMemory(quint64 usedPhysicalMemory)
     {
         if (usedPhysicalMemory == m_usedPhysicalMemory)
             return;
@@ -107,7 +101,7 @@ private slots:
         emit usedPhysicalMemoryChanged(m_usedPhysicalMemory);
     }
 
-    void setTotalPhysicalMemory(DWORDLONG totalPhysicalMemory)
+    void setTotalPhysicalMemory(quint64 totalPhysicalMemory)
     {
         if (totalPhysicalMemory == m_totalPhysicalMemory)
             return;
@@ -116,7 +110,7 @@ private slots:
         emit totalPhysicalMemoryChanged(m_totalPhysicalMemory);
     }
 
-    void setUsedVirtualMemory(DWORDLONG usedVirtualMemory)
+    void setUsedVirtualMemory(quint64 usedVirtualMemory)
     {
         if (usedVirtualMemory == m_usedVirtualMemory)
             return;
@@ -125,7 +119,7 @@ private slots:
         emit usedVirtualMemoryChanged(m_usedVirtualMemory);
     }
 
-    void setTotalVirtualMemory(DWORDLONG totalVirtualMemory)
+    void setTotalVirtualMemory(quint64 totalVirtualMemory)
     {
         if (totalVirtualMemory == m_totalVirtualMemory)
             return;
@@ -134,7 +128,7 @@ private slots:
         emit totalVirtualMemoryChanged(m_totalVirtualMemory);
     }
 
-    void setUsedPagingMemory(DWORDLONG usedPagingMemory)
+    void setUsedPagingMemory(quint64 usedPagingMemory)
     {
         if (usedPagingMemory == m_usedPagingMemory)
             return;
@@ -143,7 +137,7 @@ private slots:
         emit usedPagingMemoryChanged(m_usedPagingMemory);
     }
 
-    void setTotalPagingMemory(DWORDLONG totalPagingMemory)
+    void setTotalPagingMemory(quint64 totalPagingMemory)
     {
         if (totalPagingMemory == m_totalPagingMemory)
             return;
@@ -154,12 +148,12 @@ private slots:
 
 private:
     float m_usage = -1.f;
-    DWORDLONG m_usedPhysicalMemory = 0ul;
-    DWORDLONG m_totalVirtualMemory = 0ul;
-    DWORDLONG m_totalPhysicalMemory = 0ul;
-    DWORDLONG m_usedVirtualMemory = 0ul;
-    DWORDLONG m_usedPagingMemory = 0ul;
-    DWORDLONG m_totalPagingMemory = 0ul;
+    quint64 m_usedPhysicalMemory = 0ul;
+    quint64 m_totalVirtualMemory = 0ul;
+    quint64 m_totalPhysicalMemory = 0ul;
+    quint64 m_usedVirtualMemory = 0ul;
+    quint64 m_usedPagingMemory = 0ul;
+    quint64 m_totalPagingMemory = 0ul;
 
     QTimer m_updateTimer;
     int m_tickRate = 1000;

@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ScreenPlayCore/logginghandler.h"
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QMutex>
 #include <QStandardPaths>
@@ -52,9 +54,17 @@ LoggingHandler::LoggingHandler(const QString& logFileName)
     }
 
     qInstallMessageHandler(LoggingHandler::loggingMessageHandler);
-    const auto lock = std::lock_guard(logFileMutex());
-    m_logFileName = logFileName;
-    start();
+    std::expected<void, QString> started;
+    {
+        const auto lock = std::lock_guard(logFileMutex());
+        m_logFileName = logFileName;
+        started = start();
+    }
+    // Logged only after unlocking: the message handler takes the same mutex.
+    if (!started)
+        qCCritical(coreLogging) << started.error();
+
+    removeOldLogFiles();
 }
 
 LoggingHandler::~LoggingHandler()
@@ -63,23 +73,18 @@ LoggingHandler::~LoggingHandler()
     stop();
 }
 
-void LoggingHandler::start()
+/*!
+    \brief Opens the log file. Runs with the log file mutex held, so it returns
+    the error instead of logging it.
+ */
+std::expected<void, QString> LoggingHandler::start()
 {
     Q_ASSERT(!m_logFileName.isEmpty());
 
-#ifdef Q_OS_MACOS
-    QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    QString logDirPath = cacheDir + "/Logs";
-#else
-    QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    QString logDirPath = cacheDir + "/ScreenPlay/Logs";
-#endif
-
+    const QString logDirPath = logDirectoryPath();
     QDir directory;
-    if (!directory.mkpath(logDirPath)) {
-        qCCritical(coreLogging) << "Unable to create logging path at:" << logDirPath;
-        return;
-    }
+    if (!directory.mkpath(logDirPath))
+        return std::unexpected(QString("Unable to create logging path at: %1").arg(logDirPath));
 
     directory = QDir(logDirPath);
 
@@ -97,14 +102,13 @@ void LoggingHandler::start()
 
     logFile().setFileName(filePath);
     const auto isOpen = logFile().open(QIODevice::Append | QIODevice::Text);
-    if (!isOpen) {
-        qCCritical(coreLogging) << "Unable to open log file" << logFile().fileName();
-        return;
-    }
+    if (!isOpen)
+        return std::unexpected(QString("Unable to open log file %1: %2").arg(logFile().fileName(), logFile().errorString()));
 
     const auto now = QLocale().toString(QDateTime::currentDateTime(), QLocale::FormatType::ShortFormat);
     const auto message = QString { "[%1] Start logging\n" }.arg(now);
     logFile().write(message.toStdString().c_str());
+    return { };
 }
 
 void LoggingHandler::stop()
@@ -113,6 +117,32 @@ void LoggingHandler::stop()
     const auto message = QString { "[%1] Stop logging\n\n" }.arg(now);
     logFile().write(message.toStdString().c_str());
     logFile().close();
+}
+
+QString LoggingHandler::logDirectoryPath()
+{
+#ifdef Q_OS_MACOS
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/Logs";
+#else
+    return QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/ScreenPlay/Logs";
+#endif
+}
+
+/*!
+    \brief Deletes log files nothing has written to for 30 days, so they do not
+    pile up. Every process writes its own files, so each one cleans up on start.
+ */
+void LoggingHandler::removeOldLogFiles()
+{
+    const QDateTime cutoff = QDateTime::currentDateTime().addDays(-m_maxLogFileAgeDays);
+    const QFileInfoList logFiles = QDir(logDirectoryPath()).entryInfoList({ "*.log" }, QDir::Files);
+    for (const QFileInfo& fileInfo : logFiles) {
+        if (fileInfo.lastModified() >= cutoff)
+            continue;
+        // Another ScreenPlay process starting at the same time may have removed it already.
+        if (!QFile::remove(fileInfo.absoluteFilePath()) && QFile::exists(fileInfo.absoluteFilePath()))
+            qCWarning(coreLogging) << "Unable to remove old log file" << fileInfo.absoluteFilePath();
+    }
 }
 
 std::mutex& LoggingHandler::logFileMutex()
@@ -311,6 +341,10 @@ void LoggingHandler::writeToFile(const QString& line)
     if (logFile().isOpen()) {
         checkLogRotation();
         logFile().write(line.toStdString().c_str());
+        // Wallpaper and widget processes are usually ended without running
+        // destructors, and a crash never runs them; unflushed lines would be
+        // exactly the ones explaining why the process died.
+        logFile().flush();
     }
 }
 
@@ -323,9 +357,10 @@ void LoggingHandler::checkLogRotation()
         return;
 
     logFile().write("Maximum file size reached. A new log file is used\n");
-    qCInfo(coreLogging) << "Rotate Log file";
     stop();
-    start();
+    // Runs inside the message handler with the mutex held, so qCCritical would deadlock.
+    if (const auto started = start(); !started)
+        std::cerr << started.error().toStdString() << std::endl;
 }
 
 void LoggingHandler::loggingMessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& message)
@@ -335,3 +370,5 @@ void LoggingHandler::loggingMessageHandler(QtMsgType type, const QMessageLogCont
     LoggingHandler::writeToFile(line);
 }
 }
+
+#include "moc_logginghandler.cpp"

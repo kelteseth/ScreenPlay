@@ -16,6 +16,7 @@ find_package(
                Quick
                Gui
                ShaderTools
+               ShaderToolsPrivate
     REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
@@ -24,6 +25,7 @@ set(QML
     # cmake-format: sort
     qml/CloseIcon.qml
     qml/ColorImage.qml
+    qml/ContentSourceBadge.qml
     qml/Dialog.qml
     qml/Dialogs/CriticalError.qml
     qml/Dialogs/MonitorConfiguration.qml
@@ -37,6 +39,7 @@ set(QML
     qml/GrowIconLink.qml
     qml/Headline.qml
     qml/HeadlineSection.qml
+    qml/HoverIconBadge.qml
     qml/ImageBlurContainer.qml
     qml/ImageSelector.qml
     qml/InstantPopup.js
@@ -67,8 +70,10 @@ set(SOURCES
     src/logginghandler.cpp
     src/processmanager.cpp
     src/projectfile.cpp
+    src/shaderurlinterceptor.cpp
     src/sparchive.cpp
     src/steamenumsgenerated.cpp
+    src/timezones.cpp
     src/util.cpp)
 
 set(HEADER
@@ -87,8 +92,10 @@ set(HEADER
     inc/public/ScreenPlayCore/processmanager.h
     inc/public/ScreenPlayCore/projectfile.h
     inc/public/ScreenPlayCore/PropertyHelpers.h
+    inc/public/ScreenPlayCore/shaderurlinterceptor.h
     inc/public/ScreenPlayCore/sparchive.h
     inc/public/ScreenPlayCore/steamenumsgenerated.h
+    inc/public/ScreenPlayCore/timezones.h
     inc/public/ScreenPlayCore/util.h)
 
 set(SHADER # cmake-format: sort
@@ -107,7 +114,8 @@ endif()
 
 # IPC frame reassembly shared by every endpoint of the wallpaper/widget socket. Qt-free on purpose: it is also compiled into the Godot
 # GDExtension (ScreenPlayWallpaper/Godot/GDExtention), which cannot link Qt.
-add_library(ScreenPlayCoreIpcLib STATIC inc/public/ScreenPlayCore/ipcframebuffer.h src/ipcframebuffer.cpp)
+add_library(ScreenPlayCoreIpcLib STATIC inc/public/ScreenPlayCore/ipcframebuffer.h inc/public/ScreenPlayCore/ipcservername.h
+                                        src/ipcframebuffer.cpp)
 target_compile_features(ScreenPlayCoreIpcLib PUBLIC cxx_std_17)
 target_include_directories(ScreenPlayCoreIpcLib PUBLIC inc/public/)
 set_target_properties(ScreenPlayCoreIpcLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -139,6 +147,7 @@ set(RESOURCES
     assets/icons/brand_bluesky.svg
     assets/icons/brand_github.svg
     assets/icons/brand_gitlab.svg
+    assets/icons/brand_qt.svg
     assets/icons/brand_reddit.svg
     assets/icons/brand_twitch.svg
     assets/icons/description.svg
@@ -146,14 +155,18 @@ set(RESOURCES
     assets/icons/folder.svg
     assets/icons/font-awsome/close.svg
     assets/icons/font-awsome/frown-o.svg
+    assets/icons/font-awsome/html5-brands.svg
     assets/icons/font-awsome/lock-solid.svg
     assets/icons/font-awsome/patreon-brands.svg
     assets/icons/font-awsome/rotate-right-solid.svg
+    assets/icons/icon_3d_printer.svg
     assets/icons/icon_arrow_left.svg
     assets/icons/icon_arrow_right.svg
     assets/icons/icon_build.svg
     assets/icons/icon_cached.svg
     assets/icons/icon_cake.svg
+    assets/icons/icon_calendar.svg
+    assets/icons/icon_call.svg
     assets/icons/icon_cancel_presentation.svg
     assets/icons/icon_close.svg
     assets/icons/icon_close_black_24dp.svg
@@ -169,12 +182,16 @@ set(RESOURCES
     assets/icons/icon_folder_open.svg
     assets/icons/icon_forum.svg
     assets/icons/icon_help_center.svg
+    assets/icons/icon_home.svg
     assets/icons/icon_import_export_.svg
     assets/icons/icon_indicator_down.svg
     assets/icons/icon_info.svg
     assets/icons/icon_installed.svg
     assets/icons/icon_launch.svg
+    assets/icons/icon_lock.svg
+    assets/icons/icon_mic.svg
     assets/icons/icon_minimize.svg
+    assets/icons/icon_move.svg
     assets/icons/icon_movie.svg
     assets/icons/icon_new_releases.svg
     assets/icons/icon_open_in_new.svg
@@ -184,6 +201,7 @@ set(RESOURCES
     assets/icons/icon_play.svg
     assets/icons/icon_plus.svg
     assets/icons/icon_report_problem.svg
+    assets/icons/icon_router.svg
     assets/icons/icon_schedule.svg
     assets/icons/icon_search.svg
     assets/icons/icon_settings.svg
@@ -191,12 +209,16 @@ set(RESOURCES
     assets/icons/icon_single_image.svg
     assets/icons/icon_sort-down-solid.svg
     assets/icons/icon_sort-up-solid.svg
+    assets/icons/icon_star.svg
+    assets/icons/icon_star_border.svg
     assets/icons/icon_steam.svg
     assets/icons/icon_supervisor_account.svg
     assets/icons/icon_thumb_down.svg
     assets/icons/icon_thumb_up.svg
     assets/icons/icon_upload.svg
     assets/icons/icon_video_settings.svg
+    assets/icons/icon_video_settings_cog.svg
+    assets/icons/icon_video_settings_screen.svg
     assets/icons/icon_volume.svg
     assets/icons/icon_volume_mute.svg
     assets/icons/icon_volume_up.svg
@@ -253,7 +275,8 @@ target_link_libraries(
            ScreenPlayCoreDesktopBackgroundLib
            fmt::fmt-header-only
            LibArchive::LibArchive
-           QArchive)
+           QArchive
+    PRIVATE Qt6::ShaderToolsPrivate)
 
 if(WIN32)
     # Used for query windows monitor data

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+
 #include <QGuiApplication>
 #include <QObject>
 #include <QStringList>
@@ -11,7 +13,9 @@
 #include "ScreenPlayCore/globalenums.h"
 #include "ScreenPlayCore/graphicsapi.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/util.h"
+#include <tester/TesterServer.h>
 
 #include <QQmlEngine>
 
@@ -90,6 +94,7 @@ int main(int argc, char* argv[])
     QCommandLineOption graphicsApiOption("graphicsapi", "Set the graphics API.", "graphicsapi");
     QCommandLineOption fpsLimitOption("fpslimit", "Limit rendering to the given frames per second. 0 disables the limit.", "fpslimit");
     QCommandLineOption anonymousTelemetryOption("anonymoustelemetry", "Enable anonymous telemetry.", "anonymoustelemetry");
+    QCommandLineOption testerPortOption("tester-port", "Enable the chuck_tester automation server on the given TCP port.", "port");
     QCommandLineOption reapplySpacesOption("reapplyspaces", "Reapply wallpaper window after Mission Control space changes (macOS only).", "reapplyspaces");
 
     // Add the options to the parser
@@ -105,6 +110,7 @@ int main(int argc, char* argv[])
     parser.addOption(fpsLimitOption);
     parser.addOption(anonymousTelemetryOption);
     parser.addOption(reapplySpacesOption);
+    parser.addOption(testerPortOption);
 
     // Process the actual command line arguments given by the user
     parser.process(argumentList);
@@ -212,7 +218,10 @@ int main(int argc, char* argv[])
             qInfo() << "Wallpaper fps limit set to" << fpsLimitValue;
     }
 
+    // Declared before the view so it outlives the engine that points to it.
+    ShaderUrlInterceptor shaderUrlInterceptor;
     auto quickView = std::make_shared<QQuickView>();
+    quickView->engine()->addUrlInterceptor(&shaderUrlInterceptor);
     // QQuickWindow clears to white by default; with fractional Retina scaling a
     // 1px edge of that clear colour shows around the wallpaper. Clear to black.
     quickView->setColor(Qt::black);
@@ -243,7 +252,12 @@ int main(int argc, char* argv[])
     // Live fps limit updates arrive from the main app as an "fpsLimit"
     // SDK message (see BaseWindow::messageReceived).
     window->setFpsLimit(fpsLimitValue);
-    QObject::connect(window.get(), &BaseWindow::fpsLimitChanged, &frameRateLimiter, &FrameRateLimiter::setMaxFps);
+    // A one second fade at a low limit like 12 FPS shows as a few visible steps.
+    const auto applyFpsLimit = [&frameRateLimiter, window = window.get()]() {
+        frameRateLimiter.setMaxFps(window->fading() ? 0 : window->fpsLimit());
+    };
+    QObject::connect(window.get(), &BaseWindow::fpsLimitChanged, &frameRateLimiter, applyFpsLimit);
+    QObject::connect(window.get(), &BaseWindow::fadingChanged, &frameRateLimiter, applyFpsLimit);
 
     auto activeScreensList = util.parseStringToIntegerList(screens);
     if (!activeScreensList.has_value()) {
@@ -322,6 +336,23 @@ int main(int argc, char* argv[])
     // on successful connection. At this time, the qml engine
     // must be ready to receive them in onQmlSceneValueReceived(key, value)
     window->connectToMainApp();
+
+    // The manager only passes --tester-port while it runs under chuck itself,
+    // so UI tests can drive the wallpaper's own window.
+    std::unique_ptr<tester::TesterServer> testerServer;
+    if (parser.isSet(testerPortOption)) {
+        const int port = parser.value(testerPortOption).toInt();
+        if (port > 0 && port < 65536) {
+            testerServer = std::make_unique<tester::TesterServer>(
+                *quickView, tester::TesterServer::Config { .port = static_cast<quint16>(port), .engine = quickView->engine() });
+            if (!testerServer->start()) {
+                qWarning() << "tester: failed to start on port" << port;
+                testerServer.reset();
+            }
+        } else {
+            qWarning() << "Ignoring invalid --tester-port value:" << parser.value(testerPortOption);
+        }
+    }
 
     const int status = app.exec();
 #if defined(Q_OS_WIN)

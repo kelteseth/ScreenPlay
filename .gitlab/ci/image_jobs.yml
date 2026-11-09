@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
+#
+# Builds the Linux CI base images (Tools/docker/Dockerfile.*) and pushes them to
+# the project's container registry. The docker executor on docker_internal_vm is
+# unprivileged, so buildah can't build inside a job, and kaniko is deprecated; a
+# shell runner on the same host runs `docker build` directly instead. That also
+# leaves the images in the host's docker daemon, so the docker runner there
+# ("if-not-present") never downloads them, while gitlab.com runners pull them
+# from the registry. Unchanged Dockerfiles, setup_linux.sh and the setup.py files
+# bake_toolchain.sh copies are a cache hit.
+#
+# A shell job on that host is root on it, so this only runs on protected refs
+# (master, tags and the protected feature/, fix/, ci/ prefixes), and the shell
+# runner is set to "protected branches only". The "latest" tag is a protected
+# container tag (push: Maintainer).
+linux_ci_images:
+  stage: prepare
+  dependencies: []
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+  tags:
+    - shell
+  variables:
+    # Keeps the registry login out of ~/.docker and out of the build context.
+    DOCKER_CONFIG: $CI_BUILDS_DIR/docker-config-$CI_JOB_ID
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    # Each rebuild leaves the previous "latest" images untagged and grows the
+    # build cache; without this the host disk fills up and every job on it
+    # fails. The newest 20 GB of cache is kept so unchanged images stay a hit.
+    - docker image prune -f
+    - docker builder prune -f --reserved-space 20GB
+    - REGISTRY=$CI_REGISTRY_IMAGE TAG=latest PUSH=1 bash Tools/docker/build_images.sh
+  after_script:
+    - rm -rf "$CI_BUILDS_DIR/docker-config-$CI_JOB_ID"

@@ -54,8 +54,7 @@ SystemTrayIcon {
             icon.mask: true
             onTriggered: {
                 root.open()
-                App.uiAppStateSignals.setNavigation("Installed")
-                App.uiAppStateSignals.setToggleWallpaperConfiguration()
+                App.uiAppStateSignals.setNavigation("ContentSettings")
             }
         }
         MenuItem {
@@ -135,6 +134,17 @@ SystemTrayIcon {
             icon.mask: true
             onTriggered: {
                 App.screenPlayManager.isPaused = !App.screenPlayManager.isPaused
+            }
+        }
+
+        MenuItem {
+            id: miWidgetsEditMode
+
+            text: App.screenPlayManager.widgetsEditMode ? qsTr("Finish moving widgets") : qsTr("Move widgets")
+            icon.source: App.screenPlayManager.widgetsEditMode ? "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_done.svg" : "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_move.svg"
+            icon.mask: true
+            onTriggered: {
+                App.screenPlayManager.widgetsEditMode = !App.screenPlayManager.widgetsEditMode
             }
         }
 

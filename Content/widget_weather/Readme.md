@@ -1,3 +1,8 @@
-Widget that shows weather forecast with daily temperature, sunrise/sunset times, and weather icons for any city. 
+# Weather
 
-This Widget needs the ScreenPlayWeather C++ plugin to work.
+Today's condition with its high and low, followed by a six-day forecast with
+an icon and high / low per day.
+
+Set the city in the widget's settings on ScreenPlay's Configure page. Data
+comes from open-meteo.com via `ScreenPlayIntegrations` (`Weather`), which this
+widget needs to work.

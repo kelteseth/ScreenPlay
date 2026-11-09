@@ -1,5 +1,5 @@
 {
-    "description": "System monitoring widget showing CPU, memory, and performance stats",
+    "description": "Compact system dashboard: CPU and memory load, GPU, main drives, uptime and IP addresses",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [
@@ -11,6 +11,6 @@
         "stats",
         "qml"
     ],
-    "title": "system_stats",
+    "title": "System Stats",
     "type": "qmlWidget"
 }

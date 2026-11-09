@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://pine.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://textures/noise.png" id="2_noise"]
+[ext_resource type="Texture2D" path="res://textures/pine_bark.png" id="3_tex"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/albedo_texture = ExtResource("3_tex")
+shader_parameter/alpha_cutoff = 0.0
+shader_parameter/snow_amount = 0.2
+shader_parameter/tint = Color(0.6, 0.55, 0.55, 1)

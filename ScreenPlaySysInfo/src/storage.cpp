@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "storage.h"
 
+#include <algorithm>
+
 /*!
     \class Storage
     \inmodule ScreenPlaySysInfo
@@ -57,7 +59,7 @@ QVariant Storage::data(const QModelIndex& index, int role) const
         case StorageRole::DisplayName:
             return m_storageInfoList.at(row).displayName();
         case StorageRole::IsReadOnly:
-            return m_storageInfoList.at(row).isReady();
+            return m_storageInfoList.at(row).isReadOnly();
         case StorageRole::IsReady:
             return m_storageInfoList.at(row).isReady();
         case StorageRole::IsRoot:
@@ -80,8 +82,20 @@ QVariant Storage::data(const QModelIndex& index, int role) const
 
 void Storage::refresh()
 {
-    reset();
-    loadStorageDevices();
+    const QVector<QStorageInfo> volumes = mountedDrives();
+    const bool sameVolumes = std::ranges::equal(volumes, m_storageInfoList,
+        [](const QStorageInfo& a, const QStorageInfo& b) { return a.rootPath() == b.rootPath(); });
+    if (!sameVolumes) {
+        beginResetModel();
+        m_storageInfoList = volumes;
+        endResetModel();
+        return;
+    }
+    // Same drives as before: update in place so delegates (and their
+    // animations) survive a periodic refresh.
+    m_storageInfoList = volumes;
+    if (!m_storageInfoList.isEmpty())
+        emit dataChanged(index(0), index(m_storageInfoList.size() - 1));
 }
 
 void Storage::reset()
@@ -94,11 +108,34 @@ void Storage::reset()
 
 void Storage::loadStorageDevices()
 {
-    beginInsertRows(QModelIndex(), 0, rowCount());
-    for (const auto& storage : QStorageInfo::mountedVolumes()) {
-        m_storageInfoList.append(storage);
-    }
+    const QVector<QStorageInfo> volumes = mountedDrives();
+    if (volumes.isEmpty())
+        return;
+    beginInsertRows(QModelIndex(), 0, volumes.size() - 1);
+    m_storageInfoList = volumes;
     endInsertRows();
+}
+
+// Linux and macOS mount dozens of pseudo and system volumes (tmpfs, snaps,
+// the sealed macOS system snapshot); only real, user-visible drives belong in
+// a disk widget.
+QVector<QStorageInfo> Storage::mountedDrives()
+{
+    static const QList<QByteArray> pseudoFileSystems {
+        "tmpfs", "devtmpfs", "squashfs", "overlay", "proc", "sysfs", "efivarfs", "autofs", "devfs", "nullfs"
+    };
+    QVector<QStorageInfo> drives;
+    for (const QStorageInfo& storage : QStorageInfo::mountedVolumes()) {
+        if (!storage.isValid() || !storage.isReady() || storage.bytesTotal() <= 0)
+            continue;
+        if (pseudoFileSystems.contains(storage.fileSystemType()))
+            continue;
+        const QString root = storage.rootPath();
+        if (root.startsWith("/snap/") || root.startsWith("/boot") || root.startsWith("/System/Volumes/"))
+            continue;
+        drives.append(storage);
+    }
+    return drives;
 }
 
 #include "moc_storage.cpp"

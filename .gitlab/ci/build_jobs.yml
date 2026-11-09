@@ -53,3 +53,14 @@ standalone_fedora44:
       - Build/ScreenPlay-*-x86_64.AppImage
       - Build/ScreenPlay-*-x86_64.AppImage.sha256.txt
     expire_in: 1 week
+
+standalone_arch:
+  stage: build
+  extends:
+    - .base_arch_build
+  script:
+    - uv run python Tools/build.py --preset=linux-deploy-release
+  # Build check only: an AppImage linked against Arch's rolling glibc won't run
+  # on the older distros the Ubuntu/Fedora AppImages target. !reset also drops
+  # the Build/Deploy artifact inherited from .base_arch_build.
+  artifacts: !reset

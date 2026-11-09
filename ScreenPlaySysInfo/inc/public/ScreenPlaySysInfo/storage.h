@@ -12,6 +12,7 @@
 class Storage : public QAbstractListModel {
     Q_OBJECT
     QML_ELEMENT
+    Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
 public:
     explicit Storage(QObject* parent = nullptr);
 
@@ -40,6 +41,7 @@ signals:
 
 private:
     void loadStorageDevices();
+    static QVector<QStorageInfo> mountedDrives();
 
 private:
     QVector<QStorageInfo> m_storageInfoList;

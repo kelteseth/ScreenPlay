@@ -1,29 +1,23 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #pragma once
 #include <QDebug>
+#include <QList>
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
 #include <QTimer>
 #include <QVariantMap>
 
-#ifdef Q_OS_WIN
-#include <objbase.h>
+#include <memory>
 
-#include <QAxObject>
-#include <QSettings>
-#include <qt_windows.h>
-#pragma comment(lib, "wbemuuid.lib")
-
-class WMIHelper {
-public:
-    static QVariantMap getCPUInfo();
-};
-#endif
+namespace ScreenPlaySysInfo {
+class CpuLoadReader;
+}
 
 class CPU : public QObject {
     Q_OBJECT
     Q_PROPERTY(float usage READ usage NOTIFY usageChanged)
+    Q_PROPERTY(QList<qreal> perCoreUsage READ perCoreUsage NOTIFY perCoreUsageChanged)
     Q_PROPERTY(int tickRate READ tickRate WRITE setTickRate NOTIFY tickRateChanged)
     Q_PROPERTY(QString name READ name NOTIFY cpuInfoChanged)
     Q_PROPERTY(QString description READ description NOTIFY cpuInfoChanged)
@@ -38,8 +32,10 @@ class CPU : public QObject {
 
 public:
     explicit CPU(QObject* parent = nullptr);
+    ~CPU() override;
 
     float usage() const { return m_usage; }
+    QList<qreal> perCoreUsage() const { return m_perCoreUsage; }
     int tickRate() const { return m_tickRate; }
     QString name() const { return m_name; }
     QString description() const { return m_description; }
@@ -53,6 +49,7 @@ public:
 
 signals:
     void usageChanged(float usage);
+    void perCoreUsageChanged();
     void tickRateChanged(int tickRate);
     void cpuInfoChanged();
 
@@ -67,6 +64,7 @@ private:
 
 private:
     float m_usage = 0.0f;
+    QList<qreal> m_perCoreUsage;
     int m_tickRate = 1000;
     QString m_name;
     QString m_description;
@@ -78,8 +76,9 @@ private:
     int m_numberOfCores = 0;
     int m_threadCount = 0;
 
-    uint64_t lastIdleTime = 0;
-    uint64_t lastKernelTime = 0;
-    uint64_t lastUserTime = 0;
     QTimer m_updateTimer;
+
+    // Load sampling and the static CPU description both live in the Qt-free
+    // ScreenPlaySysInfo::cpumetrics backends, shared with the Godot extension.
+    std::unique_ptr<ScreenPlaySysInfo::CpuLoadReader> m_loadReader;
 };

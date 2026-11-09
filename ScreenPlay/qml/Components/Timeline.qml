@@ -187,7 +187,7 @@ Control {
                 section.lineIndicator.destroy()
                 section.destroy()
             }
-            timeline.sectionsList = [];
+            timeline.sectionsList = []
             // Default to the first timeline
             root.selectedTimelineIndex = 0
         }
@@ -197,7 +197,7 @@ Control {
         // user can never delete it. It only gets "pushed" further
         // to the right, by decreasing its size.
         function addSection(identifier: string, stopPosition: real): int {
-            console.debug(LoggingCategories.timeline, "stopPosition", stopPosition);
+            console.debug(LoggingCategories.timeline, "stopPosition", stopPosition)
 
             // Make sure to limit float precision
             const fixedStopPosition = stopPosition
@@ -249,13 +249,13 @@ Control {
                 console.assert(LoggingCategories.timeline, haComponent.errorString())
                 return
             }
-            section.lineHandle = haComponent.createObject(handleWrapper);
+            section.lineHandle = haComponent.createObject(handleWrapper)
             // Pixels are derived from the model: bind the handle's lineWidth to
             // the live track width so its x re-evaluates on resize instead of
             // freezing at the creation-time width.
             section.lineHandle.lineWidth = Qt.binding(function () {
                 return handleWrapper.width
-            });
+            })
             // endSeconds is the source of truth; LineHandle derives x from it.
             // Rounding to the nearest minute recovers the exact boundary that
             // the 4-decimal-serialized relativePosition rounds away on load,
@@ -263,13 +263,13 @@ Control {
             // share an x if they share a second — which the C++ minSection
             // check already rejects — so the old "collapses to width 0"
             // sub-pixel hazard is gone.
-            section.lineHandle.endSeconds = Math.round(stopPosition * 1440) * 60;
+            section.lineHandle.endSeconds = Math.round(stopPosition * 1440) * 60
             // Add vertical offset to make moving easier in the LineHandle.qml
-            section.lineHandle.y = 10;
+            section.lineHandle.y = 10
             // minSeconds/maxSeconds are set by updatePositions() right after.
             section.lineHandle.identifier = identifier
             section.lineHandle.handleMoved.connect(timeline.onHandleMoved)
-            section.lineHandle.activated.connect(timeline.setActiveHandle);
+            section.lineHandle.activated.connect(timeline.setActiveHandle)
             // Snap default is on; Shift on the dragged handle flips
             // freeDragModifier and every handle un-snaps in lockstep.
             section.lineHandle.snapEnabled = Qt.binding(function () {
@@ -277,7 +277,7 @@ Control {
             })
             section.lineHandle.modifierKeyChanged.connect(function (freeDrag) {
                 root.freeDragModifier = freeDrag
-            });
+            })
             // Connect the new signal
             let liComponent = Qt.createComponent("LineIndicator.qml")
             if (liComponent.status === Component.Error) {
@@ -340,11 +340,11 @@ Control {
             })
             for (var i = 0; i < timeline.sectionsList.length; i++) {
                 timeline.sectionsList[i].index = i
-                timeline.sectionsList[i].lineIndicator.index = i;
+                timeline.sectionsList[i].lineIndicator.index = i
                 // Keep test-friendly objectNames in sync with current index order.
                 timeline.sectionsList[i].lineHandle.objectName = root.objectNamePrefix + "Handle" + i
                 timeline.sectionsList[i].lineIndicator.objectName = root.objectNamePrefix + "Indicator" + i
-                timeline.sectionsList[i].lineIndicator.objectNamePrefix = root.objectNamePrefix;
+                timeline.sectionsList[i].lineIndicator.objectNamePrefix = root.objectNamePrefix
                 //console.debug("updateIndicatorIndexes:", timeline.sectionsList[i].index, timeline.sectionsList[i].relativeLinePosition)
             }
         }
@@ -377,7 +377,7 @@ Control {
                 section.lineIndicator.destroy()
                 section.destroy()
                 timeline.sectionsList.splice(currentIndex, 1)
-                updatePositions();
+                updatePositions()
                 // C++ fires activeTimelineIndexChanged synchronously inside
                 // removeTimelineAt — i.e. BEFORE this splice runs — so the
                 // signal handler iterates the pre-splice sectionsList and
@@ -401,7 +401,7 @@ Control {
                 let handle = timeline.sectionsList[i].lineHandle
 
                 handle.minSeconds = (i === 0) ? minGap : timeline.sectionsList[i - 1].lineHandle.endSeconds + minGap
-                handle.maxSeconds = (i === lastIdx) ? 86400 : timeline.sectionsList[i + 1].lineHandle.endSeconds - minGap;
+                handle.maxSeconds = (i === lastIdx) ? 86400 : timeline.sectionsList[i + 1].lineHandle.endSeconds - minGap
 
                 // Clamp the hit margin to half the distance to the nearest
                 // neighbour so hit zones never overlap. Without this, a 30px
@@ -452,15 +452,16 @@ Control {
                 // Left edge = this section's left drag bound (previous handle
                 // + minGap) converted to pixels; right edge = this handle's x.
                 // Both derive from the seconds model — no pixel state to drift.
-                lineIndicator.x = handle.minSeconds / 86400 * handle.lineWidth
-                lineIndicator.width = handle.x - lineIndicator.x
+                // Bound, not assigned, so they follow the track width on resize.
+                lineIndicator.x = Qt.binding(() => handle.minSeconds / 86400 * handle.lineWidth)
+                lineIndicator.width = Qt.binding(() => handle.x - lineIndicator.x)
             }
         }
 
         Rectangle {
             id: addHandleWrapper
             objectName: root.objectNamePrefix + "AddArea"
-            color: Material.theme === Material.Dark ? Material.color(Material.Grey, Material.Shade900) : Material.color(Material.Grey, Material.Shade100)
+            color: "transparent"
             height: 30
             anchors {
                 left: parent.left

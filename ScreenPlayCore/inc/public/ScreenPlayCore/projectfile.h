@@ -29,6 +29,7 @@ namespace ScreenPlay {
 struct ProjectFile {
 
     bool init();
+    static bool isSteamDownloadFolder(const QString& folderName, const QVariant& publishedFileID);
     bool isValid();
 
     QString title;
@@ -36,6 +37,8 @@ struct ProjectFile {
     // Filenames
     QString file; // myFancyVideo.mp
     QString preview;
+    // Changes when the preview file does, so QML can load it past the image cache.
+    qint64 previewModified = 0;
     QString previewGIF;
     QString previewWebP;
     // Path to project.json
@@ -48,6 +51,8 @@ struct ProjectFile {
     ScreenPlay::Video::VideoCodec videoCodec;
 
     QVariant publishedFileID { 0 };
+    // Steam owns this folder and replaces its content on updates.
+    bool isSteamDownload = false;
     QStringList tags;
 
     ContentTypes::InstalledType type = ContentTypes::InstalledType::Unknown;

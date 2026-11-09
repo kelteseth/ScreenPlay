@@ -6,7 +6,7 @@ import QtQuick.Controls.Material
 import ScreenPlay
 import ScreenPlayCore
 import QtCore as QCore
-import "ContentSettings" as ContentSettings
+import "Installed" as Installed
 import "Navigation" as Navigation
 import "Components" as Components
 
@@ -46,7 +46,9 @@ ApplicationWindow {
         }
         applicationWindow.title = "Open Source ScreenPlay v" + App.version() + " " + featureLevel + " " + platform
 
-        stackView.push("qrc:/qt/qml/ScreenPlay/qml/Installed/InstalledView.qml")
+        stackView.push("qrc:/qt/qml/ScreenPlay/qml/Installed/InstalledView.qml", {
+            "modalSource": content
+        })
     }
 
     Connections {
@@ -82,6 +84,11 @@ ApplicationWindow {
 
     Connections {
         target: App
+        function onIsExitingChanged() {
+            // Popups render above the closing overlay.
+            exitDialog.close()
+            App.uiAppStateSignals.hideInstalledDrawer()
+        }
         function onRequestExit() {
             crashOnExitWorkaround.forceActiveFocus()
             Qt.exit(0)
@@ -114,6 +121,12 @@ ApplicationWindow {
 
     // Frame pacing diagnostics (Ctrl+Shift+F). Collection only runs while
     // the overlay is visible.
+    Components.ClosingOverlay {
+        parent: applicationWindow.contentItem
+        anchors.fill: parent
+        z: 9000
+    }
+
     FrameStatsOverlay {
         id: frameStatsOverlay
         stats: App.frameStats
@@ -127,7 +140,7 @@ ApplicationWindow {
         sequence: "Ctrl+Shift+F"
         context: Qt.ApplicationShortcut
         onActivated: {
-            frameStatsOverlay.shown = !frameStatsOverlay.shown;
+            frameStatsOverlay.shown = !frameStatsOverlay.shown
             // Mirror the overlay in every connected wallpaper process.
             App.screenPlayManager.setWallpaperFrameStats(frameStatsOverlay.shown)
         }
@@ -162,10 +175,8 @@ ApplicationWindow {
             onAboutToShow: App.uiAppStateSignals.hideInstalledDrawer()
         }
 
-        ContentSettings.ContentSettingsView {
-            id: contentSettingsView
+        Installed.InstalledContentMigrationPopup {
             modalSource: content
-            onAboutToShow: App.uiAppStateSignals.hideInstalledDrawer()
         }
 
         TrayIcon {
@@ -239,9 +250,6 @@ ApplicationWindow {
             }
 
             onChangePage: function (name) {
-                // Close in case the user clicks
-                // on the tray icon
-                contentSettingsView.close()
                 content.switchPage(name)
             }
         }

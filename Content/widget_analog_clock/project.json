@@ -1,8 +1,27 @@
 {
-    "title": "Digital Clock",
-    "description": "World time zone widget with analog clocks for multiple cities",
+    "title": "World Clock",
+    "description": "Analog clocks for cities around the world, with daylight saving time",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Clock": {
+            "timeZones": {
+                "type": "list",
+                "text": "Time zones",
+                "placeholder": "Add a city, like Paris",
+                "suggestions": "timeZones",
+                "value": [
+                    "America/Los_Angeles",
+                    "America/New_York",
+                    "Europe/London",
+                    "Europe/Oslo",
+                    "Asia/Kolkata",
+                    "Asia/Tokyo",
+                    "Australia/Brisbane"
+                ]
+            }
+        }
+    },
     "type": "qmlWidget",
     "tags": [
         "clock",

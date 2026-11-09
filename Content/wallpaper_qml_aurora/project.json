@@ -1,0 +1,63 @@
+{
+    "description": "Aurora curtains in the ScreenPlay colors dance over snowy mountains and pines under a starry sky",
+    "file": "main.qml",
+    "fpsLimit": 12,
+    "preview": "preview.jpg",
+    "properties": {
+        "Aurora": {
+            "colorful": {
+                "from": 0,
+                "stepSize": 0.05,
+                "text": "Colorful",
+                "to": 1,
+                "type": "slider",
+                "value": 0.7
+            },
+            "highColor": {
+                "text": "Upper color",
+                "type": "color",
+                "value": "#994dff"
+            },
+            "intensity": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Brightness",
+                "to": 10,
+                "type": "slider",
+                "value": 4
+            },
+            "lowColor": {
+                "text": "Lower color",
+                "type": "color",
+                "value": "#40ff8c"
+            },
+            "speed": {
+                "from": 0,
+                "stepSize": 0.1,
+                "text": "Speed",
+                "to": 5,
+                "type": "slider",
+                "value": 1
+            }
+        },
+        "Sky": {
+            "skyColor": {
+                "text": "Sky color",
+                "type": "color",
+                "value": "#0b1a3a"
+            }
+        }
+    },
+    "tags": [
+        "aurora",
+        "mountains",
+        "night",
+        "qml",
+        "shader",
+        "snow",
+        "stars"
+    ],
+    "title": "Aurora",
+    "type": "qmlWallpaper",
+    "visibility": "public"
+}

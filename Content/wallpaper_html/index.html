@@ -2,62 +2,160 @@
 <html>
     <head>
         <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <title></title>
-        <meta name="description" content="">
+        <title>Hello World</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="">
         <style>
-            /* Set the font to the default system font */
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
-
-                /* Add a gradient from a deep blue to a sky blue as the body background */
-                background: linear-gradient(to top, #0D47A1, #87ceeb);
-                height: 100vh;
-                margin: 0;
-                background-repeat: no-repeat;
-                background-attachment: fixed;
+            :root {
+                --glow-x: 50%;
+                --glow-y: 50%;
             }
 
-            /* Create a container and center items vertically and horizontally */
-            .container {
+            html, body {
+                height: 100%;
+                margin: 0;
+                overflow: hidden;
+            }
+
+            body {
+                font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+                color: white;
+                background: #0b1026;
+            }
+
+            /* Soft colour blobs drawn with radial gradients rather than
+               filter: blur(), which is far more expensive on a 4K desktop. */
+            .blob {
+                position: absolute;
+                width: 70vmax;
+                height: 70vmax;
+                border-radius: 50%;
+                opacity: 0.55;
+                will-change: transform;
+            }
+
+            .blob.one {
+                background: radial-gradient(circle, #ff4f8b 0%, transparent 60%);
+                top: -30vmax;
+                left: -20vmax;
+                animation: drift-one 26s ease-in-out infinite alternate;
+            }
+
+            .blob.two {
+                background: radial-gradient(circle, #4f7bff 0%, transparent 60%);
+                bottom: -35vmax;
+                right: -25vmax;
+                animation: drift-two 32s ease-in-out infinite alternate;
+            }
+
+            .blob.three {
+                background: radial-gradient(circle, #20d4b4 0%, transparent 60%);
+                top: 10vmax;
+                right: -10vmax;
+                width: 50vmax;
+                height: 50vmax;
+                animation: drift-three 22s ease-in-out infinite alternate;
+            }
+
+            @keyframes drift-one {
+                to { transform: translate(25vmax, 20vmax) scale(1.2); }
+            }
+
+            @keyframes drift-two {
+                to { transform: translate(-30vmax, -15vmax) scale(1.1); }
+            }
+
+            @keyframes drift-three {
+                to { transform: translate(-35vmax, 25vmax) scale(0.8); }
+            }
+
+            .glow {
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(600px circle at var(--glow-x) var(--glow-y), rgba(255, 255, 255, 0.08), transparent 70%);
+                pointer-events: none;
+            }
+
+            .content {
+                position: relative;
+                height: 100%;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                height: 100%;
+                text-align: center;
             }
 
-            /* Center the h1 element */
             h1 {
-                text-align: center;
-                color: white;
+                margin: 0;
+                font-size: clamp(48px, 9vw, 160px);
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                background: linear-gradient(90deg, #ffffff, #ffd1e3, #c9d6ff, #ffffff);
+                background-size: 300% 100%;
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                animation: shimmer 12s linear infinite;
             }
 
-            /* Define the initial state of the div */
-            .color-change {
-                text-align: center;
-                color: white;
-                border-radius: 10px;
-                width: 200px;
-                height: 100px;
-                background-color:#D84315;
-                transition: background-color 0.5s ease; /* Smooth transition */
+            @keyframes shimmer {
+                to { background-position: 300% 0; }
             }
 
-            /* Define the hover state of the div */
-            .color-change:hover {
-                background-color: #FF5722 ;
+            .time {
+                margin-top: 8px;
+                font-size: clamp(20px, 2.4vw, 42px);
+                font-weight: 300;
+                opacity: 0.85;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .card {
+                margin-top: 48px;
+                padding: 14px 26px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                font-size: clamp(13px, 1vw, 18px);
+                opacity: 0.8;
+                transition: background 0.3s, transform 0.3s;
+            }
+
+            .card:hover {
+                background: rgba(255, 255, 255, 0.16);
+                transform: translateY(-2px);
+            }
+
+            code {
+                font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+                color: #ffd1e3;
             }
         </style>
     </head>
     <body>
-        <div class="container">
-            <h1>This is my HTML Wallpaper 🚀</h1>
-            <div class="color-change">
-                Hover over me!
-            </div>
+        <div class="blob one"></div>
+        <div class="blob two"></div>
+        <div class="blob three"></div>
+        <div class="glow"></div>
+        <div class="content">
+            <h1>Hello World</h1>
+            <div class="time" id="time"></div>
+            <div class="card">Edit <code>index.html</code> to make this wallpaper your own</div>
         </div>
+        <script>
+            const time = document.getElementById("time");
+            function updateTime() {
+                const now = new Date();
+                time.textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })
+                    + "  ·  " + now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            document.addEventListener("mousemove", event => {
+                document.documentElement.style.setProperty("--glow-x", event.clientX + "px");
+                document.documentElement.style.setProperty("--glow-y", event.clientY + "px");
+            });
+        </script>
     </body>
 </html>

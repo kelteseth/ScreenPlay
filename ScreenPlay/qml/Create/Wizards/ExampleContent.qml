@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Material
+import QtQuick.Controls.Material.impl
+import QtQuick.Effects
 import ScreenPlay
 import ScreenPlayCore as SPCore
 
@@ -10,6 +13,14 @@ FocusScope {
     id: root
 
     property bool showSaveButton: false
+
+    readonly property var typeNames: ({
+            "videoWallpaper": qsTr("Video"),
+            "qmlWallpaper": qsTr("QML"),
+            "HTMLWallpaper": qsTr("HTML"),
+            "GodotWallpaper": qsTr("Godot"),
+            "qmlWidget": qsTr("Widget")
+        })
 
     // Signals to maintain compatibility with wizard system
     signal wizardStarted
@@ -19,166 +30,181 @@ FocusScope {
     signal saveFinished
     signal cancelClicked
 
+    function addToCollection(example) {
+        App.wizards.copyExampleContent(example.folderName).then(result => {
+            if (result.success) {
+                snackBar.show(qsTr("Added '%1' to your Installed tab. Right click it there to edit it.").arg(example.title))
+                App.installedListModel.reset()
+            } else {
+                snackBar.show(result.message || qsTr("Failed to add to collection"))
+            }
+        })
+    }
+
     ColumnLayout {
-        id: rightWrapper
-
-        function addToCollection(example) {
-            App.wizards.copyExampleContent(example.folderName).then(result => {
-                if (result.success) {
-                    snackBar.show(qsTr("Successfully added '%1' to your collection!").arg(example.title));
-                    // Reload the installed list model to show the new content
-                    App.installedListModel.reset()
-                } else {
-                    snackBar.show(result.message || qsTr("Failed to add to collection"))
-                }
-            })
-        }
-
+        anchors.fill: parent
+        anchors.margins: 20
         spacing: 10
 
-        anchors {
-            top: parent.top
-            right: parent.right
-            left: parent.left
-            bottom: parent.bottom
-            margins: 20
-        }
-
         SPCore.Headline {
-            text: qsTr("Install Example Content")
+            text: qsTr("Start from an Example")
             Layout.fillWidth: true
         }
 
         Text {
-            text: qsTr("Choose from a variety of example wallpapers and widgets to install in your collection and remix.")
+            text: qsTr("Copy an example into your library and make it your own. Copies can be edited and changed freely, unlike the read-only examples in the Installed tab.")
             font.pointSize: 11
+            font.family: App.settings.font
             color: Material.secondaryTextColor
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
 
-        SPCore.MaterialListView {
-            id: listView
+        SPCore.MaterialGridView {
+            id: gridView
+            objectName: "exampleContentGridView"
+
+            readonly property int columns: Math.max(1, Math.floor(width / 300))
+
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: App.wizards.getExampleContent()
-            spacing: 10
+            Layout.topMargin: 10
             focus: true
-            interactive: true
             clip: true
+            boundsBehavior: Flickable.DragOverBounds
+            cellWidth: width / columns
+            cellHeight: cellWidth * 9 / 16 + 140
+            model: App.wizards.getExampleContent()
 
-            section.property: "category"
-            section.criteria: ViewSection.FullString
-            section.delegate: Rectangle {
-                id: sectionDelegate
-                width: listView.width
-                height: 40
-                color: Material.theme === Material.Light ? "#f5f5f5" : "#2a2a2a"
-
-                required property string section
-
-                Text {
-                    text: sectionDelegate.section
-                    font.pointSize: 14
-                    font.bold: true
-                    color: Material.primaryTextColor
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 15
-                }
+            ScrollBar.vertical: ScrollBar {
+                snapMode: ScrollBar.SnapOnRelease
+                policy: ScrollBar.AsNeeded
             }
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: delegateItem
-                width: listView.width
-                height: Math.max(120, contentLayout.implicitHeight + 20)
-                color: "transparent"
-                border.color: "transparent"
-                border.width: 1
-                radius: 8
 
-                required property var model
+                required property var modelData
 
-                RowLayout {
-                    id: contentLayout
+                width: gridView.cellWidth
+                height: gridView.cellHeight
+
+                Rectangle {
+                    id: card
+
                     anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 15
-
-                    Image {
-                        Layout.preferredWidth: 144
-                        Layout.preferredHeight: 81
-                        source: delegateItem.model.preview
-                        fillMode: Image.PreserveAspectCrop
+                    anchors.margins: 8
+                    anchors.rightMargin: 16
+                    radius: 8
+                    color: Material.theme === Material.Light ? "white" : Qt.lighter(Material.background, 1.25)
+                    layer.enabled: true
+                    layer.effect: ElevationEffect {
+                        elevation: hover.hovered ? 8 : 2
                     }
 
-                    // Content info
+                    HoverHandler {
+                        id: hover
+                    }
+
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.maximumHeight: delegateItem.height - 20
-                        spacing: 5
+                        anchors.fill: parent
+                        spacing: 0
 
-                        Text {
-                            text: delegateItem.model.title
-                            font.pointSize: 14
-                            font.bold: true
-                            color: Material.primaryTextColor
-                            elide: Text.ElideRight
+                        Image {
+                            id: preview
+
                             Layout.fillWidth: true
-                        }
+                            Layout.preferredHeight: width * 9 / 16
+                            source: delegateItem.modelData.preview
+                            sourceSize: Qt.size(480, 270)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: previewMask
+                            }
+                            onStatusChanged: {
+                                if (status === Image.Error)
+                                    source = "qrc:/qt/qml/ScreenPlay/assets/images/missingPreview.png"
+                            }
 
-                        Text {
-                            text: delegateItem.model.description || qsTr("No description available")
-                            font.pointSize: 10
-                            color: Material.secondaryTextColor
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
+                            Rectangle {
+                                id: previewMask
+                                anchors.fill: parent
+                                topLeftRadius: card.radius
+                                topRightRadius: card.radius
+                                visible: false
+                                layer.enabled: true
+                            }
 
-                        // Tags
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: 5
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.margins: 10
+                                width: typeText.implicitWidth + 16
+                                height: 22
+                                radius: 11
+                                color: "#99000000"
 
-                            Repeater {
-                                model: delegateItem.model.tags
-
-                                delegate: Rectangle {
-                                    required property var modelData
-
-                                    width: tagText.width + 16
-                                    height: 20
-                                    color: Material.color(Material.Grey)
-                                    radius: 10
-
-                                    Text {
-                                        id: tagText
-                                        anchors.centerIn: parent
-                                        text: parent.modelData
-                                        font.pointSize: 8
-                                        color: "white"
-                                    }
+                                Text {
+                                    id: typeText
+                                    anchors.centerIn: parent
+                                    text: root.typeNames[delegateItem.modelData.type] ?? delegateItem.modelData.type
+                                    font.pointSize: 8
+                                    font.family: App.settings.font
+                                    font.bold: true
+                                    color: "white"
                                 }
                             }
                         }
-                    }
 
-                    // Add to Collection button
-                    Button {
-                        Layout.minimumWidth: 120
-                        Layout.preferredWidth: implicitWidth + 20
-                        Layout.preferredHeight: 40
-                        Layout.alignment: Qt.AlignVCenter
-                        text: qsTr("Add to Collection")
-                        onClicked: rightWrapper.addToCollection(delegateItem.model)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.margins: 12
+                            spacing: 4
+
+                            Text {
+                                text: delegateItem.modelData.title
+                                font.pointSize: 13
+                                font.family: App.settings.font
+                                font.bold: true
+                                color: Material.primaryTextColor
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Text {
+                                text: delegateItem.modelData.description || qsTr("No description available")
+                                font.pointSize: 9
+                                font.family: App.settings.font
+                                color: Material.secondaryTextColor
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Item {
+                                Layout.fillHeight: true
+                            }
+
+                            Button {
+                                objectName: "addExample_" + delegateItem.modelData.folderName
+                                Layout.alignment: Qt.AlignHCenter
+                                text: qsTr("Add")
+                                icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_plus.svg"
+                                highlighted: true
+                                onClicked: root.addToCollection(delegateItem.modelData)
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    // Snackbar for success/error messages
     SPCore.MaterialSnackBar {
         id: snackBar
     }

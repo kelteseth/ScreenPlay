@@ -30,6 +30,10 @@ class BuildConfig:
         self.build_godot = "OFF"
         self.create_installer = "OFF"
         self.sign_osx = False
+        # Dev presets only: cmake targets to build (empty = all)
+        self.targets = []
+        # --log: None = no log, "" = <build dir>/build.log, else the given path
+        self.log_file = None
 
     def __str__(self) -> str:
         sections = {

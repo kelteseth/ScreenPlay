@@ -20,6 +20,8 @@ get_project_version(SCREENPLAY_VERSION)
 include(GetBuildInfo)
 get_build_info()
 
+include(Ccache NO_POLICY_SCOPE)
+
 # This must be set before project()
 if(APPLE)
     set(CMAKE_OSX_ARCHITECTURES
@@ -34,12 +36,27 @@ project(
     HOMEPAGE_URL "https://screen-play.app/"
     LANGUAGES CXX)
 
+# Static libraries repeat on the link line because CMake and Qt's QML plugin linking add them more than once. That is harmless, but Apple's
+# ld warns about each one.
+if(APPLE)
+    include(CheckLinkerFlag)
+    check_linker_flag(CXX "LINKER:-no_warn_duplicate_libraries" SCREENPLAY_LINKER_HAS_NO_WARN_DUPLICATE_LIBRARIES)
+    if(SCREENPLAY_LINKER_HAS_NO_WARN_DUPLICATE_LIBRARIES)
+        add_link_options("LINKER:-no_warn_duplicate_libraries")
+    endif()
+endif()
+
 # Add this section after your existing find_package calls
 find_package(LibArchive REQUIRED)
 find_package(BZip2 REQUIRED)
 find_package(LibXml2 REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(LibLZMA REQUIRED)
+# Qt's QML config looks up every QML plugin it ships. This one needs the separate qttasktree module, which we do not install or use, and
+# warns.
+set(CMAKE_DISABLE_FIND_PACKAGE_Qt6QmlAssetDownloaderPrivate ON)
+# ShaderTools and Multimedia are only linked by subdirectories, but Qt walks the dependencies of every target that uses those libraries from
+# that target's own directory scope, so they must be visible from here or each target warns.
 find_package(
     Qt6
     COMPONENTS Core
@@ -52,6 +69,8 @@ find_package(
                Svg
                Xml
                LinguistTools
+               ShaderTools
+               Multimedia
                Test)
 
 include(QtDeploy)
@@ -161,7 +180,7 @@ add_subdirectory(ScreenPlaySDK)
 add_subdirectory(ScreenPlayShader)
 add_subdirectory(ScreenPlayWallpaper)
 add_subdirectory(ScreenPlayWidget)
-add_subdirectory(ScreenPlayWeather)
+add_subdirectory(ScreenPlayIntegrations)
 # Only add target SteamSDKQtEnums
 add_subdirectory(ScreenPlayWorkshop/SteamSDK)
 
@@ -173,8 +192,42 @@ if(${SCREENPLAY_STEAM})
     add_subdirectory(ScreenPlayWorkshop)
 endif()
 
-if(WIN32)
-    add_subdirectory(ScreenPlaySysInfo)
+# System info module: CPU/RAM/battery/uptime/network counters plus the audio spectrum (AudioVisualizer). Builds on all three desktop
+# platforms; audio loopback capture is native on Windows (WASAPI), macOS (Core Audio tap) and Linux (PipeWire), falling back to a silent
+# stub elsewhere so the example widgets/wallpapers still load.
+add_subdirectory(ScreenPlaySysInfo)
+
+# Keep the unit tests out of the default build: most link the static ScreenPlayLib, so every manager change would relink all of them. Build
+# one by name, or all of them with the screenplay_tests target.
+if(${SCREENPLAY_TESTS})
+    function(collect_test_targets dir out)
+        get_property(
+            targets
+            DIRECTORY "${dir}"
+            PROPERTY BUILDSYSTEM_TARGETS)
+        list(
+            FILTER
+            targets
+            INCLUDE
+            REGEX
+            "^tst_")
+        get_property(
+            subdirs
+            DIRECTORY "${dir}"
+            PROPERTY SUBDIRECTORIES)
+        foreach(subdir IN LISTS subdirs)
+            collect_test_targets("${subdir}" subdir_targets)
+            list(APPEND targets ${subdir_targets})
+        endforeach()
+        set(${out}
+            ${targets}
+            PARENT_SCOPE)
+    endfunction()
+
+    collect_test_targets("${CMAKE_CURRENT_SOURCE_DIR}" screenplay_test_targets)
+    set_target_properties(${screenplay_test_targets} PROPERTIES EXCLUDE_FROM_ALL ON)
+    add_custom_target(screenplay_tests)
+    add_dependencies(screenplay_tests ${screenplay_test_targets})
 endif()
 
 # Generate single deployment script after all targets are defined

@@ -1,0 +1,16 @@
+{
+    "description": "Live per-core CPU load as slim bars with the overall usage and CPU model",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "cpu",
+        "cores",
+        "monitoring",
+        "performance",
+        "stats",
+        "qml"
+    ],
+    "title": "CPU Cores",
+    "type": "qmlWidget"
+}

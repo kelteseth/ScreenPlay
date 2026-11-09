@@ -1,13 +1,27 @@
 {
-    "description": "Simple interactive QML wallpaper with clickable button and text field",
+    "description": "A greeting, a clock and drifting lights. A small interactive starting point for your own QML wallpaper",
     "file": "main.qml",
-    "preview": "preview.png",
+    "preview": "preview.jpg",
+    "properties": {
+        "Look": {
+            "accentColor": {
+                "text": "Accent color",
+                "type": "color",
+                "value": "#ff6f91"
+            },
+            "greeting": {
+                "text": "Greeting",
+                "type": "text",
+                "value": "Hello World"
+            }
+        }
+    },
     "tags": [
+        "beginner",
+        "clock",
         "interactive",
         "qml",
-        "button",
-        "textfield",
-        "beginner"
+        "starter"
     ],
     "title": "Hello World QML Wallpaper",
     "type": "qmlWallpaper",

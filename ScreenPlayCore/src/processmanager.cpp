@@ -20,7 +20,7 @@ std::optional<bool> ProcessManager::isRunning(const qint64 pid) const
         }
         CloseHandle(process);
     }
-#elif defined(Q_OS_LINUX) || defined(Q_OS_MAC)
+#elif defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     int status = kill(pid, 0);
     if (status == 0)
         return true;
@@ -50,7 +50,7 @@ bool ProcessManager::terminateProcess(const qint64 pid) const
         qCDebug(coreProcess) << "Failed to open process for termination on Windows. Error code:" << GetLastError();
         return false;
     }
-#elif defined(Q_OS_LINUX) || defined(Q_OS_MAC)
+#elif defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     if (kill(pid, SIGTERM) == -1) {
         qCDebug(coreProcess) << "Failed to send termination signal on Linux/macOS. Error:" << strerror(errno);
         return false;
@@ -63,7 +63,7 @@ const qint64 ProcessManager::getCurrentPID() const
 {
 #if defined(Q_OS_WIN)
     return static_cast<qint64>(GetCurrentProcessId());
-#elif defined(Q_OS_LINUX) || defined(Q_OS_MAC)
+#elif defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     return static_cast<qint64>(getpid());
 #endif
 }
@@ -84,7 +84,7 @@ ProcessManager::ProcessState ProcessManager::getProcessState(const qint64 pid) c
         CloseHandle(process);
     }
     return ProcessState::NotRunning; // Process doesn't exist or can't be accessed
-#elif defined(Q_OS_LINUX) || defined(Q_OS_MAC)
+#elif defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     int status = kill(pid, 0);
     if (status == 0)
         return ProcessState::Running;

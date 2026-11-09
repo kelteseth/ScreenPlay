@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/app.h"
+#include "CMakeVariables.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlayCore/godothandler.h"
+
+#if SCREENPLAY_STEAM_VERSION
+#include "steamutil.h"
+#endif
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -52,19 +57,10 @@ namespace ScreenPlay {
 App::App(QObject* parent)
     : QObject(parent)
 {
-    QString fontsPath = QGuiApplication::instance()->applicationDirPath() + "/assets/fonts/";
+    Util::loadBundledFonts();
 #if defined(Q_OS_MACOS)
-    fontsPath = QGuiApplication::instance()->applicationDirPath() + "/../Resources/fonts/";
+    MacUtils::showMenuItemImages();
 #endif
-    const QDir fontsDir(fontsPath);
-    if (!fontsDir.isEmpty() && fontsDir.exists()) {
-        QDirIterator it(fontsPath, { "*.ttf", "*.otf" }, QDir::Files);
-        while (it.hasNext()) {
-            QFontDatabase::addApplicationFont(it.next());
-        }
-    } else {
-        qCWarning(app) << "Unable to load font from: " << fontsPath;
-    }
     using std::make_shared, std::make_unique;
 
     m_errorManager = make_shared<ErrorManager>();
@@ -74,11 +70,17 @@ App::App(QObject* parent)
     m_globalVariables = make_shared<GlobalVariables>();
     m_monitorListModel = make_shared<MonitorListModel>();
     m_util = make_unique<Util>();
+    m_installedContentMigrator = make_unique<InstalledContentMigrator>();
     m_godotHandler = make_unique<GodotHandler>();
     m_profileListModel = make_shared<ProfileListModel>(m_globalVariables);
     m_settings = make_shared<Settings>(m_globalVariables);
-    m_installedListModel = make_shared<InstalledListModel>(m_globalVariables, m_settings);
-    m_installedListFilter = make_shared<InstalledListFilter>(m_installedListModel);
+    m_contentUsageStore = make_shared<ContentUsageStore>(m_globalVariables->localSettingsPath().toString() + "/content_usage.sqlite");
+    m_installedListModel = make_shared<InstalledListModel>(m_globalVariables, m_settings, m_contentUsageStore);
+    m_installedListFilter = make_shared<InstalledListFilter>(m_installedListModel, m_settings);
+#if SCREENPLAY_STEAM_VERSION
+    m_steamUtil = make_shared<ScreenPlayWorkshop::SteamUtil>();
+    QObject::connect(m_installedListModel.get(), &InstalledListModel::steamItemRemoved, m_steamUtil.get(), &ScreenPlayWorkshop::SteamUtil::unsubscribe);
+#endif
 
     // Only create anonymousTelemetry if user did not disallow!
     if (m_settings->anonymousTelemetry()) {
@@ -127,7 +129,22 @@ App::App(QObject* parent)
     }
 
     // Must be called last to display an error message on startup by the qml engine
-    m_screenPlayManager->init(m_globalVariables, m_monitorListModel, m_settings, m_errorManager);
+    m_screenPlayManager->init(m_globalVariables, m_monitorListModel, m_settings, m_errorManager, m_contentUsageStore);
+
+    if (!m_settings->contentMigrationPending()) {
+        m_screenPlayManager->loadProfilesOrDefaults();
+        return;
+    }
+    // Profiles start wallpapers, which would lock the files being moved.
+    QObject::connect(m_installedContentMigrator.get(), &InstalledContentMigrator::finished, this, [this]() {
+        m_settings->finishContentMigration();
+        m_installedListModel->init();
+        m_installedListModel->reset();
+        m_screenPlayManager->loadProfilesOrDefaults(); }, Qt::SingleShotConnection);
+    m_installedContentMigrator->start(
+        m_globalVariables->steamWorkshopPath().toLocalFile(),
+        m_globalVariables->localStoragePath().toLocalFile(),
+        m_globalVariables->localSettingsPath().toLocalFile() + "/profiles.json");
 }
 
 App::~App()
@@ -192,6 +209,9 @@ QCoro::Task<void> App::exitTask()
     if (m_isExiting)
         co_return;
     m_isExiting = true;
+    // Emitted before the shutdown starts so the closing overlay covers the
+    // pages that empty out while the processes are closed.
+    emit isExitingChanged();
 
     const Result result = co_await m_screenPlayManager->shutdown();
     if (!result.success())

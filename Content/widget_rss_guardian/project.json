@@ -1,7 +1,17 @@
 {
-    "description": "Widget that displays The Guardian's world news RSS feed with article titles, descriptions, and publication dates.",
+    "description": "Latest headlines from The Guardian's world news feed with section and age. Click a headline to open it.",
     "file": "main.qml",
     "preview": "preview.png",
+    "properties": {
+        "Feed": {
+            "section": {
+                "type": "text",
+                "text": "Section",
+                "placeholder": "world, uk/technology, football",
+                "value": "world"
+            }
+        }
+    },
     "tags": [
         "rss",
         "news",

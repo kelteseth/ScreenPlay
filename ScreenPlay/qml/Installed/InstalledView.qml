@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Controls.impl
 import QtQuick.Controls.Material
 import QtCore as QCore
 import ScreenPlay
@@ -81,8 +82,58 @@ Item {
         target: App.installedListFilter
     }
 
+    // The filter resets the list on a category change, which would cut the old
+    // items away instantly. Fade them out first, then let the new ones wave in.
+    SequentialAnimation {
+        id: categorySwitchAnimation
+
+        property int searchType
+        property bool favorites: false
+
+        ParallelAnimation {
+            OpacityAnimator {
+                target: gridView
+                to: 0
+                duration: 100
+                easing.type: Easing.InQuad
+            }
+            ScaleAnimator {
+                target: gridView
+                to: 0.98
+                duration: 100
+                easing.type: Easing.InQuad
+            }
+        }
+        ScriptAction {
+            script: {
+                if (categorySwitchAnimation.favorites)
+                    App.installedListFilter.showFavorites()
+                else
+                    App.installedListFilter.sortBySearchType(categorySwitchAnimation.searchType)
+                gridView.opacity = 1
+                gridView.scale = 1
+            }
+        }
+    }
+
+    Timer {
+        id: reorderWindow
+        interval: 450
+    }
+
+    Connections {
+        function onRowsMoved() {
+            reorderWindow.restart()
+        }
+
+        target: App.installedListFilter
+    }
+
     SPCore.MaterialGridView {
         id: gridView
+
+        // Nothing behind the edit popup may react to the pointer.
+        enabled: !contentEditPopup.visible
         objectName: "gridView"
         visible: root.installedLoadingFinished
 
@@ -102,6 +153,7 @@ Item {
             id: delegate
             objectName: "installedItem" + delegate.index
             isScrolling: gridView.isScrolling
+            skipEntrance: reorderWindow.running
             focus: true
             itemsPerRow: gridView.itemsPerRow
             onClicked: function (folderName, type) {
@@ -115,8 +167,10 @@ Item {
             onOpenContextMenu: function (position) {
                 // Set the menu to the current item informations
                 contextMenu.publishedFileID = delegate.publishedFileID
+                contextMenu.isSteamDownload = delegate.isSteamDownload
                 contextMenu.absoluteStoragePath = delegate.absoluteStoragePath
                 contextMenu.fileName = delegate.title
+                contextMenu.previewSource = delegate.primaryImageSource
                 contextMenu.type = delegate.type
                 contextMenu.exampleContent = delegate.exampleContent
 
@@ -124,19 +178,28 @@ Item {
                     contextMenu.editGodotItem.destroy()
                 if (contextMenu.updateGodotItem)
                     contextMenu.updateGodotItem.destroy()
+                if (contextMenu.workshopPageItem)
+                    contextMenu.workshopPageItem.destroy()
 
-                const pos = delegate.mapToItem(root, position.x, position.y);
-                // Disable duplicate opening. The can happen if we
-                // call popup when we are in the closing animtion.
-                if (contextMenu.visible || contextMenu.opened)
-                    return
+                const pos = delegate.mapToItem(root, position.x, position.y)
                 if (delegate.type === SPCore.ContentTypes.InstalledType.GodotWallpaper) {
                     contextMenu.editGodotItem = editGodotWallpaperComp.createObject()
                     contextMenu.insertItem(0, contextMenu.editGodotItem)
                     contextMenu.updateGodotItem = updateGodotWallpaperComp.createObject()
                     contextMenu.insertItem(0, contextMenu.updateGodotItem)
                 }
+                if (contextMenu.isWorkshopItem && App.globalVariables.isSteamVersion()) {
+                    contextMenu.workshopPageItem = workshopPageComp.createObject()
+                    contextMenu.addItem(contextMenu.workshopPageItem)
+                }
                 contextMenu.popup(pos.x, pos.y)
+            }
+        }
+        move: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: 400
+                easing.type: Easing.OutCubic
             }
         }
         removeDisplaced: Transition {
@@ -167,7 +230,7 @@ Item {
         // Drawer is active
         footer: Item {
             height: 300
-            visible: root.installedLoadingFinished && App.installedListModel.count !== 0
+            visible: root.installedLoadingFinished && App.installedListModel.count !== 0 && !noFavorites.visible
             width: parent.width
 
             Text {
@@ -187,6 +250,30 @@ Item {
 
         ScrollBar.vertical: ScrollBar {
             snapMode: ScrollBar.SnapOnRelease
+        }
+    }
+
+    ColumnLayout {
+        id: noFavorites
+        objectName: "installedNoFavorites"
+        anchors.centerIn: parent
+        spacing: 24
+        visible: root.installedLoadingFinished && App.installedListFilter.favoritesOnly && App.installedListFilter.searchText.length === 0 && gridView.count === 0
+
+        IconImage {
+            source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_star_border.svg"
+            sourceSize: Qt.size(96, 96)
+            color: Material.hintTextColor
+            Layout.preferredWidth: 96
+            Layout.preferredHeight: 96
+            Layout.alignment: Qt.AlignHCenter
+        }
+        Text {
+            text: qsTr("You don't have any favorites yet.")
+            font.family: App.settings.font
+            font.pointSize: 14
+            color: Material.secondaryTextColor
+            Layout.alignment: Qt.AlignHCenter
         }
     }
 
@@ -256,6 +343,18 @@ Item {
             ToolTip.text: qsTr("Godot Wallpaper must be exported to a zip file to be displayed. This must be done once after you are finished editing the Wallpaper.\nThe project will get automatically reexported if the version number has been increased in the project.json.")
         }
     }
+    Component {
+        id: workshopPageComp
+
+        MenuItem {
+            text: qsTr("Open Workshop Page")
+            objectName: "openWorkshopPage"
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_steam.svg"
+            onClicked: {
+                Qt.openUrlExternally("steam://url/CommunityFilePage/" + contextMenu.publishedFileID)
+            }
+        }
+    }
     Menu {
         id: contextMenu
         objectName: "installedItemContextMenu"
@@ -265,10 +364,16 @@ Item {
         property int exampleContent: SPCore.ContentTypes.ExampleContent.UserInstalled
         property url absoluteStoragePath
         property string fileName
-        // We need to dynamically add this menu item
-        // if it is a Godot Wallpaper, see onOpenContextMenu
+        property url previewSource
+        // We need to dynamically add these menu items
+        // if they apply to the item, see onOpenContextMenu
         property var editGodotItem
         property var updateGodotItem
+        property var workshopPageItem
+        readonly property bool isExample: exampleContent !== SPCore.ContentTypes.ExampleContent.UserInstalled
+        readonly property bool isWorkshopItem: publishedFileID !== 0
+        property bool isSteamDownload: false
+        readonly property bool unsubscribesOnRemove: isSteamDownload && App.globalVariables.isSteamVersion()
 
         width: {
             var result = 0
@@ -291,6 +396,28 @@ Item {
         }
 
         MenuItem {
+            text: {
+                if (contextMenu.isExample)
+                    return qsTr("Can't edit example content")
+                if (contextMenu.isSteamDownload)
+                    return qsTr("Can't edit Workshop downloads")
+                return qsTr("Edit project settings")
+            }
+            objectName: "editContent"
+            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_edit.svg"
+            // Edit title/description/tags and the settings the item offers; live
+            // preview capture for QML content.
+            // Shipped examples live in the install (or source) tree and Steam
+            // rewrites its downloads on update, so only the user's own content is
+            // editable, also after they uploaded it. That also keeps the live
+            // preview, which runs the item's QML inside this process, away from
+            // Workshop downloads.
+            // Disabled rather than hidden: a hidden MenuItem still leaves a blank row.
+            enabled: !contextMenu.isExample && !contextMenu.isSteamDownload
+            onClicked: contentEditPopup.openFor(contextMenu.absoluteStoragePath, contextMenu.type)
+        }
+
+        MenuItem {
             text: qsTr("Export to zip")
             objectName: "exportItem"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_import_export_.svg"
@@ -303,35 +430,34 @@ Item {
         }
 
         MenuItem {
-            text: enabled ? qsTr("Remove Item") : qsTr("Remove via Workshop")
-            objectName: enabled ? "removeItem" : "removeWorkshopItem"
+            text: {
+                if (contextMenu.isExample)
+                    return qsTr("Can't remove example content")
+                return contextMenu.unsubscribesOnRemove ? qsTr("Unsubscribe and Remove") : qsTr("Remove Item")
+            }
+            objectName: "removeItem"
             icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_delete.svg"
             // Shipped example content is read-only and cannot be removed.
-            visible: contextMenu.exampleContent === SPCore.ContentTypes.ExampleContent.UserInstalled
-            enabled: contextMenu.publishedFileID === 0 || !App.globalVariables.isSteamVersion()
+            enabled: !contextMenu.isExample
             onClicked: {
                 deleteDialog.open()
             }
         }
-
-        MenuItem {
-            text: qsTr("Open Workshop Page")
-            enabled: contextMenu.publishedFileID !== 0 && App.globalVariables.isSteamVersion()
-            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_steam.svg"
-            onClicked: {
-                Qt.openUrlExternally("steam://url/CommunityFilePage/" + contextMenu.publishedFileID)
-            }
-        }
     }
-    SPCore.Dialog {
-        id: deleteDialog
-        title: qsTr("Are you sure you want to delete this item?")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        modal: true
-        dim: true
+    ContentEditPopup {
+        id: contentEditPopup
+        objectName: "contentEditPopup"
         modalSource: root.modalSource
-        anchors.centerIn: Overlay.overlay
-        onAccepted: {
+    }
+
+    RemoveContentDialog {
+        id: deleteDialog
+        objectName: "deleteDialog"
+        contentTitle: contextMenu.fileName
+        previewSource: contextMenu.previewSource
+        unsubscribes: contextMenu.unsubscribesOnRemove
+        modalSource: root.modalSource
+        onConfirmed: {
             installedDrawer.close()
             if (!App.installedListModel.deinstallItemAt(contextMenu.absoluteStoragePath)) {
                 console.error(LoggingCategories.installed, "Unable to uninstall item:", contextMenu.absoluteStoragePath)
@@ -480,63 +606,50 @@ Item {
     Pane {
         id: invalidStoragePathView
         anchors.centerIn: parent
+        width: Math.min(parent.width - 80, 640)
         visible: !isValid && root.installedLoadingFinished
         enabled: visible
+        padding: 24
         property bool isValid: (App.globalVariables.localStoragePath + "") !== ""
 
         contentItem: ColumnLayout {
-            anchors.centerIn: parent
-            width: parent.width
-            spacing: 16
+            spacing: 12
 
             Label {
                 Layout.fillWidth: true
-                Layout.bottomMargin: 8
                 horizontalAlignment: Text.AlignHCenter
                 color: Material.accentColor
                 font.pixelSize: 18
-                text: qsTr("⚠️ Storage Path Issue")
+                text: qsTr("Content folder not found")
                 wrapMode: Text.WordWrap
             }
 
             Label {
                 Layout.fillWidth: true
                 color: Material.secondaryTextColor
-                text: App.globalVariables.isStandaloneVersion() ? qsTr("Unable to access content storage location") : qsTr("Unable to access Steam Workshop folder")
-                wrapMode: Text.WordWrap
-            }
-
-            Label {
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                color: Material.secondaryTextColor
-                text: {
-                    if (App.globalVariables.isStandaloneVersion()) {
-                        qsTr("This could be due to:\n• Missing write permissions\n• Antivirus blocking access\n• Storage path no longer exists\n\nTry:\n• Running ScreenPlay as administrator\n• Checking your antivirus settings\n• Reinstalling ScreenPlay")
-                    } else {
-                        qsTr("This could be due to:\n• Steam is not installed\n• Steam Workshop folder is inaccessible\n• Missing write permissions\n\nTry:\n• Starting Steam first\n• Running ScreenPlay through Steam\n• Verifying game files in Steam\n• Reinstalling ScreenPlay through Steam")
-                    }
-                }
-
+                text: qsTr("Choose a folder where ScreenPlay stores your wallpapers and widgets.")
                 wrapMode: Text.WordWrap
                 lineHeight: 1.2
             }
 
             RowLayout {
-                Layout.topMargin: 20
-                Layout.fillWidth: true
+                Layout.topMargin: 12
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
 
                 Button {
-                    text: qsTr("Set content folder path")
-                    onClicked: App.uiAppStateSignals.setNavigation("Settings")
+                    text: qsTr("Choose folder")
+                    highlighted: true
+                    onClicked: storagePathFolderDialog.open()
                     icon {
-                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_settings.svg"
+                        source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_folder_open.svg"
                         width: 20
                         height: 20
                     }
                 }
                 Button {
-                    text: qsTr("Get help in the forums")
+                    text: qsTr("Get help")
+                    flat: true
                     onClicked: Qt.openUrlExternally("https://forum.screen-play.app/")
                     icon {
                         source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_open_in_new_black.svg"
@@ -545,6 +658,11 @@ Item {
                     }
                 }
             }
+        }
+
+        FolderDialog {
+            id: storagePathFolderDialog
+            onAccepted: App.settings.setLocalStoragePath(storagePathFolderDialog.selectedFolder)
         }
     }
 
@@ -640,7 +758,7 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     color: Material.primaryTextColor
-                    text: App.globalVariables.isStandaloneVersion() ? qsTr("Your content library is empty at:") : qsTr("No Steam Workshop items installed at:")
+                    text: qsTr("Your content library is empty at:")
                     wrapMode: Text.WordWrap
                 }
                 Label {
@@ -751,7 +869,23 @@ Item {
     }
     InstalledNavigation {
         id: navWrapper
+        objectName: "installedNavigation"
         installedDrawer: installedDrawer
+        onSearchTypeSelected: function (searchType) {
+            if (searchType === App.installedListFilter.searchType && !App.installedListFilter.favoritesOnly)
+                return
+            categorySwitchAnimation.searchType = searchType
+            categorySwitchAnimation.favorites = false
+            if (!categorySwitchAnimation.running)
+                categorySwitchAnimation.start()
+        }
+        onFavoritesSelected: {
+            if (App.installedListFilter.favoritesOnly)
+                return
+            categorySwitchAnimation.favorites = true
+            if (!categorySwitchAnimation.running)
+                categorySwitchAnimation.start()
+        }
 
         anchors {
             top: parent.top

@@ -14,6 +14,15 @@ Item {
         return array
     }
 
+    function setTags(tags) {
+        listModel.clear()
+        for (var i = 0; i < tags.length; i++) {
+            listModel.append({
+                "_name": tags[i]
+            })
+        }
+    }
+
     height: 70
     implicitWidth: 200
     onStateChanged: {
@@ -32,15 +41,16 @@ Item {
         radius: 3
         clip: true
 
-        anchors {
-            fill: parent
-            margins: 3
-        }
+        anchors.fill: parent
 
         MaterialListView {
+            id: tagListView
+
             orientation: ListView.Horizontal
             model: listModel
             spacing: 10
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
             anchors {
                 top: parent.top
@@ -53,6 +63,10 @@ Item {
             delegate: Tag {
                 id: delegate
 
+                height: 34
+                // Horizontal ListView places delegates at y=0; center them in the
+                // taller band so they line up with the Add Tag / Cancel buttons.
+                anchors.verticalCenter: parent.verticalCenter
                 text: _name
                 itemIndex: index
 
@@ -62,6 +76,20 @@ Item {
                     }
 
                     target: delegate
+                }
+            }
+
+            ScrollBar.horizontal: ScrollBar {
+                policy: ScrollBar.AsNeeded
+                height: 8
+            }
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                    const maxX = Math.max(0, tagListView.contentWidth - tagListView.width)
+                    tagListView.contentX = Math.max(0, Math.min(maxX, tagListView.contentX - delta))
                 }
             }
         }

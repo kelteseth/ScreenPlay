@@ -47,8 +47,10 @@ fi
 #
 # - Wayland/Vulkan/GL/X11 dev libs: what Qt 6.11 and layer-shell-qt link against.
 #   libwayland >= 1.23 is required for Qt 6.11's QtWaylandClient (wl_fixes);
-#   Ubuntu 26.04 / Fedora 44 both ship a new enough libwayland. libvulkan
+#   Ubuntu 26.04 / Fedora 44 / Arch all ship a new enough libwayland. libvulkan
 #   provides <vulkan/vulkan.h> for Qt's QVulkanInstance / the graphics API probe.
+# - PipeWire dev headers: the loopback capture backend for the audio visualizer
+#   widgets (ScreenPlaySysInfo); without them it builds a silent stub.
 # - patchelf, file, desktop-file-utils: used by Tools/build_appimage.py and
 #   linuxdeploy when packaging the AppImage.
 # - nss + nspr: NSS/NSPR runtime SPWidget pulls in through QtWebEngine; without
@@ -77,7 +79,7 @@ install_system_packages() {
             python3 python3-pip build-essential cmake libgl1-mesa-dev \
             mesa-common-dev lld ninja-build 'libxkbcommon-*' libx11-dev \
             xserver-xorg-dev xorg-dev patchelf file desktop-file-utils libnss3 \
-            libnspr4 libasound2-dev libpulse-dev
+            libnspr4 libasound2-dev libpulse-dev libpipewire-0.3-dev libsecret-1-dev
     elif command -v dnf &> /dev/null; then
         echo "Installing system packages via dnf..."
         $SUDO dnf install -y \
@@ -89,10 +91,23 @@ install_system_packages() {
             'xcb-util*' libX11-devel libxkbfile-devel libXrender-devel \
             libXi-devel libXext-devel libXfixes-devel libXcursor-devel \
             libXrandr-devel libXcomposite-devel libXtst-devel libXdamage-devel \
-            fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs
+            fontconfig-devel freetype-devel nss nspr alsa-lib pulseaudio-libs \
+            pipewire-devel libsecret-devel
         $SUDO dnf clean all
+    elif command -v pacman &> /dev/null; then
+        echo "Installing system packages via pacman..."
+        $SUDO pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja lld git curl wget zip unzip tar file patchelf \
+            desktop-file-utils pkgconf python python-pip perl \
+            wayland wayland-protocols vulkan-headers vulkan-icd-loader mesa \
+            libxkbcommon libxkbcommon-x11 libxcb xcb-util xcb-util-cursor \
+            xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm \
+            libx11 libxkbfile libxrender libxi libxext libxfixes libxcursor \
+            libxrandr libxcomposite libxtst libxdamage fontconfig freetype2 \
+            nss nspr alsa-lib libpulse pipewire libsecret
+        $SUDO pacman -Scc --noconfirm
     else
-        echo "Error: unsupported distro (neither apt-get nor dnf found)."
+        echo "Error: unsupported distro (none of apt-get, dnf or pacman found)."
         echo "Install the equivalent Wayland/Vulkan/GL/X11 dev libraries, plus"
         echo "patchelf/file/desktop-file-utils and nss/nspr/alsa/pulseaudio, manually."
         exit 1
@@ -129,9 +144,9 @@ setup_repo() {
     fi
 }
 
-# Build the source dependencies (extra-cmake-modules, layer-shell-qt). These are
-# built per checkout because they link against the repo-pinned Qt from aqt, so
-# they cannot be baked into the CI base image.
+# Build the source dependencies (extra-cmake-modules, layer-shell-qt). They link
+# against the Qt from aqt, so they must be built after setup.py installed it; the
+# CI images do both in Tools/docker/bake_toolchain.sh.
 build_source_deps() {
     # Get project root and validate directory structure
     local project_root=$(get_project_root)
@@ -162,7 +177,7 @@ build_source_deps() {
     git checkout tags/v6.6.5
 
     # Set up Qt paths
-    local QT_DIR="../../../aqt/6.11.1/gcc_64"
+    local QT_DIR="../../../aqt/6.12.0/gcc_64"
     local QT_PATHS="$QT_DIR/bin:$PATH"
     
     # Verify Qt directory exists

@@ -52,6 +52,8 @@ public:
     Q_PROPERTY(bool debugMode READ debugMode WRITE setDebugMode NOTIFY debugModeChanged)
     Q_PROPERTY(bool frameStatsVisible READ frameStatsVisible WRITE setFrameStatsVisible NOTIFY frameStatsVisibleChanged)
     Q_PROPERTY(int fpsLimit READ fpsLimit WRITE setFpsLimit NOTIFY fpsLimitChanged)
+    // True while QML runs the startup or exit fade, which renders without the fps limit.
+    Q_PROPERTY(bool fading READ fading WRITE setFading NOTIFY fadingChanged FINAL)
     Q_PROPERTY(ScreenPlay::ContentTypes::InstalledType type READ type WRITE setType NOTIFY typeChanged)
     Q_PROPERTY(ScreenPlay::Video::VideoCodec videoCodec READ videoCodec WRITE setVideoCodec NOTIFY videoCodecChanged)
     Q_PROPERTY(ScreenPlaySDK* sdk READ sdk WRITE setSdk NOTIFY sdkChanged)
@@ -75,6 +77,7 @@ public:
     bool debugMode() const { return m_debugMode; }
     bool frameStatsVisible() const { return m_frameStatsVisible; }
     int fpsLimit() const { return m_fpsLimit; }
+    bool fading() const { return m_fading; }
     ScreenPlaySDK* sdk() const { return m_sdk.get(); }
     const QString& projectPath() const { return m_projectPath; }
     const QString& projectSourceFile() const { return m_projectSourceFile; }
@@ -112,6 +115,7 @@ signals:
     void debugModeChanged(bool debugMode);
     void frameStatsVisibleChanged(bool frameStatsVisible);
     void fpsLimitChanged(int fpsLimit);
+    void fadingChanged(bool fading);
     void sdkChanged(ScreenPlaySDK* sdk);
     void projectPathChanged(const QString& projectPath);
     void projectSourceFileChanged(const QString& projectSourceFile);
@@ -122,6 +126,7 @@ signals:
 public slots:
     void requestFadeIn();
     Q_INVOKABLE void applyTargetSettings();
+    Q_INVOKABLE QVariantMap projectSettings() const;
     virtual void destroyThis() { }
     virtual void terminate() { }
     virtual void setVisible(bool show) { Q_UNUSED(show) }
@@ -222,6 +227,14 @@ public slots:
         emit fpsLimitChanged(fpsLimit);
     }
 
+    void setFading(bool fading)
+    {
+        if (m_fading == fading)
+            return;
+        m_fading = fading;
+        emit fadingChanged(fading);
+    }
+
     void setSdk(ScreenPlaySDK* sdk)
     {
         if (m_sdk.get() == sdk)
@@ -269,6 +282,7 @@ protected:
     bool m_debugMode { false };
     bool m_frameStatsVisible { false };
     int m_fpsLimit { 0 };
+    bool m_fading { false };
 
     QString m_projectPath;
     QString m_projectSourceFile;

@@ -14,4 +14,5 @@ private:
 public:
     static MacUtils* instance();
     static void showDockIcon(const bool show);
+    static void showMenuItemImages();
 };

@@ -1,11 +1,10 @@
-# QML Interactive Wallpaper
+# Hello World QML Wallpaper
 
-A simple interactive QML wallpaper demonstrating basic user interaction. Features a clickable button counter and editable text field.
+A greeting and a clock over a slowly moving gradient with drifting lights. The
+card in the middle shows that a wallpaper is a real QML app: type a new
+greeting or click the button.
 
-## Features
-- Interactive button with click counter
-- Editable text field
-- Exit button to close wallpaper
-- Material Design styling
-
-Perfect for learning QML wallpaper basics and user interaction.
+Use it as a starting point for your own QML wallpaper. `main.qml` is the whole
+wallpaper. The accent color and greeting can be changed in ScreenPlay; they are
+listed under `properties` in `project.json` and set the matching properties at
+the top of `main.qml`.

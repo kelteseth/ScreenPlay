@@ -83,6 +83,7 @@ CMakeLists.txt.user
 # FetchContent downloaded dependencies
 ThirdParty/qqcoro/
 ThirdParty/QArchive/
+ThirdParty/qtkeychain/
 CMakeCache.txt
 CMakeFiles
 CMakeScripts
@@ -284,3 +285,6 @@ Build/*
 /ScreenPlay/assets/wizardfiles/godot/.godot/*
 *.qmlproject.user
 /uv
+
+# Claude Code: per-user settings stay local; .claude/settings.json and skills are shared
+.claude/settings.local.json

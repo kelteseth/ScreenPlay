@@ -6,7 +6,7 @@
 
 #if defined(Q_OS_WIN)
 #include <qt_windows.h>
-#elif defined(Q_OS_LINUX) || defined(Q_OS_MAC)
+#elif defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
 #include <signal.h>
 #include <sys/types.h>
 #include <unistd.h>

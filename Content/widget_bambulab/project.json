@@ -1,0 +1,24 @@
+{
+    "description": "Print progress, temperatures and loaded filament of a Bambu Lab 3D printer on your network",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "Bambu Lab": {
+            "account": {
+                "type": "account",
+                "service": "bambulab",
+                "text": "Printer",
+                "value": ""
+            }
+        }
+    },
+    "tags": [
+        "bambu lab",
+        "3d printer",
+        "printing",
+        "smart home",
+        "qml"
+    ],
+    "title": "Bambu Lab Printer",
+    "type": "qmlWidget"
+}

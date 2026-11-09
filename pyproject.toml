@@ -16,5 +16,6 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-# Use git, because the releases are quite old
-aqtinstall = { git = "https://github.com/miurahr/aqtinstall.git", branch = "master" }
+# Pinned to the head of miurahr/aqtinstall#1048: master installs the stale pre-release WebEngine for Qt 6.12 (#1047), which fails to
+# load with a missing QAccessibleInterface entry point. Go back to master once #1048 is merged.
+aqtinstall = { git = "https://github.com/jdpurcell/aqtinstall.git", rev = "6f0f842da47c744cdc814cd94da9828d934d7bf0" }

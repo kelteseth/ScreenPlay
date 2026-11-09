@@ -27,6 +27,15 @@ public:
 
     QPoint position() const { return m_widgetData.position(); }
     QJsonObject getActiveSettingsJson();
+    QJsonObject overviewJson();
+
+    bool setEditMode(const bool editMode);
+    bool setWidgetValue(const QString& key, const QVariant& value, const QString& category);
+
+    // True once the widget process asked to close itself (the edit-mode close
+    // button), as opposed to the manager closing it (close-all / shutdown).
+    // Only a user close should be persisted to profiles.json.
+    bool closedByUser() const { return m_closedByUser; }
 
 signals:
     void positionChanged(QPoint position);
@@ -40,7 +49,16 @@ protected:
     void onPingAliveTimeout() override;
 
 private:
+    bool sendEditMode();
+    bool sendCornerRadius();
+    bool sendTheme();
+    bool sendValue(const QString& key, const QJsonValue& value);
+    void syncAllProperties();
+
+private:
     WidgetData m_widgetData;
     std::shared_ptr<Settings> m_settings;
+    bool m_editMode { false };
+    bool m_closedByUser { false };
 };
 }

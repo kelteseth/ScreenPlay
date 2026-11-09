@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ScreenPlaySDK/screenplaysdk.h"
+#include "ScreenPlayCore/ipcservername.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QLoggingCategory>
@@ -48,13 +50,12 @@ void ScreenPlaySDK::start()
         disconnected();
     });
 
-    // "ScreenPlayIPC", not "ScreenPlay": see the note in ScreenPlayManager. On
-    // Linux the "ScreenPlay" name collided with the app's <temp>/ScreenPlay log
-    // directory, so the server never bound and this connect always failed. Keep
-    // in sync with ScreenPlayManager and ScreenPlay/main.cpp.
-    m_socket.connectToServer("ScreenPlayIPC");
+    m_socket.connectToServer(QString::fromStdString(ScreenPlay::ipcServerName()));
     if (!m_socket.waitForConnected(1000)) {
-        disconnected();
+        qCWarning(screenPlaySDK) << "Unable to connect to ScreenPlay:" << m_socket.errorString();
+        // disconnected() ignores a socket that never connected, but the
+        // process still has to close: nothing else would ever end it.
+        emit sdkDisconnected();
     }
 }
 
@@ -189,9 +190,14 @@ void ScreenPlaySDK::readyRead()
             continue;
         }
 
-        // Generic key-value messages
+        // Generic key-value messages. A list setting arrives as a JSON array,
+        // which QVariant::toString() would turn into an empty string.
         for (auto it = obj.constBegin(); it != obj.constEnd(); ++it) {
-            emit incomingMessage(it.key(), it.value().toVariant().toString());
+            const QJsonValue value = it.value();
+            if (value.isArray())
+                emit incomingMessage(it.key(), QString::fromUtf8(QJsonDocument(value.toArray()).toJson(QJsonDocument::Compact)));
+            else
+                emit incomingMessage(it.key(), value.toVariant().toString());
         }
     }
 }

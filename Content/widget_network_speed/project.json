@@ -1,0 +1,16 @@
+{
+    "description": "Live download and upload throughput with rolling charts",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "tags": [
+        "system",
+        "network",
+        "speed",
+        "bandwidth",
+        "monitoring",
+        "stats",
+        "qml"
+    ],
+    "title": "Network Speed",
+    "type": "qmlWidget"
+}

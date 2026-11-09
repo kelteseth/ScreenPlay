@@ -1,5 +1,5 @@
 {
-    "description": "RSS feed widget displaying latest Hacker News stories",
+    "description": "Hacker News stories (Top, Best, New, Jobs) with rank, points, comments and age. Click a story to open it.",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [
@@ -11,6 +11,6 @@
         "web",
         "qml"
     ],
-    "title": "hackernews",
+    "title": "Hacker News",
     "type": "qmlWidget"
 }

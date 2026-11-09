@@ -1,5 +1,5 @@
 {
-    "description": "Widget displaying the latest XKCD comic with navigation",
+    "description": "The latest xkcd comic with its title, alt text on hover and previous / next / random navigation",
     "file": "main.qml",
     "preview": "preview.png",
     "tags": [

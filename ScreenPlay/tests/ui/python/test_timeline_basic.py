@@ -21,8 +21,8 @@ import pytest
 from chuck import ChuckClient
 from helpers import (
     EXAMPLE_HTML,
+    EXAMPLE_VIDEO_ASTRONAUT_VP9,
     EXAMPLE_VIDEO_NEBULA_H264,
-    EXAMPLE_VIDEO_SHAPES_AV1,
     MANAGER,
     active_wallpapers,
     drag_handle_to_relative,
@@ -30,6 +30,7 @@ from helpers import (
     manager_state,
     open_drawer_and_reset,
     open_example_drawer_and_reset,
+    show_grid_index_above_drawer,
     timeline_length,
     wait_timeline_length,
 )
@@ -128,7 +129,7 @@ async def _drag_center_handle_to(app: ChuckClient, handle_count: int, target_rel
 @pytest.mark.parametrize(
     "b_example",
     [
-        pytest.param(EXAMPLE_VIDEO_SHAPES_AV1, id="video-to-video"),
+        pytest.param(EXAMPLE_VIDEO_ASTRONAUT_VP9, id="video-to-video"),
         pytest.param(
             EXAMPLE_HTML,
             id="video-to-html",
@@ -263,6 +264,7 @@ async def test_complex_timeline_editing_flow(harness_port: int, b_example: int) 
         # in section 2 (now the current one). Clicking another grid item while
         # the drawer is open swaps its content without resetting the timeline
         # (InstalledDrawer only resets on a fresh open).
+        await show_grid_index_above_drawer(app, b_index)
         await app.click(f"installedItem{b_index}")
         await asyncio.sleep(0.5)
         await app.click("drawerTimelineSelect2")

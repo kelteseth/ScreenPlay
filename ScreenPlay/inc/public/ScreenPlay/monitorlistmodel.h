@@ -88,12 +88,10 @@ private slots:
 
     void screenAdded(QScreen* screen)
     {
-        emit monitorConfigurationChanged();
         reset();
     }
     void screenRemoved(QScreen* screen)
     {
-        emit monitorConfigurationChanged();
         reset();
     }
 

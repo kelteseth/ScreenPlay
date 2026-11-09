@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #pragma once
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/create.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlay/globalvariables.h"
+#include "ScreenPlay/installedcontentmigrator.h"
 #include "ScreenPlay/installedlistfilter.h"
 #include "ScreenPlay/installedlistmodel.h"
 #include "ScreenPlay/monitorlistmodel.h"
@@ -16,6 +18,10 @@
 #include "ScreenPlayCore/framestats.h"
 #include "ScreenPlayCore/godothandler.h"
 #include "ScreenPlayCore/util.h"
+
+namespace ScreenPlayWorkshop {
+class SteamUtil;
+}
 
 #include <QPointer>
 #include <QQmlApplicationEngine>
@@ -46,11 +52,13 @@ class App : public QObject {
     Q_PROPERTY(ScreenPlay::Settings* settings READ settings CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::InstalledListModel* installedListModel READ installedListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::InstalledListFilter* installedListFilter READ installedListFilter CONSTANT FINAL)
+    Q_PROPERTY(ScreenPlay::InstalledContentMigrator* installedContentMigrator READ installedContentMigrator CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::MonitorListModel* monitorListModel READ monitorListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::ProfileListModel* profileListModel READ profileListModel CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::UiAppStateSignals* uiAppStateSignals READ uiAppStateSignals CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::FrameStats* frameStats READ frameStats CONSTANT FINAL)
     Q_PROPERTY(ScreenPlay::ErrorManager* errorManager READ errorManager CONSTANT FINAL)
+    Q_PROPERTY(bool isExiting READ isExiting NOTIFY isExitingChanged FINAL)
 
 public:
     ~App();
@@ -78,6 +86,7 @@ public:
     GodotHandler* godotHandler() const { return m_godotHandler.get(); }
     Settings* settings() const { return m_settings.get(); }
     InstalledListModel* installedListModel() const { return m_installedListModel.get(); }
+    InstalledContentMigrator* installedContentMigrator() const { return m_installedContentMigrator.get(); }
     MonitorListModel* monitorListModel() const { return m_monitorListModel.get(); }
     ProfileListModel* profileListModel() const { return m_profileListModel.get(); }
     InstalledListFilter* installedListFilter() const { return m_installedListFilter.get(); }
@@ -85,12 +94,14 @@ public:
     UiAppStateSignals* uiAppStateSignals() const { return m_uiAppStateSignals.get(); }
     ErrorManager* errorManager() const { return m_errorManager.get(); }
     FrameStats* frameStats() const { return m_frameStats.get(); }
+    bool isExiting() const { return m_isExiting; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void requestExit();
+    void isExitingChanged();
     void requestRetranslation();
 
 private:
@@ -110,11 +121,14 @@ private:
     std::unique_ptr<Wizards> m_wizards;
     std::unique_ptr<ScreenPlayManager> m_screenPlayManager;
     std::unique_ptr<Util> m_util;
+    std::unique_ptr<InstalledContentMigrator> m_installedContentMigrator;
     std::unique_ptr<GodotHandler> m_godotHandler;
 
     std::shared_ptr<GlobalVariables> m_globalVariables;
     std::shared_ptr<Settings> m_settings;
+    std::shared_ptr<ContentUsageStore> m_contentUsageStore;
     std::shared_ptr<InstalledListModel> m_installedListModel;
+    std::shared_ptr<ScreenPlayWorkshop::SteamUtil> m_steamUtil;
     std::shared_ptr<MonitorListModel> m_monitorListModel;
     std::shared_ptr<ProfileListModel> m_profileListModel;
     std::shared_ptr<InstalledListFilter> m_installedListFilter;

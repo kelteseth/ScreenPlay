@@ -11,7 +11,9 @@
 #include "QCoro/QCoroTask"
 #include "ScreenPlay/globalvariables.h"
 #include "ScreenPlay/screenplaytimelinemanager.h"
+#include "ScreenPlay/screenplaywallpaper.h"
 #include "ScreenPlay/settings.h"
+#include "ScreenPlay/wallpaperdata.h"
 #include "ScreenPlay/wallpapertimelinesection.h"
 
 using namespace ScreenPlay;
@@ -35,6 +37,30 @@ static QJsonObject makeTimelineObj(const QString& start, const QString& end,
     obj.insert("endTime", end);
     obj.insert("wallpaper", wallpaper);
     return obj;
+}
+
+/// Write a project folder with a project.json and return wallpaper data for it.
+static WallpaperData makeWallpaperProject(const QString& folder, const ContentTypes::InstalledType type, const int version)
+{
+    QDir().mkpath(folder);
+    QJsonObject project;
+    project.insert("type", QVariant::fromValue(type).toString());
+    project.insert("version", version);
+    QFile file(folder + "/project.json");
+    if (file.open(QIODevice::WriteOnly))
+        file.write(QJsonDocument(project).toJson());
+
+    WallpaperData data;
+    data.setAbsolutePath(folder);
+    data.setType(type);
+    data.setMonitors({ 0 });
+    return data;
+}
+
+static QString argumentValue(const QStringList& arguments, const QString& key)
+{
+    const qsizetype i = arguments.indexOf(key);
+    return i >= 0 && i + 1 < arguments.size() ? arguments.at(i + 1) : QString();
 }
 
 // ---------------------------------------------------------------------------
@@ -61,6 +87,8 @@ public:
 
     ScreenPlayTimelineManager& tlm() { return *m_tlm; }
     std::shared_ptr<GlobalVariables> globalVars() { return m_globalVars; }
+    std::shared_ptr<Settings> settings() { return m_settings; }
+    QString tempPath() const { return m_tempDir.path(); }
 
 private:
     QTemporaryDir m_tempDir;
@@ -394,6 +422,75 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
+    // repairTimelineSections
+    // -----------------------------------------------------------------------
+
+    void repairTimelineSections_data()
+    {
+        QTest::addColumn<QStringList>("loaded");
+        QTest::addColumn<QStringList>("expected");
+        QTest::addColumn<bool>("expectRepaired");
+
+        // Each entry is "start-end". The last section failed to load and left
+        // the rest of the day uncovered.
+        QTest::newRow("missing_last_section")
+            << QStringList { "00:00:00-05:00:00", "05:00:00-08:45:00" }
+            << QStringList { "00:00:00-05:00:00", "05:00:00-23:59:59" } << true;
+        QTest::newRow("missing_first_section")
+            << QStringList { "05:00:00-08:45:00", "08:45:00-23:59:59" }
+            << QStringList { "00:00:00-08:45:00", "08:45:00-23:59:59" } << true;
+        QTest::newRow("missing_middle_section")
+            << QStringList { "00:00:00-05:00:00", "08:45:00-23:59:59" }
+            << QStringList { "00:00:00-08:45:00", "08:45:00-23:59:59" } << true;
+        QTest::newRow("overlap_and_unsorted")
+            << QStringList { "08:00:00-23:59:59", "00:00:00-10:00:00" }
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" } << true;
+        QTest::newRow("duplicate_start_dropped")
+            << QStringList { "00:00:00-05:00:00", "00:00:00-06:00:00", "05:00:00-23:59:59" }
+            << QStringList { "00:00:00-05:00:00", "05:00:00-23:59:59" } << true;
+        QTest::newRow("valid_untouched")
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" }
+            << QStringList { "00:00:00-08:00:00", "08:00:00-23:59:59" } << false;
+    }
+
+    void repairTimelineSections()
+    {
+        QFETCH(QStringList, loaded);
+        QFETCH(QStringList, expected);
+        QFETCH(bool, expectRepaired);
+
+        TimelineFixture f;
+        for (const QString& range : loaded) {
+            const QStringList times = range.split('-');
+            QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj(times[0], times[1])).has_value());
+        }
+
+        QCOMPARE(f.tlm().repairTimelineSections(), expectRepaired);
+
+        const QJsonArray sections = f.tlm().timelineSections();
+        QCOMPARE(sections.size(), expected.size());
+        for (qsizetype i = 0; i < sections.size(); ++i) {
+            const QJsonObject s = sections[i].toObject();
+            QCOMPARE(s.value("startTime").toString() + "-" + s.value("endTime").toString(), expected[i]);
+            QCOMPARE(s.value("index").toInt(), i);
+        }
+    }
+
+    // A section that fails to load is skipped by ScreenPlayManager::loadProfiles,
+    // which used to leave the rest of the day without an active section.
+    void repairTimelineSections_after_rejected_section()
+    {
+        TimelineFixture f;
+        QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj("00:00:00", "05:00:00")).has_value());
+        QVERIFY(f.tlm().addTimelineFromSettings(makeTimelineObj("05:00:00", "08:45:00")).has_value());
+        QVERIFY(!f.tlm().addTimelineFromSettings(makeTimelineObj("08:45:00", "not-a-time")).has_value());
+
+        QVERIFY(f.tlm().repairTimelineSections());
+        QCOMPARE(f.tlm().timelineSections().last().toObject().value("endTime").toString(), "23:59:59");
+        QCOMPARE(f.tlm().timelineSectionCount(), 2);
+    }
+
+    // -----------------------------------------------------------------------
     // moveTimelineAt
     // -----------------------------------------------------------------------
 
@@ -467,6 +564,47 @@ private slots:
 
         // No wallpaper on monitor 0 → failure
         QVERIFY(!result.success());
+    }
+
+    // -----------------------------------------------------------------------
+    // Reused ScreenPlayWallpaper objects
+    // -----------------------------------------------------------------------
+
+    // A Godot -> Godot switch hands the running wallpaper to the other section
+    // with new data. After a video section closed it, the restart launched the
+    // content the object was created with, because the arguments were cached
+    // in the constructor.
+    void reusedWallpaper_starts_with_new_data()
+    {
+        TimelineFixture f;
+        const auto godot = ContentTypes::InstalledType::GodotWallpaper;
+        const WallpaperData fjord = makeWallpaperProject(f.tempPath() + "/fjord", godot, 3);
+        const WallpaperData forest = makeWallpaperProject(f.tempPath() + "/forest", godot, 7);
+
+        ScreenPlayWallpaper wallpaper(f.globalVars(), "appID", fjord, f.settings());
+        QVERIFY(wallpaper.setWallpaperData(forest));
+
+        const QStringList arguments = wallpaper.appArguments();
+        QCOMPARE(argumentValue(arguments, "--projectpath"), forest.absolutePath());
+        QCOMPARE(argumentValue(arguments, "--projectPackageFile"), QString("project-v7.zip"));
+        QCOMPARE(wallpaper.absolutePath(), forest.absolutePath());
+    }
+
+    void reusedWallpaper_switches_runtime_arguments()
+    {
+        TimelineFixture f;
+        const WallpaperData video = makeWallpaperProject(f.tempPath() + "/video", ContentTypes::InstalledType::VideoWallpaper, 1);
+        const WallpaperData godot = makeWallpaperProject(f.tempPath() + "/godot", ContentTypes::InstalledType::GodotWallpaper, 2);
+
+        ScreenPlayWallpaper wallpaper(f.globalVars(), "appID", video, f.settings());
+        QVERIFY(wallpaper.appArguments().contains("--graphicsapi"));
+
+        QVERIFY(wallpaper.setWallpaperData(godot));
+        const QStringList arguments = wallpaper.appArguments();
+        QCOMPARE(argumentValue(arguments, "--type"), QString("GodotWallpaper"));
+        QVERIFY(!arguments.contains("--graphicsapi"));
+        QVERIFY(arguments.contains("--rendering-driver"));
+        QCOMPARE(wallpaper.type(), ContentTypes::InstalledType::GodotWallpaper);
     }
 };
 

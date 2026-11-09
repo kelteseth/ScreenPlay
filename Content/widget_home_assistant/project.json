@@ -1,0 +1,32 @@
+{
+    "description": "Shows and switches your Home Assistant lights, switches, scenes and sensors",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "Home Assistant": {
+            "account": {
+                "type": "account",
+                "service": "homeassistant",
+                "text": "Server",
+                "value": ""
+            },
+            "entities": {
+                "type": "list",
+                "text": "Entities",
+                "placeholder": "Search entities and areas",
+                "suggestions": "homeAssistantEntities",
+                "account": "account",
+                "value": []
+            }
+        }
+    },
+    "tags": [
+        "home assistant",
+        "smart home",
+        "lights",
+        "sensors",
+        "qml"
+    ],
+    "title": "Home Assistant",
+    "type": "qmlWidget"
+}

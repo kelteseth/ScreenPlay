@@ -1,176 +1,109 @@
+// SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ScreenPlay
 import ScreenPlayCore
 import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
-FocusScope {
+// The settings of a video wallpaper. Used as the header of the settings list,
+// like the Godot controls, so every wallpaper type looks the same.
+Item {
     id: root
-    state: "hidden"
 
     property bool timelineActive
     property int monitorIndex
     property int timelineIndex
     property string sectionIdentifier
     property var wallpaperData
-    property bool hasContent: false
-    onWallpaperDataChanged: {
+
+    implicitHeight: column.implicitHeight + 10
+
+    // A recreated header gets wallpaperData through its initial binding, which emits no change signal.
+    Component.onCompleted: load()
+    onWallpaperDataChanged: load()
+
+    function load(): void {
         if (!wallpaperData)
             return
-        root.hasContent = wallpaperData.hasContent()
-        slVolume.slider.value = wallpaperData.volume.toFixed(2)
-        settingsComboBox.currentIndex = settingsComboBox.indexOfValue(wallpaperData.fillMode)
-        fpsControl.wallpaperData = wallpaperData
+        slVolume.value = wallpaperData.volume
+        cbFillMode.currentIndex = cbFillMode.indexOfValue(wallpaperData.fillMode)
     }
 
-    Text {
-        anchors.fill: parent
-        anchors.margins: 20
-        visible: !root.hasContent
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        color: Material.secondaryTextColor
-        text: qsTr("No timeline section selected")
+    function showResult(result): void {
+        if (!result.success)
+            InstantPopup.openErrorPopup(root, result.message)
     }
 
-    ScrollView {
-        id: scrollView
-        anchors.fill: parent
-        clip: true
-        visible: root.hasContent
-        contentWidth: availableWidth
+    ColumnLayout {
+        id: column
+        spacing: 0
 
-        ColumnLayout {
-            width: scrollView.availableWidth
-            spacing: 12
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+        }
 
-            LabelSlider {
+        SettingHeadline {
+            text: qsTr("Video")
+        }
+
+        SettingRow {
+            text: qsTr("Volume")
+
+            SettingSlider {
                 id: slVolume
-
-                headline: qsTr("Volume")
-                iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_volume.svg"
-                slider.stepSize: 0.1
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                Layout.rightMargin: 10
-                onValueEditingFinished: {
-                    const newVolume = slVolume.slider.value.toFixed(2)
-                    console.log(LoggingCategories.videoControls, "Volume changed - Timeline active:", root.timelineActive, "Monitor:", root.monitorIndex, "Timeline index:", root.timelineIndex, "Section:", root.sectionIdentifier, "New volume:", newVolume)
-                    const category = ""
-                    App.screenPlayManager.setValueAtMonitorTimelineIndex(root.monitorIndex, root.timelineIndex, root.sectionIdentifier, "volume", newVolume, category).then(result => {
-                        settingValue = false
-                        if (!result.success) {
-                            InstantPopup.openErrorPopup(root, result.message)
-                        }
-                    })
+                objectName: "videoVolumeSlider"
+                stepSize: 0.05
+                onEdited: value => {
+                    console.log(LoggingCategories.videoControls, "Volume changed - Timeline active:", root.timelineActive, "Monitor:", root.monitorIndex, "Timeline index:", root.timelineIndex, "Section:", root.sectionIdentifier, "New volume:", value)
+                    App.screenPlayManager.setValueAtMonitorTimelineIndex(root.monitorIndex, root.timelineIndex, root.sectionIdentifier, "volume", value, "").then(root.showResult)
                 }
             }
+            SettingValue {
+                text: slVolume.value.toFixed(2)
+            }
+        }
 
-            ColumnLayout {
-                spacing: 6
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                Layout.rightMargin: 10
+        SettingRow {
+            text: qsTr("Fill mode")
 
-                Text {
-                    id: txtComboBoxFillMode
-                    height: 20
-                    font.pointSize: 14
-                    text: qsTr("Fill Mode")
-                    verticalAlignment: Text.AlignVCenter
-                    font.family: App.settings.font
-                    color: Material.primaryTextColor
-                    wrapMode: Text.WrapAnywhere
-                    Layout.fillWidth: true
-                }
+            SettingComboBox {
+                id: cbFillMode
+                objectName: "videoFillModeComboBox"
+                onActivated: App.screenPlayManager.setWallpaperFillModeAtMonitorIndex(root.monitorIndex, root.timelineIndex, root.sectionIdentifier, cbFillMode.currentValue).then(root.showResult)
 
-                ComboBox {
-                    id: settingsComboBox
-                    Layout.fillWidth: true
-                    textRole: "text"
-                    valueRole: "value"
-
-                    model: ListModel {
-                        id: model
-                        ListElement {
-                            value: Video.FillMode.Stretch
-                            text: qsTr("Stretch")
-                        }
-
-                        ListElement {
-                            value: Video.FillMode.Fill
-                            text: qsTr("Fill")
-                        }
-
-                        ListElement {
-                            value: Video.FillMode.Contain
-                            text: qsTr("Contain")
-                        }
-                        ListElement {
-                            value: Video.FillMode.Cover
-                            text: qsTr("Cover")
-                        }
-                        ListElement {
-                            value: Video.FillMode.Scale_Down
-                            text: qsTr("Scale Down")
-                        }
+                model: ListModel {
+                    ListElement {
+                        value: Video.FillMode.Stretch
+                        text: qsTr("Stretch")
                     }
-                    onActivated: {
-                        App.screenPlayManager.setWallpaperFillModeAtMonitorIndex(root.monitorIndex, root.timelineIndex, root.sectionIdentifier, settingsComboBox.currentValue).then(result => {
-                            settingValue = false
-                            if (!result.success) {
-                                InstantPopup.openErrorPopup(root, result.message)
-                            }
-                        })
+                    ListElement {
+                        value: Video.FillMode.Fill
+                        text: qsTr("Fill")
+                    }
+                    ListElement {
+                        value: Video.FillMode.Contain
+                        text: qsTr("Contain")
+                    }
+                    ListElement {
+                        value: Video.FillMode.Cover
+                        text: qsTr("Cover")
+                    }
+                    ListElement {
+                        value: Video.FillMode.Scale_Down
+                        text: qsTr("Scale Down")
                     }
                 }
             }
+        }
 
-            WallpaperFpsControl {
-                id: fpsControl
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                Layout.rightMargin: 10
-                monitorIndex: root.monitorIndex
-                timelineIndex: root.timelineIndex
-                sectionIdentifier: root.sectionIdentifier
-            }
+        WallpaperFpsControl {
+            monitorIndex: root.monitorIndex
+            timelineIndex: root.timelineIndex
+            sectionIdentifier: root.sectionIdentifier
+            wallpaperData: root.wallpaperData
         }
     }
-    states: [
-        State {
-            name: "visible"
-
-            PropertyChanges {
-                target: root
-                opacity: 1
-                anchors.topMargin: 20
-            }
-        },
-        State {
-            name: "hidden"
-
-            PropertyChanges {
-                target: root
-                opacity: 0
-                anchors.topMargin: -50
-            }
-        }
-    ]
-    transitions: [
-        Transition {
-            from: "visible"
-            to: "hidden"
-            reversible: true
-
-            PropertyAnimation {
-                target: root
-                duration: 300
-                easing.type: Easing.InOutQuart
-                properties: "anchors.topMargin, opacity"
-            }
-        }
-    ]
 }

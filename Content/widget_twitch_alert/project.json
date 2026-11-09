@@ -1,0 +1,40 @@
+{
+    "description": "Alerts you when a Twitch channel on your list goes live",
+    "file": "main.qml",
+    "preview": "preview.png",
+    "properties": {
+        "Twitch": {
+            "account": {
+                "type": "account",
+                "service": "twitch",
+                "text": "Twitch account",
+                "value": ""
+            },
+            "channels": {
+                "type": "list",
+                "text": "Channels",
+                "placeholder": "Add a channel name or link",
+                "value": []
+            },
+            "includeFollowed": {
+                "type": "bool",
+                "text": "Also alert for everyone I follow",
+                "value": false
+            },
+            "sound": {
+                "type": "bool",
+                "text": "Play a sound",
+                "value": true
+            }
+        }
+    },
+    "tags": [
+        "twitch",
+        "stream",
+        "live",
+        "alert",
+        "qml"
+    ],
+    "title": "Twitch Alert",
+    "type": "qmlWidget"
+}

@@ -9,13 +9,23 @@ set(SOURCES src/widgetwindow.cpp)
 
 set(HEADER src/widgetwindow.h)
 
-set(QML qml/Test.qml ScreenPlayWidgetMain.qml)
+# The window decoration needs a different native API per platform, so exactly one implementation of src/widgetintegration.h is compiled in.
+if(WIN32)
+    set(INTEGRATION_SOURCES src/widgetintegration_win.cpp)
+elseif(APPLE)
+    set(INTEGRATION_SOURCES src/widgetintegration_mac.cpp src/widgetintegration_mac.mm)
+elseif(UNIX)
+    set(INTEGRATION_SOURCES src/widgetintegration_linux.cpp)
+endif()
+
+set(QML qml/HtmlWidget.qml qml/Test.qml ScreenPlayWidgetMain.qml)
 
 set(RESOURCES
     # cmake-format: sort
     assets/icons/baseline-close-24px.svg
     assets/icons/baseline-opacity-24px.svg
     assets/icons/baseline-settings-20px.svg
+    assets/icons/resize-window-24px.svg
     assets/image/noisy-texture-3.png
     qtquickcontrols2.conf)
 
@@ -41,6 +51,21 @@ endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
+qt_add_library(ScreenPlayWidgetIntegration STATIC)
+target_sources(
+    ScreenPlayWidgetIntegration
+    PRIVATE ${INTEGRATION_SOURCES}
+    PUBLIC src/widgetintegration.h)
+target_compile_features(ScreenPlayWidgetIntegration PRIVATE cxx_std_23)
+target_include_directories(ScreenPlayWidgetIntegration PUBLIC src)
+target_link_libraries(ScreenPlayWidgetIntegration PUBLIC Qt6::Gui)
+
+if(WIN32)
+    target_link_libraries(ScreenPlayWidgetIntegration PRIVATE dwmapi)
+elseif(APPLE)
+    target_link_libraries(ScreenPlayWidgetIntegration PRIVATE "-framework Cocoa")
+endif()
+
 qt_add_library(ScreenPlayWidgetLib STATIC)
 
 # qml_typeregistration
@@ -48,9 +73,11 @@ target_include_directories(ScreenPlayWidgetLib PUBLIC src)
 
 target_link_libraries(
     ScreenPlayWidgetLib
-    PUBLIC ScreenPlaySDKLib
+    PUBLIC ScreenPlayWidgetIntegration
+           ScreenPlaySDKLib
            ScreenPlayCoreLibplugin
-           ScreenPlayWeatherLibplugin
+           ScreenPlayIntegrationsLibplugin
+           ScreenPlaySysInfoLibplugin
            Qt6::Quick
            Qt6::Gui
            Qt6::Widgets
@@ -74,12 +101,22 @@ qt_add_qml_module(
     RESOURCES
     ${RESOURCES})
 
+# Add qtquickcontrols2.conf at the root resource path so QQuickStyle can find it. It only reads :/qtquickcontrols2.conf at the resource
+# root, not the module's /qt/qml prefix. Without this the widget process ignores the Dark theme and font set there.
+qt_add_resources(
+    ScreenPlayWidgetLib
+    "qtquickcontrols2"
+    PREFIX
+    "/"
+    FILES
+    qtquickcontrols2.conf)
+
 qt_add_executable(SPWidget main.cpp)
 target_compile_features(SPWidget PRIVATE cxx_std_23)
-target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin)
+target_link_libraries(SPWidget PRIVATE ScreenPlayWidgetLib ScreenPlayWidgetLibplugin tester)
 
 if(WIN32)
-    target_link_libraries(ScreenPlayWidgetLib PUBLIC ScreenPlaySysInfoLibplugin sentry::sentry)
+    target_link_libraries(ScreenPlayWidgetLib PUBLIC sentry::sentry)
     target_compile_definitions(ScreenPlayWidgetLib PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 
     # Disable console window on Windows
@@ -87,11 +124,11 @@ if(WIN32)
     set_property(TARGET SPWidget PROPERTY WIN32_EXECUTABLE true)
     target_compile_definitions(SPWidget PRIVATE SENTRY_BACKEND_CRASHPAD CLIENT_STACKTRACES_ENABLED)
 
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/crashpad_handler.exe ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_INSTALLED_PATH}/tools/sentry-native/z.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 
-    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
-    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libssl-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
+    configure_file(${VCPKG_BIN_PATH}/libcrypto-3-x64.dll ${CMAKE_CURRENT_BINARY_DIR}/ COPYONLY)
 endif()
 
 # ##### USE CMAKE VARIABLES IN CODE #####

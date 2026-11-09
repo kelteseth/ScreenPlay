@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/screenplaymanager.h"
+#include "ScreenPlay/contentusagestore.h"
 #include "ScreenPlay/errormanager.h"
 #include "ScreenPlay/screenplaywallpaper.h"
 #include "ScreenPlay/widgetdata.h"
+#include "ScreenPlayCore/ipcservername.h"
 #include "ScreenPlayCore/projectfile.h"
 #include "ScreenPlayCore/util.h"
 #include "core/qcorothread.h"
 #include "qcorotask.h"
 
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QScopeGuard>
+#include <QScreen>
 
 Q_LOGGING_CATEGORY(screenPlayManager, "screenplay.manager")
 
@@ -44,6 +50,7 @@ ScreenPlayManager::ScreenPlayManager(
     // feeds it can have changed (wallpaper connect/close, section add/remove,
     // active-section transition).
     QObject::connect(this, &ScreenPlayManager::activeWallpaperCounterChanged, this, &ScreenPlayManager::runningWallpapersChanged);
+    QObject::connect(this, &ScreenPlayManager::activeWidgetsCounterChanged, this, &ScreenPlayManager::runningWidgetsChanged);
     QObject::connect(this, &ScreenPlayManager::activeTimelineIndexChanged, this, &ScreenPlayManager::runningWallpapersChanged);
     QObject::connect(this, &ScreenPlayManager::timelineSectionCountChanged, this, &ScreenPlayManager::runningWallpapersChanged);
     QObject::connect(&m_screenPlayTimelineManager, &ScreenPlayTimelineManager::wallpaperAdded, this, &ScreenPlayManager::registerLink);
@@ -59,17 +66,13 @@ ScreenPlayManager::ScreenPlayManager(
     QObject::connect(this, &ScreenPlayManager::selectedTimelineIndexChanged, &m_screenPlayTimelineManager, &ScreenPlayTimelineManager::updateMonitorListModelData);
 
     m_server->setSocketOptions(QLocalServer::WorldAccessOption);
-    // "ScreenPlayIPC", not "ScreenPlay": on Linux Qt binds the socket at
-    // <temp>/<name>, and <temp>/ScreenPlay is already the app's log directory,
-    // so listen() failed every run and no wallpaper could connect. Keep this
-    // name in sync with main.cpp, ScreenPlaySDK and the Godot extension
-    // (ScreenPlayGodotWallpaper::connect_to_named_pipe).
-    if (!m_server->listen("ScreenPlayIPC")) {
+    const QString serverName = QString::fromStdString(ipcServerName());
+    if (!m_server->listen(serverName)) {
         // A previous run may have left a stale socket file (crash or kill -9).
         // removeServer() unlinks it so we can bind again.
-        QLocalServer::removeServer("ScreenPlayIPC");
-        if (!m_server->listen("ScreenPlayIPC")) {
-            qCCritical(screenPlayManager) << "Could not open Local Socket with the name ScreenPlayIPC!";
+        QLocalServer::removeServer(serverName);
+        if (!m_server->listen(serverName)) {
+            qCCritical(screenPlayManager) << "Could not open Local Socket with the name" << serverName;
         }
     }
 
@@ -88,8 +91,10 @@ void ScreenPlayManager::init(
     const std::shared_ptr<GlobalVariables>& globalVariables,
     const std::shared_ptr<MonitorListModel>& mlm,
     const std::shared_ptr<Settings>& settings,
-    const std::shared_ptr<ErrorManager>& errorManager)
+    const std::shared_ptr<ErrorManager>& errorManager,
+    const std::shared_ptr<ContentUsageStore>& contentUsageStore)
 {
+    m_contentUsageStore = contentUsageStore;
     m_globalVariables = globalVariables;
     m_monitorListModel = mlm;
     m_settings = settings;
@@ -98,12 +103,22 @@ void ScreenPlayManager::init(
     m_screenPlayTimelineManager.setGlobalVariables(m_globalVariables);
     m_screenPlayTimelineManager.setSettings(m_settings);
     m_screenPlayTimelineManager.setMonitorListModel(m_monitorListModel);
+    // A monitor reset rebuilds every entry from geometry alone, dropping the wallpaper data.
+    QObject::connect(m_monitorListModel.get(), &MonitorListModel::monitorConfigurationChanged, this, [this]() {
+        m_screenPlayTimelineManager.updateMonitorListModelData(m_screenPlayTimelineManager.selectedTimelineIndex());
+    });
+}
 
+void ScreenPlayManager::loadProfilesOrDefaults()
+{
     // Reset to default settings if we are unable to load
     // the existing one
     if (!loadProfiles()) {
         qCInfo(screenPlayManager) << "Reset default profiles.json at:" << m_globalVariables->localSettingsPath();
         m_settings->writeDefaultProfiles();
+        // Writing the file alone leaves the timeline empty until the next start.
+        if (!loadProfiles())
+            qCCritical(screenPlayManager) << "Could not load the default profiles.json";
     }
 }
 
@@ -112,6 +127,11 @@ void ScreenPlayManager::init(
 */
 QCoro::Task<Result> ScreenPlayManager::shutdown()
 {
+    // Flush a pending debounced save while the widgets are still listed. If it
+    // fired during the teardown below it would write an empty widget list.
+    if (m_saveLimiter.isActive())
+        saveProfiles();
+    m_isShuttingDown = true;
     removeAllRunningWidgets(false);
     const auto result = co_await m_screenPlayTimelineManager.removeAllWallpaperFromActiveTimlineSections();
     co_return result;
@@ -274,7 +294,16 @@ bool ScreenPlayManager::startWidget(
     // as it is running.
     registerLink(widget.get());
 
-    QObject::connect(widget.get(), &ScreenPlayWidget::requestSave, this, &ScreenPlayManager::requestSaveProfiles);
+    QObject::connect(widget.get(), &ScreenPlayWidget::requestSave, this, [this]() {
+        // A move or resize; the Widgets page follows it live.
+        emit runningWidgetsChanged();
+        // Outside edit mode a position only arrives as the flush that follows
+        // "Finish", which is meant to be saved right away like the Finish itself.
+        if (m_widgetsEditMode)
+            requestSaveProfiles();
+        else
+            saveProfiles();
+    });
     QObject::connect(widget.get(), &ScreenPlayWidget::requestClose, this, &ScreenPlayManager::removeWidget);
     QObject::connect(widget.get(), &ScreenPlayWidget::error, this, [this](const QString& message) {
         if (m_errorManager) {
@@ -298,12 +327,18 @@ bool ScreenPlayManager::startWidget(
             auto* sender = qobject_cast<ScreenPlayWidget*>(QObject::sender());
             if (sender) {
                 qCInfo(screenPlayManager) << "Widget" << sender->appID() << "closed gracefully, removing from manager";
+                // Persist only a close the user asked for (the widget's own close
+                // button). Shutdown must not rewrite profiles.json, or quitting
+                // would wipe the widgets; close-all saves on its own.
+                const bool byUser = sender->closedByUser();
                 // Defer: this handler runs while the widget's stateChanged (and
                 // often its SDKConnection's readyRead) is mid-emission. Removing
                 // synchronously destroys the widget and its connection while
                 // their signals are still on the stack - use-after-free.
-                QTimer::singleShot(0, this, [this, appID = sender->appID()]() {
+                QTimer::singleShot(0, this, [this, appID = sender->appID(), byUser]() {
                     removeWidget(appID);
+                    if (byUser)
+                        requestSaveProfiles();
                 });
             }
         }
@@ -313,6 +348,8 @@ bool ScreenPlayManager::startWidget(
     }
     setActiveWidgetsCounter(activeWidgetsCounter() + 1);
     m_screenPlayWidgets.append(widget);
+    // Remembered now, sent once the widget's SDK connection is established.
+    widget->setEditMode(m_widgetsEditMode);
     return true;
 }
 
@@ -577,6 +614,98 @@ QJsonArray ScreenPlayManager::runningWallpapers() const
     return m_screenPlayTimelineManager.runningWallpapers();
 }
 
+QJsonArray ScreenPlayManager::runningWidgets() const
+{
+    QJsonArray widgets;
+    for (const auto& widget : std::as_const(m_screenPlayWidgets))
+        widgets.append(widget->overviewJson());
+    return widgets;
+}
+
+/*!
+    \brief Where a newly started widget should go: the first free cell of a
+           grid along the right edge of the primary screen, filled top to
+           bottom and then column by column to the left.
+*/
+QPoint ScreenPlayManager::nextWidgetPosition() const
+{
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    if (!screen)
+        return { };
+    const QRect area = screen->availableGeometry();
+    // Fits most bundled widgets. A widget that has not reported its size yet
+    // (it was started a moment ago) is assumed to fill a whole cell.
+    const QSize cell { 380, 260 };
+    constexpr int gap = 24;
+
+    QList<QRect> taken;
+    for (const auto& widget : std::as_const(m_screenPlayWidgets)) {
+        const QJsonObject overview = widget->overviewJson();
+        const QSize size { overview.value("width").toInt(), overview.value("height").toInt() };
+        taken.append(QRect(widget->position(), size.isEmpty() ? cell : size));
+    }
+
+    for (int x = area.right() - gap - cell.width(); x >= area.left(); x -= cell.width() + gap) {
+        for (int y = area.top() + gap; y + cell.height() <= area.bottom(); y += cell.height() + gap) {
+            const QRect candidate { QPoint(x, y), cell };
+            if (std::ranges::none_of(taken, [&candidate](const QRect& rect) { return rect.intersects(candidate); }))
+                return candidate.topLeft();
+        }
+    }
+    // The screen is full: stagger from the top right so a new widget is never
+    // hidden exactly behind another one.
+    const int offset = (static_cast<int>(m_screenPlayWidgets.size()) % 10) * gap;
+    return { area.right() - gap - cell.width() - offset, area.top() + gap + offset };
+}
+
+/*!
+    \brief Closes the widget \a appID and removes it from profiles.json.
+*/
+bool ScreenPlayManager::closeWidget(const QString& appID)
+{
+    if (!removeWidget(appID))
+        return false;
+    requestSaveProfiles();
+    return true;
+}
+
+/*!
+    \brief Points projectSettingsListModel at the settings of the widget
+           \a appID. Returns \c false if it has none.
+*/
+bool ScreenPlayManager::projectSettingsForWidget(const QString& appID)
+{
+    const auto it = std::ranges::find_if(m_screenPlayWidgets, [&appID](const auto& widget) { return widget->appID() == appID; });
+    if (it == m_screenPlayWidgets.end()) {
+        qCWarning(screenPlayManager) << "No running widget" << appID;
+        return false;
+    }
+    if (!(*it)->getProjectSettingsListModel())
+        return false;
+    m_projectSettingsListModel = (*it)->getProjectSettingsListModel();
+    emit projectSettingsListModelChanged(m_projectSettingsListModel.get());
+    return true;
+}
+
+/*!
+    \brief Sets the setting \a key in \a category of the widget \a appID, sends
+           it to the running widget and saves it.
+*/
+bool ScreenPlayManager::setWidgetValue(const QString& appID, const QString& key, const QVariant& value, const QString& category)
+{
+    const auto it = std::ranges::find_if(m_screenPlayWidgets, [&appID](const auto& widget) { return widget->appID() == appID; });
+    if (it == m_screenPlayWidgets.end()) {
+        qCWarning(screenPlayManager) << "No running widget" << appID;
+        return false;
+    }
+    if (!(*it)->setWidgetValue(key, value, category))
+        return false;
+    // A setting can depend on another one, like the entities on the account.
+    emit runningWidgetsChanged();
+    requestSaveProfiles();
+    return true;
+}
+
 void ScreenPlayManager::setWallpaperFrameStats(const bool visible)
 {
     m_screenPlayTimelineManager.setWallpaperFrameStats(visible);
@@ -605,6 +734,37 @@ void ScreenPlayManager::registerLink(ScreenPlayExternalProcess* link)
     // appID), so the entry is only dropped when the object itself goes away.
     QObject::connect(link, &QObject::destroyed, this, [this, appID]() {
         m_links.remove(appID);
+        if (m_contentUsageStore)
+            m_contentUsageStore->endSession(appID);
+    });
+
+    trackUsage(link);
+}
+
+/*!
+    \brief Counts play time while the process of \a link is connected. Widgets
+    never report the Active state, so this follows the connection, which works
+    the same for wallpapers and widgets. A crash ends the session and the
+    restart begins a new one.
+*/
+void ScreenPlayManager::trackUsage(ScreenPlayExternalProcess* link)
+{
+    if (!m_contentUsageStore)
+        return;
+
+    const auto beginSession = [this, link]() {
+        m_contentUsageStore->beginSession(link->appID(), QFileInfo(link->absolutePath()).fileName());
+    };
+    QObject::connect(link, &ScreenPlayExternalProcess::isConnectedChanged, this, [this, link, beginSession](const bool isConnected) {
+        if (isConnected)
+            beginSession();
+        else
+            m_contentUsageStore->endSession(link->appID());
+    });
+    // A live replace swaps the content while the process stays connected.
+    QObject::connect(link, &ScreenPlayExternalProcess::absolutePathChanged, this, [link, beginSession]() {
+        if (link->isConnected())
+            beginSession();
     });
 }
 
@@ -733,6 +893,8 @@ bool ScreenPlayManager::removeWidget(const QString& appID)
                 return true;
             }),
         m_screenPlayWidgets.end());
+    // The counter change above fired while the widget was still in the list.
+    emit runningWidgetsChanged();
 
     if (activeWidgetsCounter() != m_screenPlayWidgets.length()) {
         qCWarning(screenPlayManager) << "activeWidgetsCounter value: " << activeWidgetsCounter()
@@ -756,6 +918,8 @@ int ScreenPlayManager::activeTimelineIndex()
 
 void ScreenPlayManager::requestSaveProfiles()
 {
+    if (m_isShuttingDown)
+        return;
     m_saveLimiter.start();
 }
 
@@ -766,6 +930,11 @@ void ScreenPlayManager::requestSaveProfiles()
 bool ScreenPlayManager::saveProfiles()
 {
     m_saveLimiter.stop();
+    // Shutdown tears down widgets and wallpapers that must stay in the profile.
+    if (m_isShuttingDown) {
+        qCInfo(screenPlayManager) << "Skipping profile save during shutdown";
+        return false;
+    }
 
     QJsonArray timelineWallpaperList = m_screenPlayTimelineManager.timelineWallpaperList();
 
@@ -886,6 +1055,8 @@ bool ScreenPlayManager::loadProfiles()
 
         // Save the default timeline to profiles
         saveProfiles();
+    } else if (m_screenPlayTimelineManager.repairTimelineSections()) {
+        saveProfiles();
     }
 
     // This can happen if the user unplugs a wallpaper but it still exists
@@ -944,6 +1115,61 @@ void ScreenPlayManager::setIsMuted(bool isMuted)
     m_isMuted = isMuted;
     setAllWallpaperValue("muted", isMuted ? "true" : "false");
     emit isMutedChanged(m_isMuted);
+}
+
+/*!
+    \brief Put every running widget into edit mode, which is the only state in
+           which a widget shows its drag bar. Widgets started later pick the
+           mode up when they connect.
+*/
+/*!
+    \brief Port of the chuck server inside the running widget whose content
+           folder is \a folderName, so a UI test can connect to the widget's
+           own window. 0 when no such widget runs or the manager is not under
+           chuck.
+*/
+int ScreenPlayManager::widgetTesterPort(const QString& folderName) const
+{
+    for (const auto& widget : m_screenPlayWidgets) {
+        if (QDir(widget->absolutePath()).dirName() == folderName)
+            return widget->testerPort();
+    }
+    return 0;
+}
+
+/*!
+    \brief Port of the chuck server inside the wallpaper currently shown on
+           monitor \a monitorIndex. 0 when none runs there, it is a Godot
+           wallpaper, or the manager is not under chuck.
+*/
+int ScreenPlayManager::wallpaperTesterPort(const int monitorIndex)
+{
+    const auto section = m_screenPlayTimelineManager.findActiveWallpaperTimelineSection();
+    if (!section)
+        return 0;
+    const auto wallpaper = section->screenPlayWallpaperByMonitorIndex(monitorIndex);
+    return wallpaper ? (*wallpaper)->testerPort() : 0;
+}
+
+void ScreenPlayManager::setWidgetsEditMode(bool widgetsEditMode)
+{
+    if (m_widgetsEditMode == widgetsEditMode)
+        return;
+
+    m_widgetsEditMode = widgetsEditMode;
+
+    for (const auto& widget : m_screenPlayWidgets) {
+        widget->setEditMode(m_widgetsEditMode);
+    }
+
+    emit widgetsEditModeChanged(m_widgetsEditMode);
+
+    // Leaving edit mode is the "Save position" action, so flush the debounced
+    // position save now instead of waiting out m_saveLimiter - otherwise a
+    // force-kill right after the last drag could lose the final position.
+    // With no widgets left there is no position to save.
+    if (!m_widgetsEditMode && m_activeWidgetsCounter > 0)
+        saveProfiles();
 }
 
 void ScreenPlayManager::setIsPaused(bool isPaused)

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "installedlistmodel.h"
 #include <ScreenPlayCore/contenttypes.h>
+#include <ScreenPlayCore/util.h>
 
 #include <QLoggingCategory>
+#include <QSettings>
 
 Q_LOGGING_CATEGORY(workshopInstalled, "screenplay.workshop.installed")
 
@@ -32,7 +34,7 @@ InstalledListModel::InstalledListModel(QObject* parent)
 */
 void InstalledListModel::init()
 {
-    QSettings settings;
+    QSettings settings { ScreenPlay::Util::settingsFilePath(), QSettings::IniFormat };
     if (!settings.value("ScreenPlayContentPath").isNull()) {
         m_absoluteStoragePath = QUrl::fromUserInput(settings.value("ScreenPlayContentPath").toString());
     }

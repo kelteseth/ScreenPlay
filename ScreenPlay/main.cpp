@@ -3,8 +3,11 @@
 #include "CMakeVariables.h"
 #include "ScreenPlay/app.h"
 #include "ScreenPlayCore/graphicsapi.h"
+#include "ScreenPlayCore/ipcservername.h"
 #include "ScreenPlayCore/logginghandler.h"
+#include "ScreenPlayCore/shaderurlinterceptor.h"
 #include "ScreenPlayCore/util.h"
+#include "ScreenPlayIntegrations/accountstore.h"
 #include "qml/qcoroqml.h"
 #include <QCommandLineParser>
 #include <QDebug>
@@ -21,6 +24,7 @@
 #include <QIcon>
 #include <QQuickStyle>
 
+#include <tester/QmlDebug.h>
 #include <tester/TesterServer.h>
 
 #if defined(Q_OS_WIN)
@@ -30,11 +34,7 @@
 bool isAnotherScreenPlayInstanceRunning()
 {
     QLocalSocket socket;
-    // IPC channel name. Must stay in sync with ScreenPlayManager's QLocalServer
-    // and ScreenPlaySDK's QLocalSocket. It must NOT be "ScreenPlay": on Linux Qt
-    // resolves the name to <temp>/ScreenPlay, which is the app's log directory,
-    // so the server could never bind there and IPC silently failed.
-    socket.connectToServer("ScreenPlayIPC", QIODeviceBase::ExistingOnly);
+    socket.connectToServer(QString::fromStdString(ScreenPlay::ipcServerName()), QIODeviceBase::ExistingOnly);
     // If we cannot connect to a running ScreenPlay
     // pipe we are alone
     if (!socket.isOpen()) {
@@ -52,6 +52,9 @@ bool isAnotherScreenPlayInstanceRunning()
 
 int main(int argc, char* argv[])
 {
+    // Only acts on -qmljsdebugger=..., so qmlprofiler, qmlpreview and Qt
+    // Creator can attach. Must run before any QML engine exists.
+    tester::enableQmlDebuggingFromArguments(argc, argv);
     // https://bugreports.qt.io/browse/QTBUG-116388
     qputenv("QT_QUICK_FLICKABLE_WHEEL_DECELERATION", "5000");
     using namespace ScreenPlay;
@@ -83,15 +86,24 @@ int main(int argc, char* argv[])
         "Redirect writable app data (profiles.json, logs) to Qt's test-mode "
         "directories so test runs never touch the user's real profile.");
     parser.addOption(isolatedAppdataOption);
+    // Read elsewhere straight from arguments(), but must be known here or
+    // process() exits: Steam launches with --steam, autostart with -silent.
+    parser.addOption({ "steam", "Started by Steam." });
+    parser.addOption({ "silent", "Start hidden in the tray." });
+    // Otherwise -silent is split into the short options -s -i -l -e -n -t.
+    parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
     parser.process(qtGuiApp);
 
     if (parser.isSet(isolatedAppdataOption)) {
         // Must run before anything resolves QStandardPaths (GlobalVariables,
-        // LoggingHandler). QSettings (registry) is unaffected on purpose: the
-        // user's content-storage path keeps working, only profile state is
-        // isolated.
+        // LoggingHandler, Util::settingsFilePath). settings.ini lives next to
+        // profiles.json, so isolated runs also start with default settings,
+        // including the default content-storage path.
         const QString realDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         QStandardPaths::setTestModeEnabled(true);
+        const QByteArray isolatedName = QByteArray::number(QCoreApplication::applicationPid());
+        qputenv(ScreenPlay::ipcServerNameVariable, "ScreenPlayIPC-" + isolatedName);
+        qputenv(AccountStore::scopeVariable, "Test-" + isolatedName);
         const QString testDataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         QDir().mkpath(testDataPath);
         // Mirror this machine's license into the sandbox - without it the app
@@ -127,16 +139,21 @@ int main(int argc, char* argv[])
     // the wallpaper processes. Settings reads/writes the same "GraphicsApi"
     // key later; here it must happen before the engine creates the window.
     {
-        const QSettings qSettings;
+        const QSettings qSettings { Util::settingsFilePath(), QSettings::IniFormat };
         const auto api = QStringToEnum<ScreenPlayEnums::GraphicsApi>(
             qSettings.value("GraphicsApi", "Auto").toString(), ScreenPlayEnums::GraphicsApi::Auto);
         applyGraphicsApi(api);
     }
 
     QQuickStyle::setStyle("Material");
+    // Declared before the engine so it outlives the engine that points to it.
+    // The edit popup loads content QML here, and content may use plain shaders.
+    ShaderUrlInterceptor shaderUrlInterceptor;
     auto engine = std::make_shared<QQmlApplicationEngine>();
+    engine->addUrlInterceptor(&shaderUrlInterceptor);
     // First access triggers App::create(), which attaches the engine internally.
-    (void)engine->singletonInstance<App*>("ScreenPlay", "App");
+    auto* app = engine->singletonInstance<App*>("ScreenPlay", "App");
+    app->globalVariables()->setChildTesterEnabled(testerPort != 0);
     engine->loadFromModule("ScreenPlay", "ScreenPlayMain");
 
     std::unique_ptr<tester::TesterServer> testerServer;
