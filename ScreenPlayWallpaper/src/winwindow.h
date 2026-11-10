@@ -37,11 +37,13 @@ public slots:
 
 private:
     void calcOffsets();
-    void setupWallpaperForOneScreen(int activeScreen);
-    void setupWallpaperForAllScreens();
-    void setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
-    void configureWindowGeometry();
+    bool setupWallpaperForOneScreen(int activeScreen);
+    bool setupWallpaperForAllScreens();
+    bool setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
+    bool configureWindowGeometry();
+    void reconfigureWindowGeometry();
     void recreateWindow(int attempt);
+    void logDiagnostics(const QString& reason);
     std::tuple<int, QString> mapVirtualKeyToQtKey(UINT vkCode);
 
 private slots:
@@ -54,5 +56,6 @@ private:
     QTimer m_checkForFullScreenWindowTimer;
     QTimer m_reconfigureTimer;
     bool m_terminating = false;
+    qint64 m_framesSwapped = 0;
 };
 }
