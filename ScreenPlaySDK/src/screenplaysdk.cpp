@@ -9,7 +9,6 @@
 #include <QVariant>
 
 #include <atomic>
-#include <cstdio>
 
 Q_LOGGING_CATEGORY(screenPlaySDK, "screenplay.sdk")
 
@@ -23,6 +22,10 @@ Q_LOGGING_CATEGORY(screenPlaySDK, "screenplay.sdk")
 // Only one ScreenPlaySDK instance per process is expected; the atomic
 // makes the pointer safe to read from the message-handler thread.
 std::atomic<ScreenPlaySDK*> ScreenPlaySDK::s_instance { nullptr };
+
+// The handler that was installed before ours, normally the LoggingHandler
+// that writes the log file of this process.
+static std::atomic<QtMessageHandler> s_previousMessageHandler { nullptr };
 
 /*!
     \class ScreenPlaySDK
@@ -41,7 +44,7 @@ void ScreenPlaySDK::start()
 {
     // Redirect all Qt messages from this process to the main ScreenPlay app.
     s_instance.store(this, std::memory_order_release);
-    qInstallMessageHandler(ScreenPlaySDK::messageHandler);
+    s_previousMessageHandler.store(qInstallMessageHandler(ScreenPlaySDK::messageHandler), std::memory_order_release);
 
     connect(&m_socket, &QLocalSocket::connected, this, &ScreenPlaySDK::connected);
     connect(&m_socket, &QLocalSocket::disconnected, this, &ScreenPlaySDK::disconnected);
@@ -62,7 +65,7 @@ void ScreenPlaySDK::start()
 ScreenPlaySDK::~ScreenPlaySDK()
 {
     if (s_instance.load(std::memory_order_acquire) == this) {
-        qInstallMessageHandler(nullptr);
+        qInstallMessageHandler(s_previousMessageHandler.exchange(nullptr, std::memory_order_acq_rel));
         s_instance.store(nullptr, std::memory_order_release);
     }
     m_socket.disconnectFromServer();
@@ -202,7 +205,7 @@ void ScreenPlaySDK::readyRead()
     }
 }
 
-void ScreenPlaySDK::redirectMessage(const QByteArray& msg)
+void ScreenPlaySDK::redirectMessage(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
     if (!isConnected())
         return;
@@ -210,7 +213,33 @@ void ScreenPlaySDK::redirectMessage(const QByteArray& msg)
     // unframed it can contain ';', '{' or newlines and would corrupt the
     // shared frame stream (e.g. swallow a ping). JSON escaping makes it safe;
     // the main app unwraps "redirectedLog" frames in SDKConnection::readyRead.
-    const QJsonObject frame { { QStringLiteral("redirectedLog"), QString::fromLocal8Bit(msg) } };
+    QString level;
+    switch (type) {
+    case QtDebugMsg:
+        level = QStringLiteral("debug");
+        break;
+    case QtInfoMsg:
+        level = QStringLiteral("info");
+        break;
+    case QtWarningMsg:
+        level = QStringLiteral("warning");
+        break;
+    case QtCriticalMsg:
+        level = QStringLiteral("critical");
+        break;
+    case QtFatalMsg:
+        level = QStringLiteral("fatal");
+        break;
+    }
+    QJsonObject frame {
+        { QStringLiteral("redirectedLog"), msg },
+        { QStringLiteral("level"), level },
+        { QStringLiteral("line"), context.line },
+    };
+    if (context.category)
+        frame.insert(QStringLiteral("category"), QString::fromUtf8(context.category));
+    if (context.file)
+        frame.insert(QStringLiteral("file"), QString::fromUtf8(context.file));
     m_socket.write(QJsonDocument(frame).toJson(QJsonDocument::Compact));
     m_socket.flush();
 }
@@ -249,11 +278,14 @@ void ScreenPlaySDK::pingAlive()
 
     IMPORTANT: This function must NOT use qCDebug / qCWarning / qCInfo / etc.
     because those macros call back into the installed message handler, causing
-    infinite recursion. All local output uses fprintf(stderr, ...) instead.
+    infinite recursion.
+
+    The message is then passed on to the handler that was installed before,
+    so the log file of this process stays complete while it is not connected.
 */
 void ScreenPlaySDK::messageHandler(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
-    // Re-entrancy guard — in case fprintf or socket writes somehow trigger
+    // Re-entrancy guard — in case the socket write or the previous handler trigger
     // another Qt message (should not happen, but defence in depth).
     static thread_local bool inHandler = false;
     if (inHandler)
@@ -261,32 +293,11 @@ void ScreenPlaySDK::messageHandler(QtMsgType type, const QMessageLogContext& con
     inHandler = true;
 
     auto* sdk = s_instance.load(std::memory_order_acquire);
-    if (sdk) {
-        QByteArray localMsg = msg.toLocal8Bit();
-        localMsg += "\nFile: " + QByteArray(context.file ? context.file : "unknown") + ", ";
-        localMsg += "\nin line " + QByteArray::number(context.line);
-        sdk->redirectMessage(localMsg);
-    }
+    if (sdk)
+        sdk->redirectMessage(type, context, msg);
 
-    // Write to stderr directly — do NOT use qC* macros (would re-enter this handler).
-    const QByteArray local = msg.toLocal8Bit();
-    switch (type) {
-    case QtDebugMsg:
-        fprintf(stderr, "[debug] %s\n", local.constData());
-        break;
-    case QtInfoMsg:
-        fprintf(stderr, "[info] %s\n", local.constData());
-        break;
-    case QtWarningMsg:
-        fprintf(stderr, "[warning] %s\n", local.constData());
-        break;
-    case QtCriticalMsg:
-        fprintf(stderr, "[critical] %s\n", local.constData());
-        break;
-    case QtFatalMsg:
-        fprintf(stderr, "[fatal] %s\n", local.constData());
-        break;
-    }
+    if (const QtMessageHandler previous = s_previousMessageHandler.load(std::memory_order_acquire))
+        previous(type, context, msg);
 
     inHandler = false;
 }

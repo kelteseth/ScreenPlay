@@ -1806,11 +1806,13 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     if (screenPlayWallpaper->processState() != ProcessManager::ProcessState::Running) {
         screenPlayWallpaper->setState(ScreenPlayEnums::AppState::StartingFailed);
         setMonitorModelAppState(screenPlayWallpaper->monitors(), ScreenPlayEnums::AppState::StartingFailed);
+        const QString reason = screenPlayWallpaper->exitReason();
         co_return Result { false, { },
             QString("Wallpaper process %1 exited after %2 ms before connecting: %3")
-                .arg(screenPlayWallpaper->processID())
-                .arg(elapsed.elapsed())
-                .arg(screenPlayWallpaper->absolutePath()) };
+                    .arg(screenPlayWallpaper->processID())
+                    .arg(elapsed.elapsed())
+                    .arg(screenPlayWallpaper->absolutePath())
+                + (reason.isEmpty() ? QString() : " " + reason) };
     }
 
     // The process is alive but never connected (hung)

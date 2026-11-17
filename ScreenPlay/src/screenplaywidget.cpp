@@ -72,17 +72,13 @@ ScreenPlayWidget::ScreenPlayWidget(
 
 bool ScreenPlayWidget::start()
 {
-    m_process.setArguments(m_appArgumentsList + testerArguments());
-    m_process.setProgram(m_globalVariables->widgetExecutablePath().toString());
-
-    const bool success = m_process.startDetached(&m_processID);
-    qInfo() << "Starting ScreenPlayWidget detached:" << (success ? "success" : "failed!");
+    const bool success = startProcess(m_globalVariables->widgetExecutablePath().toString(), m_appArgumentsList + testerArguments());
+    qInfo() << "Starting ScreenPlayWidget:" << (success ? "success" : "failed!");
 
     if (!success) {
-        emit error(QString("Could not start Widget: " + m_process.errorString()));
+        emit error(QString("Could not start Widget: " + m_process->errorString()));
         return false;
     }
-    emit processIDChanged(m_processID);
     return success;
 }
 
@@ -93,7 +89,7 @@ QCoro::Task<Result> ScreenPlayWidget::close()
     m_stabilityTimer.stop();
 
     if (!m_connection) {
-        // Never connected - the detached process may still be running.
+        // Never connected - the process may still be running.
         // Kill it so it does not linger as an orphan.
         qCritical() << "Cannot request quit, widget never connected - terminating process" << m_processID;
         terminate();
@@ -239,7 +235,7 @@ void ScreenPlayWidget::setupSDKConnection()
     });
 
     QObject::connect(m_connection.get(), &SDKConnection::pingAliveReceived, this, [this]() {
-        m_pingAliveTimer.start(GlobalVariables::contentPingAliveIntervalMS);
+        startPingAliveTimer();
         const std::optional<bool> running = m_processManager.isRunning(m_processID);
         // nullopt means the PID itself is invalid; a contained `false` means
         // the process exited. Both are a dead widget.
@@ -253,12 +249,26 @@ void ScreenPlayWidget::setupSDKConnection()
     // after its grace period.
 }
 
+/*!
+    \brief No ping arrived for a full interval. A process that is gone is
+           restarted. One that is still running hangs, and is killed before
+           its replacement starts.
+*/
 void ScreenPlayWidget::onPingAliveTimeout()
 {
-    // The ping receipt handler above restarts the timer, so reaching this
-    // timeout means no ping arrived for a full interval: the widget process
-    // is dead or hung either way - no PID check needed.
-    qInfo() << "For" << m_pingAliveTimer.interval() << "ms no alive signal received. This means the Widget is dead and likely crashed!";
+    if (!m_processManager.isRunning(m_processID).value_or(false)) {
+        qCInfo(screenPlayWidget) << "Widget process" << m_processID << "of" << m_appID << "is gone";
+        handleTimeoutOrCrash();
+        return;
+    }
+
+    qCWarning(screenPlayWidget) << "Widget" << m_appID << "sent no ping for" << m_pingAliveTimer.interval() << "ms, it hangs. Terminating process" << m_processID;
+    // Dropped first, so the disconnect that follows the kill does not report a
+    // second failure.
+    m_connection.reset();
+    setIsConnected(false);
+    terminate();
+    setState(ScreenPlay::ScreenPlayEnums::AppState::Timeout);
     handleTimeoutOrCrash();
 }
 

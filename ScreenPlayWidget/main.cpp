@@ -165,6 +165,9 @@ int main(int argc, char* argv[])
 
     QString pid = parser.value(mainAppPidOption);
     QString appID = parser.value(appIDOption);
+    // Before the window starts ScreenPlaySDK, whose message handler passes
+    // every message on to this one.
+    logging = std::make_unique<const ScreenPlayCore::LoggingHandler>("ScreenPlayWidget_" + appID);
     QString projectPath = parser.value(pathOption);
     QString type = parser.value(typeOption);
     QString anonymousTelemetry = parser.value(anonymousTelemetryOption); // Optional parameter
@@ -267,7 +270,6 @@ int main(int argc, char* argv[])
 #if defined(Q_OS_MACOS)
     MacUtils::showDockIcon(false);
 #endif
-    logging = std::make_unique<const ScreenPlayCore::LoggingHandler>("ScreenPlayWidget_" + appID);
     const int status = app.exec();
 #if defined(Q_OS_WIN)
     if (enableTelemetry) {

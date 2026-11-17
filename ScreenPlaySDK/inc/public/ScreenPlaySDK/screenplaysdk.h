@@ -34,7 +34,7 @@ public slots:
     void connected();
     void disconnected();
     void readyRead();
-    void redirectMessage(const QByteArray& msg);
+    void redirectMessage(QtMsgType type, const QMessageLogContext& context, const QString& msg);
     void pingAlive();
     void start();
 

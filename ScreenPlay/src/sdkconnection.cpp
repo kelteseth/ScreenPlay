@@ -106,7 +106,7 @@ void ScreenPlay::SDKConnection::readyRead()
             // contain ';', '{' or newlines) cannot corrupt the frame stream.
             const QJsonObject jsonObj = doc.object();
             if (jsonObj.contains("redirectedLog")) {
-                qCInfo(sdkConnection).noquote() << "[" << m_appID << "]" << jsonObj.value("redirectedLog").toString();
+                logRedirectedMessage(jsonObj);
                 continue;
             }
 
@@ -115,6 +115,32 @@ void ScreenPlay::SDKConnection::readyRead()
         } else {
             // qInfo() << "### Message from: " << m_appID << ": " << msg;
         }
+    }
+}
+
+/*!
+    \brief Writes a log message of the wallpaper or widget into the log of this
+           app, with the level, category and source location it had there.
+           A frame without those (the legacy form) is logged as info.
+*/
+void ScreenPlay::SDKConnection::logRedirectedMessage(const QJsonObject& frame) const
+{
+    const QByteArray category = frame.value("category").toString(sdkConnection().categoryName()).toUtf8();
+    const QByteArray file = frame.value("file").toString().toUtf8();
+    const QMessageLogger logger(file.isEmpty() ? nullptr : file.constData(), frame.value("line").toInt(), nullptr, category.constData());
+    const QString sender = m_logName.isEmpty() ? m_appID : m_logName;
+    const QString message = "[" + sender + "] " + frame.value("redirectedLog").toString();
+
+    const QString level = frame.value("level").toString();
+    if (level == "debug") {
+        logger.debug().noquote() << message;
+    } else if (level == "warning") {
+        logger.warning().noquote() << message;
+    } else if (level == "critical" || level == "fatal") {
+        // Fatal is logged as critical: it ended the sender, not this app.
+        logger.critical().noquote() << message;
+    } else {
+        logger.info().noquote() << message;
     }
 }
 
