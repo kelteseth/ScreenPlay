@@ -47,7 +47,6 @@ Item {
     onIsSelectedChanged: root.state = isSelected ? "selected" : "default"
     property bool hasContent: false
     onPreviewImageChanged: {
-        console.debug(LoggingCategories.monitorSelectionItem, "PreviewImage:", root.previewImage)
         if (root.previewImage === "") {
             root.hasContent = false
         } else {
@@ -93,7 +92,6 @@ Item {
             source: root.animatedImageSource
             opacity: animatedPreview.enabled ? 1 : 0
             enabled: mouseArea.containsMouse && root.animatedImageSource !== ""
-            onEnabledChanged: console.debug(LoggingCategories.monitorSelectionItem, "Animated preview enabled:", enabled)
 
             Behavior on opacity {
                 NumberAnimation {
@@ -189,7 +187,6 @@ Item {
 
         MouseArea {
             id: mouseArea
-            onContainsMouseChanged: console.debug(LoggingCategories.monitorSelectionItem, "Contains mouse:", mouseArea.containsMouse, "Source:", root.animatedImageSource)
             anchors.fill: parent
             hoverEnabled: true
             enabled: root.enabled

@@ -109,7 +109,6 @@ Item {
                         visible: !App.globalVariables.isBasicVersion()
                         modalSource: root.modalSource
                         onReady: {
-                            console.log(LoggingCategories.contentSettings, "Timeline ready, isInitialLoad:", root.isInitialLoad)
                             // On initial load, we need to explicitly select monitor 0
                             // because selectedTimelineIndexChanged might not fire if index is already 0
                             if (root.isInitialLoad) {
@@ -117,7 +116,6 @@ Item {
                                 if (selectedTimeline) {
                                     root.selectedTimelineIndex = selectedTimeline.index
                                     root.selectedSectionIdentifier = selectedTimeline.identifier
-                                    console.log(LoggingCategories.contentSettings, "Initial load: selecting monitor 0 with timeline", selectedTimeline.index, selectedTimeline.identifier)
                                     root.isInitialLoad = false
                                     monitorSelection.selectMonitorAt(0)
                                 }
@@ -125,7 +123,6 @@ Item {
                         }
                         onSelectedTimelineIndexChanged: {
                             const selectedTimeline = timeline.getSelectedTimeline()
-                            console.log(LoggingCategories.contentSettings, "onSelectedTimelineIndexChanged, isInitialLoad:", root.isInitialLoad)
                             if (!selectedTimeline) {
                                 console.error(LoggingCategories.contentSettings, "Invalid selectedTimeline")
                                 return
@@ -133,16 +130,12 @@ Item {
                             root.selectedTimelineIndex = selectedTimeline.index
                             root.selectedSectionIdentifier = selectedTimeline.identifier
 
-                            if (root.isInitialLoad) {
-                                // This path shouldn't normally be hit, but just in case
-                                console.log(LoggingCategories.contentSettings, "Initial load via selectedTimelineIndexChanged: selecting monitor 0")
-                                root.isInitialLoad = false
-                                monitorSelection.selectMonitorAt(0)
-                            } else {
-                                // User clicked timeline: mark for monitor reload handler
-                                root.timelineSwitching = true
-                                console.log(LoggingCategories.contentSettings, "Set timelineSwitching to true")
-                            }
+                            // The monitor list still shows the previously selected
+                            // timeline here; it is reloaded right after this handler.
+                            // Selecting the monitor now would take the wallpaper type
+                            // from the old timeline, so wait for the reload.
+                            root.isInitialLoad = false
+                            root.timelineSwitching = true
                         }
                     }
                     Item {
@@ -244,12 +237,10 @@ Item {
                         }
 
                         onRequestProjectSettings: function (index, installedType, appID) {
-                            console.log(LoggingCategories.contentSettings, "Selected index:", index, "type:", installedType, "appID: ", appID)
                             if (root.selectedInstallType !== installedType)
                                 customPropertiesGridView.visible = false
                             root.selectedInstallType = installedType
 
-                            console.log(LoggingCategories.contentSettings, installedType, SPCore.ContentTypes.InstalledType.VideoWallpaper)
                             root.selectedMonitorIndex = index
                             wallpaperControlsWrapper.updateControls()
                         }
@@ -282,9 +273,7 @@ Item {
                     Connections {
                         target: App.monitorListModel
                         function onMonitorReloadCompleted(): void {
-                            console.log(LoggingCategories.contentSettings, "ContentSettingsView: onMonitorReloadCompleted, timelineSwitching:", root.timelineSwitching)
                             if (root.timelineSwitching) {
-                                console.log(LoggingCategories.contentSettings, "Timeline switching detected, forcing monitor 0 selection")
                                 // Force select monitor 0 after timeline data is loaded
                                 monitorSelection.selectMonitorAt(0)
                                 root.timelineSwitching = false
@@ -361,7 +350,6 @@ Item {
                             break
                         }
                         const selectedTimeline = timeline.getSelectedTimeline()
-                        console.log(LoggingCategories.contentSettings, "updateControls", controls)
                         if (controls === "" || selectedTimeline === undefined) {
                             customPropertiesGridView.visible = false
                             return
@@ -465,12 +453,41 @@ Item {
                         Component {
                             id: fpsControlsHeader
 
-                            WallpaperFpsControl {
+                            Item {
                                 width: customPropertiesGridView.width - 40
-                                wallpaperData: customPropertiesGridView.wallpaperData
-                                monitorIndex: customPropertiesGridView.selectedMonitorIndex
-                                timelineIndex: customPropertiesGridView.timelineIndex
-                                sectionIdentifier: customPropertiesGridView.sectionIdentifier
+                                height: implicitHeight
+                                implicitHeight: fpsControlsColumn.implicitHeight + 10
+
+                                ColumnLayout {
+                                    id: fpsControlsColumn
+                                    spacing: 0
+
+                                    anchors {
+                                        top: parent.top
+                                        left: parent.left
+                                        right: parent.right
+                                    }
+
+                                    SettingHeadline {
+                                        objectName: "wallpaperTypeHeadline"
+                                        text: {
+                                            switch (root.selectedInstallType) {
+                                            case SPCore.ContentTypes.InstalledType.HTMLWallpaper:
+                                                return qsTr("HTML")
+                                            case SPCore.ContentTypes.InstalledType.WebsiteWallpaper:
+                                                return qsTr("Website")
+                                            }
+                                            return qsTr("QML")
+                                        }
+                                    }
+
+                                    WallpaperFpsControl {
+                                        wallpaperData: customPropertiesGridView.wallpaperData
+                                        monitorIndex: customPropertiesGridView.selectedMonitorIndex
+                                        timelineIndex: customPropertiesGridView.timelineIndex
+                                        sectionIdentifier: customPropertiesGridView.sectionIdentifier
+                                    }
+                                }
                             }
                         }
 

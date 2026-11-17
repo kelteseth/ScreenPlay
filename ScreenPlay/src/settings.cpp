@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ScreenPlay/settings.h"
 #include "CMakeVariables.h"
+#include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
 
 #include <QDebug>
@@ -176,6 +177,7 @@ Settings::Settings(const std::shared_ptr<GlobalVariables>& globalVariables,
     setWidgetTheme(QStringToEnum<Theme>(m_qSettings.value("WidgetTheme", "Dark").toString(), Theme::Dark));
 
     setAnonymousTelemetry(m_qSettings.value("AnonymousTelemetry", true).toBool());
+    setVerboseLogging(m_qSettings.value("VerboseLogging", false).toBool());
     setAlwaysMinimize(m_qSettings.value("alwaysMinimize", false).toBool());
     setIncludeUserContent(m_qSettings.value("includeUserContent", true).toBool());
     setIncludeSteamContent(m_qSettings.value("includeSteamContent", true).toBool());
@@ -787,6 +789,27 @@ void Settings::setAnonymousTelemetry(bool anonymousTelemetry)
 
     m_anonymousTelemetry = anonymousTelemetry;
     emit anonymousTelemetryChanged(m_anonymousTelemetry);
+}
+
+/*!
+    \brief Logs debug messages in release builds too. Applies to this app at
+    once, and to a wallpaper or widget the next time it starts.
+*/
+void Settings::setVerboseLogging(bool verboseLogging)
+{
+    if (m_verboseLogging == verboseLogging)
+        return;
+
+    setqSetting("VerboseLogging", verboseLogging);
+    ScreenPlayCore::LoggingHandler::setVerbose(verboseLogging);
+
+    m_verboseLogging = verboseLogging;
+    emit verboseLoggingChanged(m_verboseLogging);
+}
+
+bool Settings::clearLogs() const
+{
+    return ScreenPlayCore::LoggingHandler::clearLogs();
 }
 
 void Settings::setCheckWallpaperVisible(bool checkWallpaperVisible)

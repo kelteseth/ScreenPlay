@@ -14,6 +14,12 @@ public:
     explicit LoggingHandler(const QString& logFileName);
     ~LoggingHandler() override;
 
+    static void setVerbose(bool verbose);
+    static bool verbose();
+    static QString filterRules();
+    static void installForChildProcess();
+    static bool clearLogs();
+
 private:
     [[nodiscard]] static std::expected<void, QString> start();
     static void stop();
@@ -37,5 +43,6 @@ private:
     static constexpr qint64 m_maxFileSize = 2000000000; // 2GB
     static constexpr int m_maxLogFileAgeDays = 30;
     static QString m_logFileName;
+    static bool s_verbose;
 };
 }

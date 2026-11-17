@@ -73,8 +73,6 @@ ScreenPlayWidget::ScreenPlayWidget(
 bool ScreenPlayWidget::start()
 {
     const bool success = startProcess(m_globalVariables->widgetExecutablePath().toString(), m_appArgumentsList + testerArguments());
-    qInfo() << "Starting ScreenPlayWidget:" << (success ? "success" : "failed!");
-
     if (!success) {
         emit error(QString("Could not start Widget: " + m_process->errorString()));
         return false;
@@ -91,13 +89,13 @@ QCoro::Task<Result> ScreenPlayWidget::close()
     if (!m_connection) {
         // Never connected - the process may still be running.
         // Kill it so it does not linger as an orphan.
-        qCritical() << "Cannot request quit, widget never connected - terminating process" << m_processID;
+        qCCritical(screenPlayWidget) << "Cannot request quit, widget never connected - terminating process" << m_processID;
         terminate();
         co_return Result { true, { }, "Widget was never connected" };
     }
 
     if (!m_connection->close()) {
-        qWarning() << "Could not deliver quit command to widget" << m_appID << "- force-terminating";
+        qCWarning(screenPlayWidget) << "Could not deliver quit command to widget" << m_appID << "- force-terminating";
         if (!terminate())
             co_return Result { false, { }, "Failed to close widget connection and could not terminate its process" };
     }
@@ -198,8 +196,6 @@ void ScreenPlayWidget::setupSDKConnection()
         return;
     }
 
-    qInfo() << "[3/3] SDKConnected (Widget) saved!";
-
     // A widget started while edit mode is already on must come up with its
     // drag bar visible.
     if (m_editMode)
@@ -221,7 +217,7 @@ void ScreenPlayWidget::setupSDKConnection()
         }
 
         if (obj.value("messageType") == "widgetClose") {
-            qInfo() << "Widget" << m_appID << "is closing intentionally";
+            qCInfo(screenPlayWidget) << "Widget" << m_appID << "is closing intentionally";
             // The user closed this single widget, so the removal must be
             // persisted (see the ClosedGracefully handler in ScreenPlayManager).
             m_closedByUser = true;
@@ -240,7 +236,7 @@ void ScreenPlayWidget::setupSDKConnection()
         // nullopt means the PID itself is invalid; a contained `false` means
         // the process exited. Both are a dead widget.
         if (!running.value_or(false)) {
-            qInfo() << "Widget process" << m_processID << "is gone (pid valid:" << running.has_value() << ")";
+            qCInfo(screenPlayWidget) << "Widget process" << m_processID << "is gone (pid valid:" << running.has_value() << ")";
             handleTimeoutOrCrash();
         }
     });

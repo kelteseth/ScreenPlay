@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/screenplayexternalprocess.h"
+#include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
 
 #include <QCoreApplication>
 #include <QDebug>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <QProcessEnvironment>
 #include <QTcpServer>
+
+using namespace Qt::StringLiterals;
 
 Q_LOGGING_CATEGORY(screenPlayExternalProcess, "screenplay.screenplayexternalprocess")
 
@@ -124,6 +128,11 @@ bool ScreenPlayExternalProcess::startProcess(const QString& program, const QStri
 
     m_exitCode.reset();
     m_exitStatus = QProcess::NormalExit;
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    // The override from the settings has to reach the wallpaper or widget too.
+    if (ScreenPlayCore::LoggingHandler::verbose())
+        environment.insert("QT_LOGGING_RULES", ScreenPlayCore::LoggingHandler::filterRules().replace('\n', ';'));
+    m_process->setProcessEnvironment(environment);
     m_process->setProgram(program);
     m_process->setArguments(arguments);
     // Nobody reads stdout: it only repeats what the process writes to its own
@@ -137,24 +146,51 @@ bool ScreenPlayExternalProcess::startProcess(const QString& program, const QStri
         return false;
     }
     setProcessID(m_process->processId());
+    m_startElapsed.start();
+    qCInfo(screenPlayExternalProcess).noquote() << "[" + logName() + "]" << "Started, pid" << m_processID;
+    qCDebug(screenPlayExternalProcess) << program << arguments;
     return true;
 }
 
 /*!
     \brief Writes what the process printed to stderr into the log of this app.
-           Qt messages of the process go to its own log file, so this is what
-           does not pass through Qt: a failed assert, ffmpeg, the Godot
-           wallpaper. A last line without a line break is only logged once the
-           process has exited.
+           That is what a wallpaper or widget logs while it is not connected,
+           and everything that does not pass through Qt: a failed assert,
+           ffmpeg, the Godot wallpaper. A last line without a line break is
+           only logged once the process has exited.
 */
 void ScreenPlayExternalProcess::logStandardError()
 {
     m_process->setReadChannel(QProcess::StandardError);
     const bool exited = m_process->state() == QProcess::NotRunning;
     while (m_process->canReadLine() || (exited && m_process->bytesAvailable() > 0)) {
-        const QString line = QString::fromLocal8Bit(m_process->readLine().trimmed());
-        if (!line.isEmpty())
-            qCInfo(screenPlayExternalProcess).noquote() << "[" + logName() + "]" << line;
+        QString line = QString::fromLocal8Bit(m_process->readLine().trimmed());
+        if (line.isEmpty())
+            continue;
+        // A wallpaper or widget that is not connected logs to stderr and
+        // starts every message with its level.
+        QtMsgType type = QtInfoMsg;
+        const std::pair<QLatin1StringView, QtMsgType> levels[] = {
+            { "Debug "_L1, QtDebugMsg }, { "Info "_L1, QtInfoMsg }, { "Warning "_L1, QtWarningMsg },
+            { "Critical "_L1, QtCriticalMsg }, { "Fatal "_L1, QtCriticalMsg }
+        };
+        for (const auto& [prefix, level] : levels) {
+            if (line.startsWith(prefix)) {
+                type = level;
+                line.remove(0, prefix.size());
+                break;
+            }
+        }
+        const QString message = "[" + logName() + "] " + line;
+        const QMessageLogger logger(nullptr, 0, nullptr, screenPlayExternalProcess().categoryName());
+        if (type == QtDebugMsg)
+            logger.debug().noquote() << message;
+        else if (type == QtWarningMsg)
+            logger.warning().noquote() << message;
+        else if (type == QtCriticalMsg)
+            logger.critical().noquote() << message;
+        else
+            logger.info().noquote() << message;
     }
 }
 
@@ -287,11 +323,18 @@ void ScreenPlayExternalProcess::setSDKConnection(std::unique_ptr<SDKConnection> 
     // Connected: liveness is the ping timer's job from here on.
     stopProcessWatchdog();
 
+    // One line per process and tagged with its name: several processes
+    // connect at the same time, so numbered steps interleave.
+    QString connected = "[" + logName() + "] Connected";
+    if (m_startElapsed.isValid())
+        connected += " after " + QString::number(m_startElapsed.elapsed()) + " ms";
+    if (m_retryCount > 0)
+        connected += ", restart attempt " + QString::number(m_retryCount);
+    qCInfo(screenPlayExternalProcess).noquote() << connected;
+
     // Don't reset retry count immediately - start stability timer instead
-    if (m_retryCount > 0) {
-        qCInfo(screenPlayExternalProcess) << "Connection established for" << m_appID << "after" << m_retryCount << "restart attempts, starting stability timer";
+    if (m_retryCount > 0)
         m_stabilityTimer.start(STABILITY_PERIOD_MS);
-    }
     m_isRestartingInProgress = false;
 
     setupSDKConnection();

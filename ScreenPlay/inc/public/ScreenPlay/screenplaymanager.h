@@ -112,7 +112,6 @@ public:
         const QString sectionIdentifier,
         const int fillmode);
     Q_INVOKABLE bool setAllWallpaperValue(const QString& key, const QVariant& value);
-    Q_INVOKABLE int activeTimelineIndex();
     Q_INVOKABLE void requestSaveProfiles();
     int activeWallpaperCounter() const { return m_activeWallpaperCounter; }
     int activeWidgetsCounter() const { return m_activeWidgetsCounter; }

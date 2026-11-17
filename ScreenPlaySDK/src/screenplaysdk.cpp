@@ -23,8 +23,8 @@ Q_LOGGING_CATEGORY(screenPlaySDK, "screenplay.sdk")
 // makes the pointer safe to read from the message-handler thread.
 std::atomic<ScreenPlaySDK*> ScreenPlaySDK::s_instance { nullptr };
 
-// The handler that was installed before ours, normally the LoggingHandler
-// that writes the log file of this process.
+// The handler that was installed before ours. It gets the messages that
+// cannot be sent to the main app.
 static std::atomic<QtMessageHandler> s_previousMessageHandler { nullptr };
 
 /*!
@@ -205,10 +205,10 @@ void ScreenPlaySDK::readyRead()
     }
 }
 
-void ScreenPlaySDK::redirectMessage(QtMsgType type, const QMessageLogContext& context, const QString& msg)
+bool ScreenPlaySDK::redirectMessage(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
     if (!isConnected())
-        return;
+        return false;
     // Wrap the raw log text in a JSON frame. Log output is arbitrary text -
     // unframed it can contain ';', '{' or newlines and would corrupt the
     // shared frame stream (e.g. swallow a ping). JSON escaping makes it safe;
@@ -240,8 +240,10 @@ void ScreenPlaySDK::redirectMessage(QtMsgType type, const QMessageLogContext& co
         frame.insert(QStringLiteral("category"), QString::fromUtf8(context.category));
     if (context.file)
         frame.insert(QStringLiteral("file"), QString::fromUtf8(context.file));
-    m_socket.write(QJsonDocument(frame).toJson(QJsonDocument::Compact));
+    const QByteArray data = QJsonDocument(frame).toJson(QJsonDocument::Compact);
+    const bool sent = m_socket.write(data) == data.size();
     m_socket.flush();
+    return sent;
 }
 
 void ScreenPlaySDK::pingAlive()
@@ -280,8 +282,10 @@ void ScreenPlaySDK::pingAlive()
     because those macros call back into the installed message handler, causing
     infinite recursion.
 
-    The message is then passed on to the handler that was installed before,
-    so the log file of this process stays complete while it is not connected.
+    The main app writes the only log file. A message that cannot be sent,
+    because this process is not connected yet or no longer, goes to the handler
+    that was installed before, so it is not lost. A fatal message always does:
+    the process aborts before the socket is sure to have delivered it.
 */
 void ScreenPlaySDK::messageHandler(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
@@ -293,11 +297,12 @@ void ScreenPlaySDK::messageHandler(QtMsgType type, const QMessageLogContext& con
     inHandler = true;
 
     auto* sdk = s_instance.load(std::memory_order_acquire);
-    if (sdk)
-        sdk->redirectMessage(type, context, msg);
+    const bool sent = sdk && sdk->redirectMessage(type, context, msg);
 
-    if (const QtMessageHandler previous = s_previousMessageHandler.load(std::memory_order_acquire))
-        previous(type, context, msg);
+    if (!sent || type == QtFatalMsg) {
+        if (const QtMessageHandler previous = s_previousMessageHandler.load(std::memory_order_acquire))
+            previous(type, context, msg);
+    }
 
     inHandler = false;
 }

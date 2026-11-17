@@ -11,11 +11,13 @@ Item {
     property string headline: "Headline"
     property string description: "Lorem ipsum dolor sit amet, consectetuer adipiscing elit."
     property string buttonText: "value"
+    property string secondaryButtonText: ""
     property bool isChecked: false
     property bool enabled: true
     property bool available: true
 
     signal buttonPressed
+    signal secondaryButtonPressed
 
     height: txtHeadline.paintedHeight + txtDescription.paintedHeight + 20
     width: parent.width
@@ -23,9 +25,11 @@ Item {
         if (!available) {
             settingsButton.opacity = 0.5
             btnSettings.enabled = false
+            btnSecondary.enabled = false
         } else {
             settingsButton.opacity = 1
             btnSettings.enabled = true
+            btnSecondary.enabled = true
         }
     }
 
@@ -63,8 +67,25 @@ Item {
             topMargin: 6
             left: parent.left
             leftMargin: 20
-            right: btnSettings.left
+            right: btnSecondary.visible ? btnSecondary.left : btnSettings.left
             rightMargin: 20
+        }
+    }
+
+    Button {
+        id: btnSecondary
+
+        objectName: "btnSecondary"
+        visible: settingsButton.secondaryButtonText !== ""
+        text: settingsButton.secondaryButtonText
+        font.family: App.settings.font
+        flat: true
+        onClicked: settingsButton.secondaryButtonPressed()
+
+        anchors {
+            right: btnSettings.left
+            rightMargin: 10
+            verticalCenter: parent.verticalCenter
         }
     }
 

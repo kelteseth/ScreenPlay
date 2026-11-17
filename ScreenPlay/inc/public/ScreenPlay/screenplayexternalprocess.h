@@ -198,6 +198,7 @@ protected:
     quint16 m_testerPort { 0 };
     QTimer m_pingAliveTimer;
     QElapsedTimer m_pingAliveElapsed;
+    QElapsedTimer m_startElapsed;
     QTimer m_restartDelayTimer;
     QTimer m_stabilityTimer;
     QTimer m_processWatchdog;

@@ -272,9 +272,6 @@ bool ScreenPlayWallpaper::start()
     const bool isGodot = m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper;
     const bool success = startProcess(program, isGodot ? m_appArgumentsList : m_appArgumentsList + testerArguments());
 
-    qCInfo(screenPlayWallpaper) << "Starting ScreenPlayWallpaper:" << (success ? "success" : "failed!") << program;
-    qCInfo(screenPlayWallpaper) << m_appArgumentsList;
-
     if (!success) {
         setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
         return false;
@@ -365,7 +362,6 @@ void ScreenPlayWallpaper::setupSDKConnection()
         return;
     }
 
-    qCInfo(screenPlayWallpaper) << "[4/4] SDKConnection (Wallpaper) saved!";
     setState(ScreenPlayEnums::AppState::Active);
     syncAllProperties();
 }

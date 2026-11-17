@@ -6,7 +6,6 @@
 #include <SetupAPI.h>
 #include <cfgmgr32.h>
 #include <devguid.h>
-#include <iostream>
 #include <map>
 #include <regex>
 #include <string>
@@ -55,14 +54,11 @@ std::string GetMonitorModelFromDeviceID(const std::wstring& deviceID)
     std::string deviceIDStr(size - 1, '\0');
     WideCharToMultiByte(CP_UTF8, 0, deviceID.c_str(), -1, &deviceIDStr[0], size, nullptr, nullptr);
 
-    std::cout << "Parsing device ID: " << deviceIDStr << std::endl;
-
     // Extract monitor ID from DISPLAY#XXXXX# pattern
     std::regex displayPattern(R"(DISPLAY#([A-Za-z0-9]+)#)");
     std::smatch matches;
     if (std::regex_search(deviceIDStr, matches, displayPattern) && matches.size() > 1) {
         std::string monitorID = matches[1];
-        std::cout << "Found monitor ID: " << monitorID << std::endl;
 
         // Get manufacturer name
         std::string manufacturer = GetManufacturerName(monitorID);
@@ -137,7 +133,6 @@ BOOL MonitorEnumProc(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPAR
         monitorName = "Unknown Monitor";
     }
 
-    std::cout << "Monitor " << monitor.index << " name: " << monitorName << std::endl;
     monitor.name = monitorName;
     pMonitors->push_back(monitor);
     return TRUE;

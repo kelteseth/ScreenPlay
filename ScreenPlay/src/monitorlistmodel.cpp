@@ -231,13 +231,11 @@ bool MonitorListModel::setData(const QModelIndex& index, const QVariant& value, 
         return true;
     }
     if (role == static_cast<int>(MonitorRole::PreviewWebP)) {
-        qCDebug(monitorListModel) << "setData" << value;
         m_monitorList[index.row()].m_wallpaperPreviewWebP = value.toString();
         emit dataChanged(index, index, { role });
         return true;
     }
     if (role == static_cast<int>(MonitorRole::PreviewGIF)) {
-        qCDebug(monitorListModel) << "setData" << value;
         m_monitorList[index.row()].m_wallpaperPreviewGIF = value.toString();
         emit dataChanged(index, index, { role });
         return true;

@@ -245,7 +245,6 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
     WindowsUtils windowsUtils;
     std::vector<WindowsMonitor> monitors = windowsUtils.getAllMonitors();
     for (const auto& monitor : monitors) {
-        monitor.print();
         if (monitor.index != activeScreen)
             continue;
 
@@ -261,13 +260,10 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
         // Store original window position
         RECT oldRect;
         GetWindowRect(m_windowHandle, &oldRect);
-        std::cout << "Old Window Position: (" << oldRect.left << ", " << oldRect.top << ")" << std::endl;
 
         // Calculate DPI scaling factors
         float windowDpiScaleFactor = static_cast<float>(GetDpiForWindow(m_windowHandle)) / 96.0f;
         float targetMonitorDpiScaleFactor = monitor.scaleFactor;
-        std::cout << "Window DPI Scale Factor: " << windowDpiScaleFactor << std::endl;
-        std::cout << "Target Monitor DPI Scale Factor: " << targetMonitorDpiScaleFactor << std::endl;
 
         if (isWin24H2Plus) {
             // 24H2-specific handling
@@ -300,16 +296,13 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
         // Get parent window position
         RECT parentRect;
         GetWindowRect(m_windowHandleWorker, &parentRect);
-        std::cout << "WorkerW Window Position: (" << parentRect.left << ", " << parentRect.top << ")" << std::endl;
 
         // Calculate new position and size with DPI scaling
         int newX = static_cast<int>(std::round((oldRect.left - parentRect.left) * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
         int newY = static_cast<int>(std::round((oldRect.top - parentRect.top) * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
-        std::cout << "Calculated New Position: (" << newX << ", " << newY << ")" << std::endl;
 
         int newWidth = static_cast<int>(std::round(monitor.size.cx * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
         int newHeight = static_cast<int>(std::round(monitor.size.cy * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
-        std::cout << "Calculated New Size: (" << newWidth << "x" << newHeight << ")" << std::endl;
 
         // Final window positioning
         SetWindowPos(m_windowHandle, nullptr,

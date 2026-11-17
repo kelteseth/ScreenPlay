@@ -26,7 +26,6 @@ Drawer {
         // the drawer; resetting only after the transition settles avoids the
         // mid-flight rebuild that desyncs lineIndicator.selected from
         // selectedTimelineIndex.
-        console.log(LoggingCategories.installed, "setInstalledDrawerItem onOpened")
         timeline.reset()
         monitorSelection.resize()
         monitorSelection.selectOnly(0)
@@ -53,11 +52,9 @@ Drawer {
             }
             return
         }
-        console.log(LoggingCategories.installed, "setInstalledDrawerItem", root.contentFolderName, folderName, typeof (folderName), type, root.visible)
         root.contentFolderName = folderName
         root.type = type
         const item = App.installedListModel.get(root.contentFolderName)
-        console.log(LoggingCategories.installed, "Content folder:", root.contentFolderName)
         txtHeadline.text = item.title
         const previewGiFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.previewGIF)
         const previewImageFilePath = Qt.resolvedUrl(item.absoluteStoragePath + "/" + item.preview) + "#" + item.previewModified
@@ -73,7 +70,6 @@ Drawer {
         else
             installedDrawerWrapper.state = "scene"
         if (!root.visible) {
-            console.log(LoggingCategories.installed, "setInstalledDrawerItem - opening drawer")
             root.open()
         }
     }

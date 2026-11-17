@@ -80,8 +80,6 @@ void ScreenPlay::SDKConnection::readyRead()
                 qCCritical(sdkConnection) << "Wallpaper type not found. Expected: " << util.getAvailableTypes() << " got: " << msg;
             }
 
-            qCInfo(sdkConnection) << "[2/4] SDKConnection parsed with type: " << m_type << " connected with AppID:" << m_appID;
-
             emit appConnected(this);
 
         } else if (msg.startsWith("command=")) {

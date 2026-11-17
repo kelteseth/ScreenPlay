@@ -329,6 +329,19 @@ private slots:
         QVERIFY(exitedSpy.wait(5000));
     }
 
+    void process_stderr_keepsLevel()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QSignalSpy exitedSpy(widget.get(), &ScreenPlayExternalProcess::processExited);
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("test-widget-id. some.category: no window"));
+        const bool isWindows = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows;
+        QVERIFY(widget->startProcess(isWindows ? "cmd" : "sh", { isWindows ? "/c" : "-c", "echo Warning some.category: no window 1>&2" }));
+
+        QVERIFY(exitedSpy.wait(5000));
+    }
+
     void process_killedWhileClosing_isNotRestarted()
     {
         ProcessFixture f;
