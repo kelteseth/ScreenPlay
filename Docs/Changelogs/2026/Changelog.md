@@ -405,3 +405,14 @@ Period: 2026-01-01 – present
 - **Steamworks SDK 1.65**.
 - **chuck_tester 0.2** and **vcpkg** updated.
 - `steam_publish.py` shows the Steam Guard prompt, no longer prints the password and can use the saved steamcmd login.
+
+## [!122](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/122) Fix widgets restarting after sleep
+
+#### Fixed
+- **Widgets after sleep**: waking the PC no longer restarts healthy widgets. That left the old widget running and ended in a "failed to restart" popup. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **Hung widgets**: a widget that stops responding is closed before its replacement starts, so it no longer shows twice. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+
+#### Changed
+- **Start and restart errors say why**: when a wallpaper or widget quits, the error names the reason, such as "It could not be placed behind the desktop icons." or its error code. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **Logs**: messages from wallpapers and widgets keep their level and category in the app log and carry the content's title. Their stderr output is logged too, and widgets write their own log file from the start. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **Wallpapers and widgets are child processes** of the app, no longer detached. Only the Godot wallpaper on macOS still starts detached. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
