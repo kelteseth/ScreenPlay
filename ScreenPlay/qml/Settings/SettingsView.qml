@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import ScreenPlay
 import ScreenPlayCore
+import "qrc:/qt/qml/ScreenPlayCore/qml/InstantPopup.js" as InstantPopup
 
 Item {
     id: root
@@ -1458,9 +1459,28 @@ Item {
                         headline: qsTr("Logs")
                         description: qsTr("If your ScreenPlay missbehaves this is a good way to look for answers. This shows all logs and warning during runtime.")
                         buttonText: qsTr("Show Logs")
+                        secondaryButtonText: qsTr("Clear all logs")
+                        onSecondaryButtonPressed: {
+                            if (!App.settings.clearLogs())
+                                InstantPopup.openErrorPopup(root, qsTr("Some log files could not be deleted"))
+                        }
                         onButtonPressed: {
                             const logsPath = QCore.StandardPaths.writableLocation(QCore.StandardPaths.TempLocation) + "/ScreenPlay/Logs";
                             App.util.openFolderInExplorer(logsPath)
+                        }
+                    }
+
+                    SettingsHorizontalSeperator {}
+
+                    SettingsCheckbox {
+                        id: settingVerboseLogging
+
+                        objectName: "settingVerboseLogging"
+                        headline: qsTr("Detailed logs")
+                        description: qsTr("Writes much more into the logs. Turn this on when something does not work and you are asked for your logs. Wallpapers and widgets pick it up the next time they start.")
+                        isChecked: App.settings.verboseLogging
+                        onCheckboxChanged: function (checked) {
+                            App.settings.setVerboseLogging(checked)
                         }
                     }
 

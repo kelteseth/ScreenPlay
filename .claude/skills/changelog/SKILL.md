@@ -149,9 +149,21 @@ the changelog. Fill the template (`.gitlab/merge_request_templates/MergeRequest.
 - **Summary** — two sentences on why the MR exists, then at most six one-line
   highlights. A highlight names the change, not how it was built.
 - **Review focus** — where a reviewer's attention pays off: risky paths,
-  platforms nobody tested on, behaviour that changed on purpose.
-- **Testing** — what ran and what did not, including known failures.
+  platforms nobody tested on, behaviour that changed on purpose. At most four
+  one-line bullets.
+- **Testing** — what ran and what did not, including known failures. Two or
+  three lines, no test counts and no list of what each test covers.
 - **Changelog** — a link to the `!NNN` section, never a copy of it.
+- **Leave out the Contributor Agreement section** of the template. It is for
+  outside contributors. Leave out **Related Issues** too when there is none.
+
+**Write it like the commit messages: plain, short, human.** The whole
+description fits on one screen. One short sentence per bullet, in the words a
+user or reviewer would say, with no bold lead-ins, no function names unless a
+reviewer has to open that function, and no explanation of how something works.
+"Wallpapers and widgets have no log file of their own" is right;
+"`ScreenPlaySDK::messageHandler` sends a message to the app and only falls back
+to the previous handler when it could not be sent" is the commit's job.
 
 Keep it current as the branch moves: when the changelog section changes in a
 way a highlight no longer matches, update the description too

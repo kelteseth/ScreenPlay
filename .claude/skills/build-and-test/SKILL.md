@@ -83,25 +83,27 @@ tail -3 "$TMP/tst_timeline.txt"
 
 ## 3. Runtime logs
 
-Every process writes its own log file:
+The manager writes the only log file. Wallpapers and widgets have none:
 
 - **Windows/Linux:** `%TEMP%/ScreenPlay/Logs/` (`$TMP/ScreenPlay/Logs/` in bash)
 - **macOS:** `<CacheLocation>/Logs/`
 
 ```
 <yy-MM-dd>-ScreenPlay-<n>.log
-<yy-MM-dd>-ScreenPlayWallpaper_<appID>-<n>.log
-<yy-MM-dd>-ScreenPlayWidget_<appID>-<n>.log
 ```
 
 ```bash
 ls -t "$TMP/ScreenPlay/Logs" | head
 ```
 
-Wallpaper and widget output is also forwarded to the manager's log as
-`redirectedLog` while the SDK connection is up. A crash before the connection
-exists is only in the child's own file, so check that one when a wallpaper
-"silently vanishes".
+Wallpaper and widget output is in that file, tagged `[<title> <appID>]`. It
+arrives as `redirectedLog` frames while the SDK connection is up, and through
+stderr before it exists or after it is gone, so a wallpaper that "silently
+vanishes" is in there too. Run on their own they log to the console.
+
+Deploy builds log no debug messages. Settings → "Detailed logs" turns them on
+(wallpapers and widgets pick it up on their next start), and so does
+`QT_LOGGING_RULES`.
 
 ## 4. UI tests with chuck_tester
 

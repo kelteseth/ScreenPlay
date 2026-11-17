@@ -5,6 +5,7 @@
 #include "ScreenPlayCore/util.h"
 #include <QCoro/QCoroSignal>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QString>
 #include <QStringList>
@@ -237,10 +238,6 @@ std::expected<bool, ScreenPlayTimelineManager::TimelineManagerError> ScreenPlayT
     newTimelineSection->relativePosition = m_util.calculateRelativePosition(effectiveEndTime);
     newTimelineSection->index = m_wallpaperTimelineSectionsList.length();
     newTimelineSection->identifier = m_util.generateRandomString(4);
-
-    qCInfo(screenPlayTimelineManager) << newTimelineSection->index
-                                      << newTimelineSection->startTime
-                                      << newTimelineSection->endTime;
 
     auto initResult = newTimelineSection->init(timelineObj.value("wallpaper").toArray());
     if (!initResult.has_value()) {
@@ -1277,39 +1274,65 @@ void ScreenPlayTimelineManager::setWallpaperFpsLimit(const int fps)
     }
 }
 
+/*!
+    \brief Logs the day as a bar with one cell per half hour, \c ▼ marking now,
+    followed by every section and the wallpaper of each monitor. Called after
+    most operations, so an unchanged timeline is not printed again.
+*/
 void ScreenPlayTimelineManager::printTimelines() const
 {
-    QString out = "\n";
-    QTime currentTime = QTime::currentTime();
+    if (!screenPlayTimelineManager().isDebugEnabled())
+        return;
+
+    static constexpr int columns = 48;
+    static constexpr int msecsPerColumn = 24 * 60 * 60 * 1000 / columns;
+    const auto columnOf = [](const QTime& time) {
+        return std::clamp(qRound(time.msecsSinceStartOfDay() / double(msecsPerColumn)), 0, columns);
+    };
+    const QTime currentTime = QTime::currentTime();
+
+    QString hours;
+    for (int hour = 0; hour <= 24; hour += 3)
+        hours += QString::number(hour).rightJustified(2, '0').leftJustified(6);
+
+    QString bar(columns, QChar(u'─'));
+    QString labels(columns, ' ');
+    QString details;
     for (const std::shared_ptr<WallpaperTimelineSection>& timeline : m_wallpaperTimelineSectionsList) {
-        QString runningIndicator = timeline->containsTime(currentTime) ? "🟢" : "🔴";
-        out += runningIndicator + " Timeline: " + QString::number(timeline->index) + ": "
-            + timeline->identifier + "\t"
-            + QString::number(timeline->relativePosition) + "\t"
-            + QVariant::fromValue(timeline->state).toString() + "\n";
+        const int start = columnOf(timeline->startTime);
+        const int labelWidth = qMax(0, columnOf(timeline->endTime) - start - 1);
+        if (start > 0 && start < columns)
+            bar[start] = QChar(u'┼');
+        const QString name = "#" + QString::number(timeline->index) + " " + timeline->identifier;
+        labels.replace(start + 1, labelWidth, name.left(labelWidth).leftJustified(labelWidth));
 
-        if (timeline->wallpaperList.size() > 0) {
-            for (const auto& wallpaper : timeline->wallpaperList) {
-                const QString ptr = QString::number(reinterpret_cast<quintptr>(wallpaper.get()), 16);
-                out += "   └─ 🖼️ ACTIVE WALLPAPER -> Monitor " + QString::number(wallpaper->monitors().first())
-                    + " " + QVariant::fromValue(wallpaper->state()).toString() + "\t\t"
-                    + "0x" + ptr
-                    + " - " + wallpaper->absolutePath() + "\n";
-            }
-        }
-        const auto wallpaperDataList = timeline->wallpaperData();
-        out += "wallpaper data count: " + QString::number(wallpaperDataList.size())
-            + " start: " + timeline->startTime.toString() + " "
-            + " end: " + timeline->endTime.toString() + "\n";
+        details += QString(timeline->containsTime(currentTime) ? "▶ " : "  ") + name.leftJustified(8)
+            + "  " + timeline->startTime.toString("HH:mm") + "-" + timeline->endTime.toString("HH:mm")
+            + "  " + QVariant::fromValue(timeline->state).toString() + "\n";
 
-        if (!wallpaperDataList.empty()) {
-            for (const auto& wallpaperData : wallpaperDataList) {
-                out += "   └─ 💾 WALLPAPER DATA   -> Monitor " + QString::number(wallpaperData.monitors().first()) + "\t\t"
-                    + " - " + wallpaperData.absolutePath() + "\n";
-            }
+        for (const auto& wallpaperData : timeline->wallpaperData()) {
+            const auto running = std::ranges::find_if(timeline->wallpaperList, [&wallpaperData](const auto& wallpaper) {
+                return wallpaper->monitors() == wallpaperData.monitors();
+            });
+            QStringList monitors;
+            for (const int monitor : wallpaperData.monitors())
+                monitors.append(QString::number(monitor));
+            const QString state = running == timeline->wallpaperList.end()
+                ? QString("not running")
+                : QVariant::fromValue((*running)->state()).toString();
+            details += "      M" + monitors.join(',') + "  "
+                + QFileInfo(wallpaperData.absolutePath()).fileName().leftJustified(24) + "  " + state + "\n";
         }
     }
-    qCDebug(screenPlayTimelineManager).noquote() << out;
+    bar[qMin(columnOf(currentTime), columns - 1)] = QChar(u'▼');
+    while (labels.endsWith(' '))
+        labels.chop(1);
+
+    const QString body = "  " + hours.trimmed() + "\n  ├" + bar + "┤\n   " + labels + "\n" + details;
+    if (body == m_lastPrintedTimelines)
+        return;
+    m_lastPrintedTimelines = body;
+    qCDebug(screenPlayTimelineManager).noquote() << "Timeline at" << currentTime.toString("HH:mm") + "\n" + body.chopped(1);
 }
 
 /*!
@@ -1806,11 +1829,13 @@ QCoro::Task<Result> ScreenPlayTimelineManager::startWallpaper(std::shared_ptr<Sc
     if (screenPlayWallpaper->processState() != ProcessManager::ProcessState::Running) {
         screenPlayWallpaper->setState(ScreenPlayEnums::AppState::StartingFailed);
         setMonitorModelAppState(screenPlayWallpaper->monitors(), ScreenPlayEnums::AppState::StartingFailed);
+        const QString reason = screenPlayWallpaper->exitReason();
         co_return Result { false, { },
             QString("Wallpaper process %1 exited after %2 ms before connecting: %3")
-                .arg(screenPlayWallpaper->processID())
-                .arg(elapsed.elapsed())
-                .arg(screenPlayWallpaper->absolutePath()) };
+                    .arg(screenPlayWallpaper->processID())
+                    .arg(elapsed.elapsed())
+                    .arg(screenPlayWallpaper->absolutePath())
+                + (reason.isEmpty() ? QString() : " " + reason) };
     }
 
     // The process is alive but never connected (hung)

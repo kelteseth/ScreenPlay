@@ -147,6 +147,7 @@ private:
 
     // We use a 24 hour system
     const QString m_timelineTimeFormat = "hh:mm:ss";
+    mutable QString m_lastPrintedTimelines;
     QTimer m_contentTimer;
     int m_contentTimerSuspendCount { 0 };
     std::shared_ptr<GlobalVariables> m_globalVariables;

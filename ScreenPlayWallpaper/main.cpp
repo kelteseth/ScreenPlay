@@ -41,7 +41,7 @@ int main(int argc, char* argv[])
 
     QCoreApplication::setApplicationName("ScreenPlayWallpaper");
     QCoreApplication::setApplicationVersion("1.0.0");
-    std::unique_ptr<const ScreenPlayCore::LoggingHandler> logging;
+    ScreenPlayCore::LoggingHandler::installForChildProcess();
 
     // If we start with only one argument (app path)
     // It means we want to test a single wallpaper
@@ -151,7 +151,6 @@ int main(int argc, char* argv[])
     QString reapplySpacesValue = parser.value(reapplySpacesOption);
 
     ScreenPlay::Util util;
-    logging = std::make_unique<const ScreenPlayCore::LoggingHandler>("ScreenPlayWallpaper_" + parser.value(appIDOption));
 
     // Initialize Sentry for crash reporting if anonymousTelemetry is enabled
     bool enableTelemetry = false;
@@ -360,6 +359,5 @@ int main(int argc, char* argv[])
         sentry_close();
     }
 #endif
-    logging.reset();
     return status;
 }

@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUrl>
+#include <cstdio>
 #include <fmt/color.h>
 #include <iostream>
 
@@ -30,6 +31,7 @@ Q_LOGGING_CATEGORY(coreLogging, "screenplay.core.logging")
 
 namespace ScreenPlayCore {
 QString LoggingHandler::m_logFileName;
+bool LoggingHandler::s_verbose = false;
 
 LoggingHandler::LoggingHandler(const QString& logFileName)
     : QObject()
@@ -43,10 +45,10 @@ LoggingHandler::LoggingHandler(const QString& logFileName)
         // QtCreator has issues with fmt prints
         // https://bugreports.qt.io/browse/QTCREATORBUG-3994
         setvbuf(stdout, NULL, _IONBF, 0);
-        qCInfo(coreLogging) << "Setting setvbuf(stdout, NULL, _IONBF, 0); This unbuffered output causes crashes in release with threaded fmt!";
     }
 #endif
 
+    QLoggingCategory::setFilterRules(filterRules());
     if (SCREENPLAY_DEPLOY_VERSION) {
         qSetMessagePattern("[%{time dd.MM.yyyy h:mm:ss.zzz} %{if-debug}Debug%{endif}%{if-info}Info%{endif}%{if-warning}Warning%{endif}%{if-critical}Critical%{endif}%{if-fatal}Fatal%{endif}] %{file}:%{line} - %{message}");
     } else {
@@ -65,6 +67,49 @@ LoggingHandler::LoggingHandler(const QString& logFileName)
         qCCritical(coreLogging) << started.error();
 
     removeOldLogFiles();
+}
+
+/*!
+    \brief Sets which messages are logged. Deploy builds log no debug messages;
+    \a verbose is the override from the settings that turns them back on, apart
+    from the traffic categories, which can contain passwords. QT_LOGGING_RULES
+    is applied after this, so it still wins for a single run.
+ */
+void LoggingHandler::setVerbose(bool verbose)
+{
+    s_verbose = verbose;
+    QLoggingCategory::setFilterRules(filterRules());
+}
+
+bool LoggingHandler::verbose()
+{
+    return s_verbose;
+}
+
+QString LoggingHandler::filterRules()
+{
+    QStringList rules;
+    if (SCREENPLAY_DEPLOY_VERSION)
+        rules.append("*.debug=false");
+    if (s_verbose)
+        rules.append({ "screenplay.*.debug=true", "default.debug=true", "qml.debug=true", "*.traffic.debug=false" });
+    return rules.join('\n');
+}
+
+/*!
+    \brief For wallpaper and widget processes, which have no log file of their
+    own: ScreenPlaySDK sends their messages to the main app, and whatever is
+    logged while they are not connected goes to stderr, which the main app
+    reads as well. Started on their own they simply log to the console.
+ */
+void LoggingHandler::installForChildProcess()
+{
+    QLoggingCategory::setFilterRules(filterRules());
+    qInstallMessageHandler([](QtMsgType type, const QMessageLogContext& context, const QString& message) {
+        const QByteArray line = (toString(type) + " " + QString(context.category) + ": " + message).toUtf8();
+        std::fprintf(stderr, "%s\n", line.constData());
+        std::fflush(stderr);
+    });
 }
 
 LoggingHandler::~LoggingHandler()
@@ -130,7 +175,7 @@ QString LoggingHandler::logDirectoryPath()
 
 /*!
     \brief Deletes log files nothing has written to for 30 days, so they do not
-    pile up. Every process writes its own files, so each one cleans up on start.
+    pile up.
  */
 void LoggingHandler::removeOldLogFiles()
 {
@@ -143,6 +188,26 @@ void LoggingHandler::removeOldLogFiles()
         if (!QFile::remove(fileInfo.absoluteFilePath()) && QFile::exists(fileInfo.absoluteFilePath()))
             qCWarning(coreLogging) << "Unable to remove old log file" << fileInfo.absoluteFilePath();
     }
+}
+
+/*!
+    \brief Deletes every log file and empties the one in use. Returns \c false
+    if a file could not be removed.
+ */
+bool LoggingHandler::clearLogs()
+{
+    const auto lock = std::lock_guard(logFileMutex());
+    bool cleared = true;
+    const QString current = QFileInfo(logFile().fileName()).absoluteFilePath();
+    const QFileInfoList logFiles = QDir(logDirectoryPath()).entryInfoList({ "*.log" }, QDir::Files);
+    for (const QFileInfo& fileInfo : logFiles) {
+        if (fileInfo.absoluteFilePath() == current)
+            continue;
+        cleared = QFile::remove(fileInfo.absoluteFilePath()) && cleared;
+    }
+    if (logFile().isOpen())
+        cleared = logFile().resize(0) && cleared;
+    return cleared;
 }
 
 std::mutex& LoggingHandler::logFileMutex()
@@ -292,13 +357,10 @@ void LoggingHandler::writeToConsole(QtMsgType type, const QMessageLogContext& co
                 line,
                 message.toStdString());
         } else {
-            // Create std::string versions before formatting to avoid potential conversion issues
-            std::string fileStr;
-            if (context.file) {
-                fileStr = QString::fromUtf8(context.file).toStdString();
-            } else {
-                fileStr = "unknown";
-            }
+            // Release builds carry no source location, so there is nothing to print.
+            std::string location;
+            if (context.file)
+                location = fmt::format("\n   Loc: [{}:{}]", context.file, line);
 
             const auto nowStr = now.toStdString();
             const auto typeStr = typeIndicator.toStdString();
@@ -307,21 +369,19 @@ void LoggingHandler::writeToConsole(QtMsgType type, const QMessageLogContext& co
 
             if (!category.isEmpty()) {
                 fmt::print(
-                    "[{}] {}.{} - {}\n   Loc: [{}:{}]\n",
+                    "[{}] {}.{} - {}{}\n",
                     fmt::styled(nowStr, fmt::emphasis::bold),
                     categoryStr,
                     fmt::styled(typeStr, fg(color)),
                     msgStr,
-                    fileStr,
-                    line);
+                    location);
             } else {
                 fmt::print(
-                    "[{}] {} - {}\n   Loc: [{}:{}]\n",
+                    "[{}] {} - {}{}\n",
                     fmt::styled(nowStr, fmt::emphasis::bold),
                     fmt::styled(typeStr, fg(color)),
                     msgStr,
-                    fileStr,
-                    line);
+                    location);
             }
         }
     } catch (const std::exception& e) {

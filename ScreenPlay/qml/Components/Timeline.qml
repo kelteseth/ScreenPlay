@@ -49,7 +49,6 @@ Control {
     }
 
     function reset(): void {
-        timeline.reset()
         timeline.load()
         root.ready()
     }
@@ -132,7 +131,6 @@ Control {
         }
 
         function reset(): void {
-            console.warn(LoggingCategories.timeline, "⚠️ RESET")
             removeAll()
             let initialSectionsList = App.screenPlayManager.timelineSections()
             initialSectionsList.sort(function (a, b) {
@@ -178,10 +176,8 @@ Control {
         }
 
         function removeAll(): void {
-            console.debug(LoggingCategories.timeline, "removeAll", timeline.sectionsList.length)
             for (var i = 0; i < timeline.sectionsList.length; i++) {
                 // ORDER is important here! Destory the children first
-                console.debug(LoggingCategories.timeline, "remove index ", i)
                 let section = timeline.sectionsList[i]
                 section.lineHandle.destroy()
                 section.lineIndicator.destroy()
@@ -197,11 +193,9 @@ Control {
         // user can never delete it. It only gets "pushed" further
         // to the right, by decreasing its size.
         function addSection(identifier: string, stopPosition: real): int {
-            console.debug(LoggingCategories.timeline, "stopPosition", stopPosition)
 
             // Make sure to limit float precision
             const fixedStopPosition = stopPosition
-            console.debug(LoggingCategories.timeline, "addSection at: ", fixedStopPosition)
             if (stopPosition < 0 || fixedStopPosition > 1) {
                 console.error(LoggingCategories.timeline, "Invalid position:", fixedStopPosition)
                 return -1
@@ -220,7 +214,6 @@ Control {
                 return a.relativeLinePosition - b.relativeLinePosition
             })
             const index = timeline.sectionsList.indexOf(sectionObject)
-            console.debug(LoggingCategories.timeline, "Addsection:", index)
             createSection(index, fixedStopPosition, sectionObject, identifier)
             updatePositions()
             return index
@@ -242,8 +235,6 @@ Control {
         }
 
         function createSection(index: int, stopPosition: real, section: TimelineSection, identifier: string): void {
-            console.debug(LoggingCategories.timeline, "Adding at:", index, stopPosition, identifier)
-
             let haComponent = Qt.createComponent("LineHandle.qml")
             if (haComponent.status === Component.Error) {
                 console.assert(LoggingCategories.timeline, haComponent.errorString())
@@ -310,7 +301,6 @@ Control {
             updatePositions()
             const section = sectionFromHandle(lineHandle)
             if (section === null) {
-                console.debug(LoggingCategories.timeline, lineHandle.relativePosition)
                 console.error(LoggingCategories.timeline, "Unable to match handle to section list")
                 return
             }
@@ -322,7 +312,6 @@ Control {
         }
 
         function lineIndicatorSelected(selectedTimelineIndex: int): void {
-            console.debug(LoggingCategories.timeline, "selectedTimelineIndex:", selectedTimelineIndex, "section cout: ", timeline.sectionsList.length)
             for (var i = 0; i < timeline.sectionsList.length; i++) {
                 const enableTimeline = (i === selectedTimelineIndex)
                 timeline.sectionsList[i].lineIndicator.selected = enableTimeline
@@ -345,12 +334,10 @@ Control {
                 timeline.sectionsList[i].lineHandle.objectName = root.objectNamePrefix + "Handle" + i
                 timeline.sectionsList[i].lineIndicator.objectName = root.objectNamePrefix + "Indicator" + i
                 timeline.sectionsList[i].lineIndicator.objectNamePrefix = root.objectNamePrefix
-                //console.debug("updateIndicatorIndexes:", timeline.sectionsList[i].index, timeline.sectionsList[i].relativeLinePosition)
             }
         }
 
         function removeSection(index: int): void {
-            console.debug(LoggingCategories.timeline, "removeSection", index, "sectionsList:", JSON.stringify(timeline.sectionsList.map(s => s.relativeLinePosition)))
             const isLast = index === timeline.sectionsList.length - 1
             if (isLast)
                 return
@@ -447,7 +434,6 @@ Control {
         function updateIndicatorPositions(): void {
             for (var i = 0; i < timeline.sectionsList.length; i++) {
                 const lineIndicator = timeline.sectionsList[i].lineIndicator
-                //console.debug(i, lineIndicator.x, lineIndicator.width, timeline.sectionsList[i].relativeLinePosition)
                 const handle = timeline.sectionsList[i].lineHandle
                 // Left edge = this section's left drag bound (previous handle
                 // + minGap) converted to pixels; right edge = this handle's x.
@@ -665,7 +651,6 @@ Control {
                 top: parent.top
             }
             onClicked: {
-                console.log(LoggingCategories.timeline, "resetting", btnReset.resetting)
                 btnReset.resetting = true
                 App.screenPlayManager.removeAllRunningWallpapers().then(result => {
                     if (!result.success) {

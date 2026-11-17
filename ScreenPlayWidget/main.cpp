@@ -79,7 +79,7 @@ int main(int argc, char* argv[])
 
     QGuiApplication app(argc, argv);
 
-    std::unique_ptr<const ScreenPlayCore::LoggingHandler> logging;
+    ScreenPlayCore::LoggingHandler::installForChildProcess();
 
     QStringList argumentList;
 
@@ -267,13 +267,11 @@ int main(int argc, char* argv[])
 #if defined(Q_OS_MACOS)
     MacUtils::showDockIcon(false);
 #endif
-    logging = std::make_unique<const ScreenPlayCore::LoggingHandler>("ScreenPlayWidget_" + appID);
     const int status = app.exec();
 #if defined(Q_OS_WIN)
     if (enableTelemetry) {
         sentry_close();
     }
 #endif
-    logging.reset();
     return status;
 }

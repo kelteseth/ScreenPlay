@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QObject>
 #include <QProcess>
@@ -9,6 +10,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <memory>
+#include <optional>
 
 #include "ScreenPlay/globalvariables.h"
 #include "ScreenPlay/installedcontentdata.h"
@@ -40,7 +42,7 @@ public:
         const InstalledContentData& contentData,
         QObject* parent = nullptr);
 
-    virtual ~ScreenPlayExternalProcess() = default;
+    virtual ~ScreenPlayExternalProcess();
 
     virtual bool start() = 0;
     virtual QCoro::Task<Result> close() = 0;
@@ -49,16 +51,26 @@ public:
     std::shared_ptr<ProjectSettingsListModel> getProjectSettingsListModel() { return m_projectSettingsListModel; }
 
     /*!
-        \brief Force-kills the detached process via the OS and stops all
+        \brief Force-kills the process via the OS and stops all
                monitoring timers. Last-resort cleanup when the cooperative
                quit-command path failed or the process never connected.
                Returns true when the process is gone afterwards.
     */
     bool terminate();
 
-    // Live OS state of the detached process. InvalidPID until start() has
-    // assigned m_processID.
+    // Live OS state of the process. InvalidPID until start() has assigned
+    // m_processID.
     ProcessManager::ProcessState processState() const { return m_processManager.getProcessState(m_processID); }
+
+    // Exit code of the last run. Empty while it runs, and for a process that
+    // was not started through startProcess().
+    std::optional<int> exitCode() const { return m_exitCode; }
+
+    /*!
+        \brief Why the last run ended, as a sentence for the user. Empty when
+               it is still running or closed without an error.
+    */
+    virtual QString exitReason() const;
 
     // Sends a JSON frame to the process. Returns false when it is not
     // connected (yet).
@@ -102,14 +114,12 @@ signals:
     void restartFailed(const QString& appID, const QString& message);
 
     /*!
-        \brief Emitted once when the detached process is no longer running.
+        \brief Emitted once when the process is no longer running.
 
-        Detached processes give us no QProcess::finished, so this is currently
-        driven by a short PID poll that only runs in the two windows where
-        somebody is waiting for it (launching and closing). It exists so
-        callers can co_await a process dying instead of polling themselves -
-        replacing the poll with an OS-level notification (QWinEventNotifier on
-        the process HANDLE, pidfd, kqueue) changes nothing above this class.
+        A process started through startProcess() reports this itself. One that
+        had to be started detached (the Godot wallpaper on macOS, launched
+        through \c open) is polled by PID instead, while somebody waits for it
+        to start or to close.
     */
     void processExited();
 
@@ -125,25 +135,27 @@ protected:
     virtual void handleProcessError(QProcess::ProcessError error);
 
     /*!
-        \brief Called on every m_pingAliveTimer timeout. Connected exactly
-               once in the constructor - subclasses must override instead of
-               connecting their own handler, otherwise setupSDKConnection()
-               (which runs again on every crash-restart) accumulates
-               duplicate handlers.
+        \brief Called on every m_pingAliveTimer timeout that fired on time.
+               Connected exactly once in the constructor - subclasses must
+               override instead of connecting their own handler, otherwise
+               setupSDKConnection() (which runs again on every crash-restart)
+               accumulates duplicate handlers.
 
         Base implementation: PID poll (wallpapers do not restart the timer,
         their ping frames are dropped). ScreenPlayWidget restarts the timer
-        on each received ping, so its override treats the timeout itself as
-        "no ping arrived" - dead or hung either way.
+        on each received ping, so its override sees the timeout as "no ping
+        arrived" and tells a dead process from a hung one.
     */
     virtual void onPingAliveTimeout();
 
+    // Every start of m_pingAliveTimer goes through here, so a late timeout
+    // can be told from one that fired on time.
+    void startPingAliveTimer();
+
     /*!
-        \brief Starts/stops the PID poll behind processExited(). Started by
-               start() so a process that dies before connecting is noticed,
-               stopped once the SDK connection is up (the ping timer takes
-               over liveness from there) and started again by close() to await
-               the exit.
+        \brief Starts/stops the PID poll behind processExited(). Only needed
+               for a process that was started detached; one started through
+               startProcess() reports its exit itself and is not polled.
     */
     void startProcessWatchdog();
     void stopProcessWatchdog();
@@ -162,10 +174,17 @@ protected:
 
         \return true if the restart was successful, false otherwise.
 
-        This method cleans up the existing process and attempts to start a new one.
+        This method kills the existing process and attempts to start a new one.
         If successful, it resets the retry count and updates the state.
     */
     virtual bool attemptRestart();
+
+    /*!
+        \brief Starts \a program as a child of this app and records its PID.
+               Not detached: only a child reports its exit code, and a
+               wallpaper or widget quits anyway once the app is gone.
+    */
+    bool startProcess(const QString& program, const QStringList& arguments);
 
     // "--tester-port <free port>" while the manager runs under chuck, else empty.
     QStringList testerArguments();
@@ -175,9 +194,11 @@ protected:
     std::shared_ptr<ProjectSettingsListModel> m_projectSettingsListModel;
 
     ProcessManager m_processManager;
-    QProcess m_process;
+    std::unique_ptr<QProcess> m_process = std::make_unique<QProcess>();
     quint16 m_testerPort { 0 };
     QTimer m_pingAliveTimer;
+    QElapsedTimer m_pingAliveElapsed;
+    QElapsedTimer m_startElapsed;
     QTimer m_restartDelayTimer;
     QTimer m_stabilityTimer;
     QTimer m_processWatchdog;
@@ -189,6 +210,8 @@ protected:
 
     bool m_isConnected { false };
     qint64 m_processID { 0 };
+    std::optional<int> m_exitCode;
+    QProcess::ExitStatus m_exitStatus { QProcess::NormalExit };
     int m_retryCount { 0 };
     bool m_isRestartingInProgress { false };
 
@@ -203,5 +226,14 @@ protected:
     static constexpr int PROCESS_WATCHDOG_INTERVAL_MS = 250;
     // How long a cooperative quit may take before the process is force-killed.
     static constexpr std::chrono::milliseconds QUIT_GRACE_PERIOD_MS { 7500 };
+    // A ping timeout that fires later than this was held up, see
+    // pingAliveTimerFired().
+    static constexpr int PING_ALIVE_MAX_DELAY_MS = 500;
+
+private:
+    void handleProcessGone();
+    void pingAliveTimerFired();
+    void logStandardError();
+    QString logName() const;
 };
 }

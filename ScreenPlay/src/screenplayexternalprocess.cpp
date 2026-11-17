@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 
 #include "ScreenPlay/screenplayexternalprocess.h"
+#include "ScreenPlayCore/logginghandler.h"
 #include "ScreenPlayCore/util.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <QProcessEnvironment>
 #include <QTcpServer>
+
+using namespace Qt::StringLiterals;
 
 Q_LOGGING_CATEGORY(screenPlayExternalProcess, "screenplay.screenplayexternalprocess")
 
@@ -22,10 +27,12 @@ ScreenPlayExternalProcess::ScreenPlayExternalProcess(
     , m_appID(appID)
     , m_contentData(contentData)
 {
-    QObject::connect(&m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+    QObject::connect(m_process.get(), QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
         this, &ScreenPlayExternalProcess::processExit);
-    QObject::connect(&m_process, &QProcess::errorOccurred,
+    QObject::connect(m_process.get(), &QProcess::errorOccurred,
         this, &ScreenPlayExternalProcess::handleProcessError);
+    QObject::connect(m_process.get(), &QProcess::readyReadStandardError,
+        this, &ScreenPlayExternalProcess::logStandardError);
 
     // Setup restart delay timer
     m_restartDelayTimer.setSingleShot(true);
@@ -69,9 +76,10 @@ ScreenPlayExternalProcess::ScreenPlayExternalProcess(
     // again on every crash-restart reconnect - connecting there accumulated
     // one duplicate handler per restart. Virtual so ScreenPlayWidget can
     // supply its no-ping semantics without a second connection.
-    QObject::connect(&m_pingAliveTimer, &QTimer::timeout, this, &ScreenPlayExternalProcess::onPingAliveTimeout);
+    m_pingAliveTimer.setInterval(GlobalVariables::contentPingAliveIntervalMS);
+    QObject::connect(&m_pingAliveTimer, &QTimer::timeout, this, &ScreenPlayExternalProcess::pingAliveTimerFired);
 
-    // Detached processes never deliver QProcess::finished, so process death is
+    // A detached process never delivers QProcess::finished, so its death is
     // polled - but only while start()/close() are waiting for it, and in one
     // place instead of once per caller.
     m_processWatchdog.setInterval(PROCESS_WATCHDOG_INTERVAL_MS);
@@ -81,30 +89,162 @@ ScreenPlayExternalProcess::ScreenPlayExternalProcess(
 
         m_processWatchdog.stop();
         qCInfo(screenPlayExternalProcess) << "Process" << m_processID << "of" << m_appID << "has exited";
-        emit processExited();
-
-        // Translate the raw fact into the state machine so callers can await a
-        // single signal instead of correlating two.
-        switch (m_state) {
-        case ScreenPlay::ScreenPlayEnums::AppState::Closing:
-            // The quit command was honoured.
-            setState(ScreenPlay::ScreenPlayEnums::AppState::ClosedGracefully);
-            break;
-        case ScreenPlay::ScreenPlayEnums::AppState::Starting:
-        case ScreenPlay::ScreenPlayEnums::AppState::NotSet:
-            // Died before it ever connected - a broken wallpaper, not a crash
-            // to restart.
-            setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
-            break;
-        default:
-            handleTimeoutOrCrash();
-            break;
-        }
+        handleProcessGone();
     });
+}
+
+/*!
+    \brief A process that was told to quit may still be fading out when its
+           owner is dropped. Destroying its QProcess would kill it mid-fade, so
+           it is handed to the application, which lets it finish and only
+           kills it if it overstays the grace period.
+*/
+ScreenPlayExternalProcess::~ScreenPlayExternalProcess()
+{
+    if (m_process->state() == QProcess::NotRunning)
+        return;
+    if (m_state != ScreenPlayEnums::AppState::Closing && m_state != ScreenPlayEnums::AppState::ClosedGracefully)
+        return;
+
+    QProcess* process = m_process.release();
+    process->disconnect(this);
+    process->setParent(QCoreApplication::instance());
+    QObject::connect(process, &QProcess::finished, process, &QObject::deleteLater);
+    QTimer::singleShot(QUIT_GRACE_PERIOD_MS, process, [process]() { process->kill(); });
+}
+
+bool ScreenPlayExternalProcess::startProcess(const QString& program, const QStringList& arguments)
+{
+    if (m_process->state() != QProcess::NotRunning) {
+        // The exit of the instance being replaced must not be taken for the
+        // exit of the new one.
+        const QSignalBlocker blocker(m_process.get());
+        m_process->kill();
+        if (!m_process->waitForFinished(3000)) {
+            qCCritical(screenPlayExternalProcess) << "Process" << m_processID << "of" << m_appID << "could not be stopped, not starting a second one";
+            return false;
+        }
+    }
+
+    m_exitCode.reset();
+    m_exitStatus = QProcess::NormalExit;
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    // The override from the settings has to reach the wallpaper or widget too.
+    if (ScreenPlayCore::LoggingHandler::verbose())
+        environment.insert("QT_LOGGING_RULES", ScreenPlayCore::LoggingHandler::filterRules().replace('\n', ';'));
+    m_process->setProcessEnvironment(environment);
+    m_process->setProgram(program);
+    m_process->setArguments(arguments);
+    // Nobody reads stdout: it only repeats what the process writes to its own
+    // log file, and left as a pipe QProcess would keep all of it in memory.
+    // stderr stays a pipe and is drained by logStandardError().
+    m_process->setStandardInputFile(QProcess::nullDevice());
+    m_process->setStandardOutputFile(QProcess::nullDevice());
+    m_process->start();
+    if (!m_process->waitForStarted(5000)) {
+        qCCritical(screenPlayExternalProcess) << "Could not start" << program << "for" << m_appID << ":" << m_process->errorString();
+        return false;
+    }
+    setProcessID(m_process->processId());
+    m_startElapsed.start();
+    qCInfo(screenPlayExternalProcess).noquote() << "[" + logName() + "]" << "Started, pid" << m_processID;
+    qCDebug(screenPlayExternalProcess) << program << arguments;
+    return true;
+}
+
+/*!
+    \brief Writes what the process printed to stderr into the log of this app.
+           That is what a wallpaper or widget logs while it is not connected,
+           and everything that does not pass through Qt: a failed assert,
+           ffmpeg, the Godot wallpaper. A last line without a line break is
+           only logged once the process has exited.
+*/
+void ScreenPlayExternalProcess::logStandardError()
+{
+    m_process->setReadChannel(QProcess::StandardError);
+    const bool exited = m_process->state() == QProcess::NotRunning;
+    while (m_process->canReadLine() || (exited && m_process->bytesAvailable() > 0)) {
+        QString line = QString::fromLocal8Bit(m_process->readLine().trimmed());
+        if (line.isEmpty())
+            continue;
+        // A wallpaper or widget that is not connected logs to stderr and
+        // starts every message with its level.
+        QtMsgType type = QtInfoMsg;
+        const std::pair<QLatin1StringView, QtMsgType> levels[] = {
+            { "Debug "_L1, QtDebugMsg }, { "Info "_L1, QtInfoMsg }, { "Warning "_L1, QtWarningMsg },
+            { "Critical "_L1, QtCriticalMsg }, { "Fatal "_L1, QtCriticalMsg }
+        };
+        for (const auto& [prefix, level] : levels) {
+            if (line.startsWith(prefix)) {
+                type = level;
+                line.remove(0, prefix.size());
+                break;
+            }
+        }
+        const QString message = "[" + logName() + "] " + line;
+        const QMessageLogger logger(nullptr, 0, nullptr, screenPlayExternalProcess().categoryName());
+        if (type == QtDebugMsg)
+            logger.debug().noquote() << message;
+        else if (type == QtWarningMsg)
+            logger.warning().noquote() << message;
+        else if (type == QtCriticalMsg)
+            logger.critical().noquote() << message;
+        else
+            logger.info().noquote() << message;
+    }
+}
+
+/*!
+    \brief What log lines of this process are tagged with: the title of the
+           content, or its folder if it has none, and the appID.
+*/
+QString ScreenPlayExternalProcess::logName() const
+{
+    const QString name = m_contentData.title().isEmpty()
+        ? QFileInfo(m_contentData.absolutePath()).fileName()
+        : m_contentData.title();
+    return name.isEmpty() ? m_appID : name + " " + m_appID;
+}
+
+/*!
+    \brief Translates "the process is gone" into the state machine, so callers
+           can await a single state change instead of correlating two signals.
+*/
+void ScreenPlayExternalProcess::handleProcessGone()
+{
+    emit processExited();
+
+    const bool neverConnected = m_state == ScreenPlayEnums::AppState::Starting
+        || (m_state == ScreenPlayEnums::AppState::NotSet && !m_isConnected);
+
+    if (m_state == ScreenPlayEnums::AppState::Closing) {
+        // The quit command was honoured.
+        setState(ScreenPlayEnums::AppState::ClosedGracefully);
+    } else if (neverConnected) {
+        // Died before it ever connected - broken content, not a crash to
+        // restart.
+        setState(ScreenPlayEnums::AppState::StartingFailed);
+    } else {
+        handleTimeoutOrCrash();
+    }
+}
+
+QString ScreenPlayExternalProcess::exitReason() const
+{
+    if (!m_exitCode.has_value())
+        return { };
+    if (m_exitStatus == QProcess::CrashExit)
+        return tr("It crashed (code %1).").arg(m_exitCode.value());
+    if (m_exitCode.value() == 0)
+        return { };
+    return tr("It closed with error code %1.").arg(m_exitCode.value());
 }
 
 void ScreenPlayExternalProcess::startProcessWatchdog()
 {
+    // A process started through startProcess() reports its own exit.
+    if (m_process->state() != QProcess::NotRunning)
+        return;
     if (m_processID > 0)
         m_processWatchdog.start();
 }
@@ -112,6 +252,27 @@ void ScreenPlayExternalProcess::startProcessWatchdog()
 void ScreenPlayExternalProcess::stopProcessWatchdog()
 {
     m_processWatchdog.stop();
+}
+
+void ScreenPlayExternalProcess::startPingAliveTimer()
+{
+    m_pingAliveElapsed.start();
+    m_pingAliveTimer.start();
+}
+
+/*!
+    \brief A timeout only says "no ping arrived" if this app was listening the
+           whole interval. When the PC wakes from sleep, or the event loop was
+           blocked, the timer fires late and before the pings that are waiting
+           could be read. Such a timeout proves nothing and is dropped; the
+           timer keeps running and the next one counts again.
+*/
+void ScreenPlayExternalProcess::pingAliveTimerFired()
+{
+    const qint64 elapsed = m_pingAliveElapsed.restart();
+    if (elapsed > m_pingAliveTimer.interval() + PING_ALIVE_MAX_DELAY_MS)
+        return;
+    onPingAliveTimeout();
 }
 
 void ScreenPlayExternalProcess::onPingAliveTimeout()
@@ -156,16 +317,24 @@ bool ScreenPlayExternalProcess::terminate()
 void ScreenPlayExternalProcess::setSDKConnection(std::unique_ptr<SDKConnection> connection)
 {
     m_connection = std::move(connection);
+    m_connection->setLogName(logName());
     setIsConnected(true);
 
     // Connected: liveness is the ping timer's job from here on.
     stopProcessWatchdog();
 
+    // One line per process and tagged with its name: several processes
+    // connect at the same time, so numbered steps interleave.
+    QString connected = "[" + logName() + "] Connected";
+    if (m_startElapsed.isValid())
+        connected += " after " + QString::number(m_startElapsed.elapsed()) + " ms";
+    if (m_retryCount > 0)
+        connected += ", restart attempt " + QString::number(m_retryCount);
+    qCInfo(screenPlayExternalProcess).noquote() << connected;
+
     // Don't reset retry count immediately - start stability timer instead
-    if (m_retryCount > 0) {
-        qCInfo(screenPlayExternalProcess) << "Connection established for" << m_appID << "after" << m_retryCount << "restart attempts, starting stability timer";
+    if (m_retryCount > 0)
         m_stabilityTimer.start(STABILITY_PERIOD_MS);
-    }
     m_isRestartingInProgress = false;
 
     setupSDKConnection();
@@ -195,7 +364,7 @@ void ScreenPlayExternalProcess::setupSDKConnection()
     // connected once in the constructor.
     QTimer::singleShot(1000, this, [this]() {
         if (m_connection)
-            m_pingAliveTimer.start(GlobalVariables::contentPingAliveIntervalMS);
+            startPingAliveTimer();
     });
 }
 
@@ -209,9 +378,9 @@ void ScreenPlayExternalProcess::handleProcessError(QProcess::ProcessError error)
         setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
         break;
     case QProcess::Crashed:
+        // QProcess::finished follows and does the state handling. Doing it
+        // here too would restart a process that was killed while closing.
         qCCritical(screenPlayExternalProcess) << "Process crashed for app" << m_appID;
-        setState(ScreenPlay::ScreenPlayEnums::AppState::Crashed);
-        handleTimeoutOrCrash();
         break;
     case QProcess::Timedout:
         qCWarning(screenPlayExternalProcess) << "Process timeout for app" << m_appID;
@@ -229,17 +398,17 @@ void ScreenPlayExternalProcess::handleProcessError(QProcess::ProcessError error)
 
 void ScreenPlayExternalProcess::processExit(int exitCode, QProcess::ExitStatus exitStatus)
 {
-    if (exitCode != 0) {
-        qCCritical(screenPlayExternalProcess) << "ERROR: App closed with appID:" << m_appID << "EXIT CODE:" << exitCode << exitStatus;
-        setState(ScreenPlay::ScreenPlayEnums::AppState::Crashed);
-        // Only attempt restart if we're not in a closing state
-        if (m_state != ScreenPlay::ScreenPlayEnums::AppState::Closing && m_state != ScreenPlay::ScreenPlayEnums::AppState::ClosingFailed) {
-            handleTimeoutOrCrash();
-        }
-        return;
+    m_processWatchdog.stop();
+    m_exitCode = exitCode;
+    m_exitStatus = exitStatus;
+    logStandardError();
+
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
+        qCWarning(screenPlayExternalProcess) << "Process" << m_processID << "of" << m_appID << "exited with code" << exitCode << exitStatus << exitReason();
+    } else {
+        qCInfo(screenPlayExternalProcess) << "Process" << m_processID << "of" << m_appID << "has exited";
     }
-    setState(ScreenPlay::ScreenPlayEnums::AppState::ClosedGracefully);
-    qCDebug(screenPlayExternalProcess) << "App closed with appID:" << m_appID;
+    handleProcessGone();
 }
 
 void ScreenPlayExternalProcess::setAppID(QString appID)
@@ -313,6 +482,8 @@ void ScreenPlayExternalProcess::handleTimeoutOrCrash()
                                .arg(contentTitle)
                                .arg(contentTypeStr)
                                .arg(MAX_RESTART_ATTEMPTS);
+        if (const QString reason = exitReason(); !reason.isEmpty())
+            errorMsg += " " + reason;
 
         qCCritical(screenPlayExternalProcess) << "Restart failed for" << m_appID << ":" << errorMsg;
         emit restartFailed(m_appID, errorMsg);
@@ -325,11 +496,9 @@ bool ScreenPlayExternalProcess::attemptRestart()
     m_retryCount++;
     qCInfo(screenPlayExternalProcess) << "Attempting to restart process for appID:" << m_appID << "- Attempt" << m_retryCount << "of" << MAX_RESTART_ATTEMPTS;
 
-    // Clean up existing process
-    if (m_process.state() != QProcess::NotRunning) {
-        m_process.kill();
-        m_process.waitForFinished(3000);
-    }
+    // A process that only lost its connection keeps running next to its
+    // replacement unless it is killed first.
+    terminate();
 
     // Reset connection state
     setIsConnected(false);

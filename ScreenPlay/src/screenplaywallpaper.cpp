@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "ScreenPlay/screenplaywallpaper.h"
+#include "ScreenPlayCore/exitcodes.h"
 #include "ScreenPlayCore/util.h"
 
 #include <QCoro/QCoroSignal>
@@ -219,6 +220,7 @@ bool ScreenPlayWallpaper::start()
 
     m_appArgumentsList = appArguments();
 
+    QString program = m_globalVariables->wallpaperExecutablePath().toString();
     if (m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper) {
         QString godotWallpaperPath = m_globalVariables->godotWallpaperExecutablePath().toLocalFile();
         // On macOS, we must launch the .app bundle via 'open -a' so that
@@ -246,9 +248,8 @@ bool ScreenPlayWallpaper::start()
             QStringList openArgs;
             openArgs << "-n" << "-a" << godotWallpaperPath << "--args" << m_appArgumentsList;
 
-            m_process.setProgram("open");
-            m_process.setArguments(openArgs);
-            const bool success = m_process.startDetached(&m_processID);
+            // open returns at once, so the wallpaper cannot be a child here.
+            const bool success = QProcess::startDetached("open", openArgs, QString(), &m_processID);
             emit processIDChanged(m_processID);
 
             qCInfo(screenPlayWallpaper) << "Starting Godot wallpaper via 'open -n -a' detached:" << (success ? "success" : "failed!") << godotWallpaperPath;
@@ -264,29 +265,37 @@ bool ScreenPlayWallpaper::start()
             setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
             return false;
         }
-        m_process.setProgram(godotWallpaperPath);
-    } else {
-        m_process.setProgram(m_globalVariables->wallpaperExecutablePath().toString());
+        program = godotWallpaperPath;
     }
 
     // The Godot wallpaper cannot link Qt and so has no tester server.
     const bool isGodot = m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper;
-    m_process.setArguments(isGodot ? m_appArgumentsList : m_appArgumentsList + testerArguments());
-    const bool success = m_process.startDetached(&m_processID);
-    emit processIDChanged(m_processID);
-
-    qCInfo(screenPlayWallpaper) << "Starting ScreenPlayWallpaper detached:" << (success ? "success" : "failed!") << m_process.program();
-    qCInfo(screenPlayWallpaper) << m_appArgumentsList;
+    const bool success = startProcess(program, isGodot ? m_appArgumentsList : m_appArgumentsList + testerArguments());
 
     if (!success) {
         setState(ScreenPlay::ScreenPlayEnums::AppState::StartingFailed);
         return false;
     }
-
-    // Watch the PID until the handshake arrives, so a wallpaper that dies
-    // while loading reports StartingFailed instead of being waited out.
-    startProcessWatchdog();
     return true;
+}
+
+QString ScreenPlayWallpaper::exitReason() const
+{
+    // The Godot wallpaper is not our executable and has its own exit codes.
+    const bool isGodot = m_wallpaperData.type() == ContentTypes::InstalledType::GodotWallpaper;
+    if (!m_exitCode.has_value() || m_exitStatus == QProcess::CrashExit || isGodot)
+        return ScreenPlayExternalProcess::exitReason();
+
+    switch (static_cast<WallpaperExit::Code>(m_exitCode.value())) {
+    case WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error:
+        return tr("It could not be placed behind the desktop icons.");
+    case WallpaperExit::Code::Invalid_Start_Windows_HandleError:
+        return tr("Its window could not be created.");
+    case WallpaperExit::Code::Invalid_Setup_ProjectParsingError:
+        return tr("Its project.json could not be read.");
+    default:
+        return ScreenPlayExternalProcess::exitReason();
+    }
 }
 
 QCoro::Task<Result> ScreenPlayWallpaper::close()
@@ -297,8 +306,8 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
 
     if (!m_connection) {
         // Never connected (still launching, or the connect timed out). The
-        // detached process may well be running - kill it, otherwise it keeps
-        // rendering forever with no owner.
+        // process may well be running - kill it, otherwise it keeps
+        // rendering with no owner.
         qCInfo(screenPlayWallpaper) << "Cannot request quit, wallpaper never connected - terminating process" << m_processID;
         if (!terminate()) {
             setState(ScreenPlayEnums::AppState::ClosingFailed);
@@ -315,9 +324,9 @@ QCoro::Task<Result> ScreenPlayWallpaper::close()
     }
 
     if (quitRequested) {
-        // The watchdog turns process exit into ClosedGracefully (we are in
-        // Closing), so wait for that one state change rather than polling.
-        // Check first: the process may already be gone.
+        // Process exit turns into ClosedGracefully (we are in Closing), so
+        // wait for that one state change rather than polling. Check first:
+        // the process may already be gone.
         startProcessWatchdog();
         while (m_state == ScreenPlayEnums::AppState::Closing
             && processState() == ProcessManager::ProcessState::Running) {
@@ -353,7 +362,6 @@ void ScreenPlayWallpaper::setupSDKConnection()
         return;
     }
 
-    qCInfo(screenPlayWallpaper) << "[4/4] SDKConnection (Wallpaper) saved!";
     setState(ScreenPlayEnums::AppState::Active);
     syncAllProperties();
 }

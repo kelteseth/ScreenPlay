@@ -262,6 +262,24 @@ private slots:
         QCOMPARE(pingSpy.count(), 1);
     }
 
+    // The message keeps the level it had in the wallpaper or widget and is
+    // tagged with a name a person can match to it.
+    void redirectedLogKeepsLevelAndName()
+    {
+        auto p = makePair();
+        p.conn->setLogName("Home Assistant aFnMyrik");
+
+        QTest::ignoreMessage(QtWarningMsg, "[Home Assistant aFnMyrik] connection lost");
+        const QJsonObject logFrame {
+            { "redirectedLog", "connection lost" },
+            { "level", "warning" },
+            { "category", "screenplay.integrations.homeassistant" },
+            { "file", "homeassistant.cpp" },
+            { "line", 12 },
+        };
+        clientWrite(p, QJsonDocument(logFrame).toJson(QJsonDocument::Compact));
+    }
+
     // ------------------------------------------------------------------
     // SDKConnection::sendMessage tests
     // ------------------------------------------------------------------
