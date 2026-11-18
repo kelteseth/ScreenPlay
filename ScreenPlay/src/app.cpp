@@ -163,7 +163,6 @@ App::~App()
 */
 App* App::create(QQmlEngine* engine, QJSEngine* /*jsEngine*/)
 {
-    qCInfo(app) << "App singleton created via QML factory";
     auto* instance = new App;
     instance->attachEngine(engine);
     return instance;

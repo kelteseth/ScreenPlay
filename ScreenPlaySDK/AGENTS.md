@@ -27,6 +27,11 @@ keep the two protocol-compatible.
   hung peer with a full pipe froze the manager's GUI thread (30 s default) here
   before. Redirected log output is JSON-wrapped (`redirectedLog`) so arbitrary
   log text can't corrupt the frame stream.
+- **Wallpapers and widgets have no log file.** The message handler sends every
+  message to the manager, which writes the only one. What cannot be sent (not
+  connected yet, or no longer) goes to the previous handler, which prints it to
+  stderr, and the manager logs that too. Don't call the previous handler for a
+  message that was sent, or it ends up in the log twice.
 - There is **no** `global_sdkPtr`. The Qt message handler reaches the instance
   via `static std::atomic<ScreenPlaySDK*> s_instance`; a previous global pointer
   caused infinite recursion, a null-deref crash, and dangled on destruction.

@@ -35,6 +35,10 @@ public:
     QVector<int> monitor() const { return m_monitor; }
     QString type() const { return m_type; }
 
+    // Name this connection's redirected log messages are tagged with. The
+    // appID alone is a random string nobody can match to a widget.
+    void setLogName(const QString& logName) { m_logName = logName; }
+
 signals:
     void disconnected();
     void requestCloseAt(int at);
@@ -79,8 +83,12 @@ public slots:
     }
 
 private:
+    void logRedirectedMessage(const QJsonObject& frame) const;
+
+private:
     QLocalSocket* m_socket { nullptr };
     QString m_appID;
+    QString m_logName;
     QVector<int> m_monitor;
     QString m_type;
     IpcFrameBuffer m_frameBuffer;

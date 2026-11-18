@@ -80,8 +80,6 @@ Item {
                 return
             }
 
-            console.log(LoggingCategories.monitorProjectSettings, "MonitorsProjectSettingItem:", valueType)
-
             switch (valueType) {
             case "slider":
                 loader.sourceComponent = compSlider
@@ -173,7 +171,6 @@ Item {
 
             Connections {
                 function onSave(obj) {
-                    console.log(LoggingCategories.monitorProjectSettings, "on save value:", root.index, root.name, root.category, obj.value)
                     if (root.widgetAppID !== "") {
                         if (!App.screenPlayManager.setWidgetValue(root.widgetAppID, root.name, obj.value, root.category))
                             InstantPopup.openErrorPopup(root, qsTr("Could not change %1").arg(root.name))
@@ -506,7 +503,10 @@ Item {
                     id: btnSetColor
 
                     text: qsTr("Set color")
-                    onClicked: colorDialog.open()
+                    onClicked: {
+                        colorDialog.selectedColor = root.value
+                        colorDialog.open()
+                    }
 
                     anchors {
                         right: parent.right
@@ -536,7 +536,7 @@ Item {
 
                     title: qsTr("Please choose a color")
                     onAccepted: {
-                        rctPreviewColor.color = colorDialog.selectedColor
+                        root.value = colorDialog.selectedColor
                         let obj = {
                             "value": colorDialog.selectedColor.toString(),
                             "type": "color"

@@ -74,7 +74,8 @@ def _widget_log_errors(since: float) -> list[str]:
     if log_dir is None or not log_dir.is_dir():
         return []
     errors: list[str] = []
-    for log in log_dir.glob("*ScreenPlayWidget_*.log"):
+    # Widgets have no log file of their own, their output is in the manager's.
+    for log in log_dir.glob("*-ScreenPlay-*.log"):
         if log.stat().st_mtime < since:
             continue
         for line in log.read_text(encoding="utf-8", errors="replace").splitlines():

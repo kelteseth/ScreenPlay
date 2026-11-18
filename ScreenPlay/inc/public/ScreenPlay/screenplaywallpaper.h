@@ -35,6 +35,7 @@ public:
 
     bool start() override;
     QCoro::Task<Result> close() override;
+    QString exitReason() const override;
 
     bool setWallpaperData(const WallpaperData wallpaperData);
     bool replaceLive(const WallpaperData wallpaperData);

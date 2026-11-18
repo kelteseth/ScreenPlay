@@ -5,9 +5,13 @@
 // ScreenPlayExternalProcess state transitions that do not require a live process.
 
 #include <QCoreApplication>
+#include <QOperatingSystemVersion>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QTimer>
 #include <memory>
 
@@ -40,6 +44,27 @@ static WidgetData makeWidgetData(const QString& absolutePath)
     return d;
 }
 
+/// Opens the protected liveness hooks, so a test can play the ping timer.
+class TestWidget : public ScreenPlayWidget {
+public:
+    using ScreenPlayWidget::onPingAliveTimeout;
+    using ScreenPlayWidget::ScreenPlayWidget;
+    using ScreenPlayWidget::startPingAliveTimer;
+    using ScreenPlayWidget::startProcess;
+
+    bool restartScheduled() const { return m_isRestartingInProgress; }
+    void setPingAliveInterval(int ms) { m_pingAliveTimer.setInterval(ms); }
+};
+
+/// Stands in for a widget process that is alive but never pings.
+static void startSilentProcess(QProcess& process)
+{
+    if (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows)
+        process.start("ping", { "-n", "120", "127.0.0.1" });
+    else
+        process.start("sleep", { "120" });
+}
+
 // ---------------------------------------------------------------------------
 // Fixture
 // ---------------------------------------------------------------------------
@@ -57,9 +82,9 @@ public:
     }
 
     /// Create a ScreenPlayWidget without starting the process.
-    std::unique_ptr<ScreenPlayWidget> makeWidget(const QString& appID = "test-widget-id")
+    std::unique_ptr<TestWidget> makeWidget(const QString& appID = "test-widget-id")
     {
-        return std::make_unique<ScreenPlayWidget>(
+        return std::make_unique<TestWidget>(
             appID,
             m_globalVars,
             makeWidgetData(m_tempDir.path()),
@@ -194,6 +219,66 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
+    // Missed pings. Waking the PC from sleep makes the ping timer fire before
+    // the widget could ping: that used to restart a healthy widget, leave the
+    // old process running and end in a "failed to restart" popup.
+    // -----------------------------------------------------------------------
+
+    void widget_lateTimeout_isIgnored_nextOneCounts()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QProcess silent;
+        startSilentProcess(silent);
+        QVERIFY(silent.waitForStarted());
+        widget->setProcessID(silent.processId());
+
+        // Not running the event loop stands in for the sleeping PC: the
+        // timeout is delivered long after it was due.
+        widget->setPingAliveInterval(100);
+        widget->startPingAliveTimer();
+        QThread::msleep(1000);
+        QCoreApplication::processEvents();
+
+        QVERIFY(!widget->restartScheduled());
+        QCOMPARE(silent.state(), QProcess::Running);
+
+        QTRY_VERIFY_WITH_TIMEOUT(widget->restartScheduled(), 2000);
+        QTRY_COMPARE(silent.state(), QProcess::NotRunning);
+    }
+
+    void widget_missedPing_killsHungProcess()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QProcess silent;
+        startSilentProcess(silent);
+        QVERIFY(silent.waitForStarted());
+        widget->setProcessID(silent.processId());
+
+        widget->onPingAliveTimeout();
+
+        QVERIFY(widget->restartScheduled());
+        QVERIFY(silent.waitForFinished(5000));
+    }
+
+    void widget_missedPing_goneProcess_restartsAtOnce()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QProcess silent;
+        startSilentProcess(silent);
+        QVERIFY(silent.waitForStarted());
+        widget->setProcessID(silent.processId());
+        silent.kill();
+        QVERIFY(silent.waitForFinished(5000));
+
+        widget->onPingAliveTimeout();
+
+        QVERIFY(widget->restartScheduled());
+    }
+
+    // -----------------------------------------------------------------------
     // Multiple close() calls — idempotent
     // -----------------------------------------------------------------------
 
@@ -208,6 +293,71 @@ private slots:
         // Second call should also not crash or assert
         auto r2 = waitResult(widget->close());
         QVERIFY(r2.success());
+    }
+
+    // -----------------------------------------------------------------------
+    // Processes are started as children, not detached, so the exit code of a
+    // wallpaper or widget that gives up reaches the user as a reason.
+    // -----------------------------------------------------------------------
+
+    void process_exitBeforeConnecting_reportsExitCode()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QSignalSpy exitedSpy(widget.get(), &ScreenPlayExternalProcess::processExited);
+
+        const bool isWindows = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows;
+        QVERIFY(widget->startProcess(isWindows ? "cmd" : "sh", { isWindows ? "/c" : "-c", "exit 7" }));
+
+        QVERIFY(exitedSpy.wait(5000));
+        QCOMPARE(widget->exitCode(), std::optional<int>(7));
+        QCOMPARE(widget->state(), ScreenPlayEnums::AppState::StartingFailed);
+        QVERIFY(widget->exitReason().contains("7"));
+        QVERIFY(!widget->restartScheduled());
+    }
+
+    void process_stderr_isLogged()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QSignalSpy exitedSpy(widget.get(), &ScreenPlayExternalProcess::processExited);
+
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression("test-widget-id.*broken pipe"));
+        const bool isWindows = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows;
+        QVERIFY(widget->startProcess(isWindows ? "cmd" : "sh", { isWindows ? "/c" : "-c", "echo broken pipe 1>&2" }));
+
+        QVERIFY(exitedSpy.wait(5000));
+    }
+
+    void process_stderr_keepsLevel()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QSignalSpy exitedSpy(widget.get(), &ScreenPlayExternalProcess::processExited);
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("test-widget-id. some.category: no window"));
+        const bool isWindows = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows;
+        QVERIFY(widget->startProcess(isWindows ? "cmd" : "sh", { isWindows ? "/c" : "-c", "echo Warning some.category: no window 1>&2" }));
+
+        QVERIFY(exitedSpy.wait(5000));
+    }
+
+    void process_killedWhileClosing_isNotRestarted()
+    {
+        ProcessFixture f;
+        auto widget = f.makeWidget();
+        QSignalSpy exitedSpy(widget.get(), &ScreenPlayExternalProcess::processExited);
+
+        const bool isWindows = QOperatingSystemVersion::currentType() == QOperatingSystemVersion::Windows;
+        const QStringList arguments = isWindows ? QStringList { "-n", "120", "127.0.0.1" } : QStringList { "120" };
+        QVERIFY(widget->startProcess(isWindows ? "ping" : "sleep", arguments));
+
+        widget->setState(ScreenPlayEnums::AppState::Closing);
+        QVERIFY(widget->terminate());
+
+        QVERIFY(exitedSpy.wait(5000));
+        QCOMPARE(widget->state(), ScreenPlayEnums::AppState::ClosedGracefully);
+        QVERIFY(!widget->restartScheduled());
     }
 };
 

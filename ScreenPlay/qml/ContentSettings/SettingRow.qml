@@ -21,7 +21,8 @@ RowLayout {
         font.pointSize: 12
         color: Material.foreground
         elide: Text.ElideRight
-        Layout.preferredWidth: root.width * 0.4
+        // The width of the row itself would make the layout depend on its own result.
+        Layout.preferredWidth: root.parent ? root.parent.width * 0.4 : 0
         Layout.leftMargin: 25
     }
 }

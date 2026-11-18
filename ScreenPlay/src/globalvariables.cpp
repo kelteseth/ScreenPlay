@@ -29,7 +29,7 @@ GlobalVariables::GlobalVariables(QObject* parent)
     setLocalSettingsPath(QUrl { QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) });
     if (isProFreeDuringBeta()) {
         setVersion(SCREENPLAY_STEAM_VERSION ? ScreenPlayEnums::Version::OpenSourceProSteam : ScreenPlayEnums::Version::OpenSourceProStandalone);
-        qInfo() << "ScreenPlay version set to:" << QVariant::fromValue(m_version).toString();
+        qCInfo(globalVariables) << "ScreenPlay version set to:" << QVariant::fromValue(m_version).toString();
         return;
     }
 
@@ -45,19 +45,19 @@ GlobalVariables::GlobalVariables(QObject* parent)
                 // Successfully determined version based on DLC ownership
                 setVersion(versionResult.value());
                 m_licenseManager.setVersion(versionResult.value());
-                qInfo() << "Version set from Steam DLC status:" << QVariant::fromValue(m_version).toString();
+                qCInfo(globalVariables) << "Version set from Steam DLC status:" << QVariant::fromValue(m_version).toString();
             } else {
                 // Failed to check DLC status, fall back to local license
-                qWarning() << "Steam DLC check failed with error:" << static_cast<int>(versionResult.error());
+                qCWarning(globalVariables) << "Steam DLC check failed with error:" << static_cast<int>(versionResult.error());
 
                 if (m_licenseManager.checkLocalLicense()) {
                     // Use version from local license as fallback
                     setVersion(m_licenseManager.getVersion());
-                    qInfo() << "Fallback to local license, version:" << QVariant::fromValue(m_version).toString();
+                    qCInfo(globalVariables) << "Fallback to local license, version:" << QVariant::fromValue(m_version).toString();
                 } else {
                     // No valid local license, set default Steam version
                     setVersion(ScreenPlayEnums::Version::OpenSourceSteam);
-                    qInfo() << "Using default OpenSourceSteam version";
+                    qCInfo(globalVariables) << "Using default OpenSourceSteam version";
                 }
             }
         } else {
@@ -65,11 +65,11 @@ GlobalVariables::GlobalVariables(QObject* parent)
             if (m_licenseManager.checkLocalLicense()) {
                 // License is valid, use the version from the license manager
                 setVersion(m_licenseManager.getVersion());
-                qInfo() << "Version set from local license:" << QVariant::fromValue(m_version).toString();
+                qCInfo(globalVariables) << "Version set from local license:" << QVariant::fromValue(m_version).toString();
             } else {
                 // No valid local license found, use default Steam version
                 setVersion(ScreenPlayEnums::Version::OpenSourceSteam);
-                qInfo() << "No valid license found, using default OpenSourceSteam version";
+                qCInfo(globalVariables) << "No valid license found, using default OpenSourceSteam version";
             }
         }
     } else {
@@ -77,7 +77,7 @@ GlobalVariables::GlobalVariables(QObject* parent)
     }
 
     // Log the determined version
-    qInfo() << "ScreenPlay version set to:" << QVariant::fromValue(m_version).toString();
+    qCInfo(globalVariables) << "ScreenPlay version set to:" << QVariant::fromValue(m_version).toString();
 }
 
 bool GlobalVariables::isBasicVersion() const

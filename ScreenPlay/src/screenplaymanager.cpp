@@ -773,7 +773,6 @@ void ScreenPlayManager::trackUsage(ScreenPlayExternalProcess* link)
 */
 void ScreenPlayManager::newConnection()
 {
-    qCInfo(screenPlayManager) << "[1/4] SDKConnection incomming";
     auto connection = std::make_unique<SDKConnection>(m_server->nextPendingConnection());
     QObject::connect(connection.get(), &SDKConnection::requestRaise, this, &ScreenPlayManager::requestRaise);
 
@@ -818,7 +817,6 @@ void ScreenPlayManager::newConnection()
         // wallpapers unroutable.
         const QString appID = matchingConnection->appID();
         if (auto link = m_links.value(appID, nullptr)) {
-            qCInfo(screenPlayManager) << "[3/4] Matching" << ContentTypes::toString(link->type()) << "found for appID" << appID;
             link->setSDKConnection(std::move(matchingConnection));
             return;
         }
@@ -903,17 +901,6 @@ bool ScreenPlayManager::removeWidget(const QString& appID)
     }
 
     return true;
-}
-
-int ScreenPlayManager::activeTimelineIndex()
-{
-    std::shared_ptr<WallpaperTimelineSection> activeTimelineSection = m_screenPlayTimelineManager.findActiveWallpaperTimelineSection();
-    if (!activeTimelineSection) {
-        qCCritical(screenPlayManager) << "ActiveTimelineIndex failed, because no active timeline section was found";
-        m_screenPlayTimelineManager.printTimelines();
-        return -1;
-    }
-    return activeTimelineSection->index;
 }
 
 void ScreenPlayManager::requestSaveProfiles()

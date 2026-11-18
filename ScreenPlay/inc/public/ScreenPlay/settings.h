@@ -24,6 +24,7 @@ class Settings : public QObject {
     Q_CLASSINFO("RegisterEnumClassesUnscoped", "false")
 
     Q_PROPERTY(bool anonymousTelemetry READ anonymousTelemetry WRITE setAnonymousTelemetry NOTIFY anonymousTelemetryChanged FINAL)
+    Q_PROPERTY(bool verboseLogging READ verboseLogging WRITE setVerboseLogging NOTIFY verboseLoggingChanged FINAL)
     Q_PROPERTY(bool silentStart READ silentStart WRITE setSilentStart NOTIFY silentStartChanged FINAL)
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged FINAL)
     Q_PROPERTY(bool highPriorityStart READ highPriorityStart WRITE setHighPriorityStart NOTIFY highPriorityStartChanged FINAL)
@@ -102,6 +103,7 @@ public:
     bool highPriorityStart() const { return m_highPriorityStart; }
     bool silentStart() const { return m_silentStart; }
     bool anonymousTelemetry() const { return m_anonymousTelemetry; }
+    bool verboseLogging() const { return m_verboseLogging; }
     bool checkWallpaperVisible() const { return m_checkWallpaperVisible; }
     bool macReapplySpaces() const { return m_macReapplySpaces; }
     ScreenPlay::Video::FillMode videoFillMode() const { return m_videoFillMode; }
@@ -129,6 +131,7 @@ public:
     bool contentMigrationPending() const { return m_contentMigrationPending; }
     void finishContentMigration();
     Q_INVOKABLE QString typicalSteamWorkshopPath() const;
+    Q_INVOKABLE bool clearLogs() const;
 
     QVersionNumber getProfilesVersion() const;
 
@@ -142,6 +145,7 @@ signals:
     void offlineModeChanged(bool offlineMode);
     void silentStartChanged(bool silentStart);
     void anonymousTelemetryChanged(bool anonymousTelemetry);
+    void verboseLoggingChanged(bool verboseLogging);
     void checkWallpaperVisibleChanged(bool checkWallpaperVisible);
     void macReapplySpacesChanged(bool macReapplySpaces);
     void videoFillModeChanged(ScreenPlay::Video::FillMode videoFillMode);
@@ -179,6 +183,7 @@ public slots:
     void setLocalStoragePath(QUrl localStoragePath);
     void setSilentStart(bool silentStart);
     void setAnonymousTelemetry(bool anonymousTelemetry);
+    void setVerboseLogging(bool verboseLogging);
     void setCheckWallpaperVisible(bool checkWallpaperVisible);
     void setMacReapplySpaces(bool macReapplySpaces);
     void setVideoFillMode(ScreenPlay::Video::FillMode videoFillMode);
@@ -219,6 +224,7 @@ private:
     bool m_startWallpaperMuted { false };
     bool m_silentStart { false };
     bool m_anonymousTelemetry { true };
+    bool m_verboseLogging { false };
     bool m_alwaysMinimize { false };
     bool m_contentMigrationPending { false };
     bool m_includeUserContent { true };

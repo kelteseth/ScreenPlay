@@ -374,7 +374,8 @@ Item {
         running: false
 
         PauseAnimation {
-            duration: root.isInitialLoad ? (root.rowIndex + root.columnIndex) * 45 : root.columnIndex * 40
+            // A delegate the filter just removed has index -1.
+            duration: Math.max(0, root.isInitialLoad ? (root.rowIndex + root.columnIndex) * 45 : root.columnIndex * 40)
         }
 
         ParallelAnimation {

@@ -405,3 +405,22 @@ Period: 2026-01-01 – present
 - **Steamworks SDK 1.65**.
 - **chuck_tester 0.2** and **vcpkg** updated.
 - `steam_publish.py` shows the Steam Guard prompt, no longer prints the password and can use the saved steamcmd login.
+
+## [!122](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/122) Fix widgets restarting after sleep
+
+#### New
+- **Detailed logs**: a new switch in the settings writes debug messages into the log. Wallpapers and widgets pick it up the next time they start. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+- **Clear all logs**: a button next to "Show Logs" deletes all log files. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+- **Headline for QML, HTML and website wallpapers** above their settings on the Configure page, like video and Godot have. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+
+#### Fixed
+- **Widgets after sleep**: waking the PC no longer restarts healthy widgets. That left the old widget running and ended in a "failed to restart" popup. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **Hung widgets**: a widget that stops responding is closed before its replacement starts, so it no longer shows twice. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **Wrong wallpaper controls**: the Configure page could show the controls of another timeline section's wallpaper type, such as Godot controls for a QML wallpaper. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+- **Set color** opens on the current color, no longer on white. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+
+#### Changed
+- **Start and restart errors say why**: when a wallpaper or widget quits, the error names the reason, such as "It could not be placed behind the desktop icons." or its error code. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+- **One log file**: wallpapers and widgets no longer write their own log files. Their messages are in the app log with their level, category and the content's title, also when they fail before connecting. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6)) ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+- **Less log output**: release builds log no debug messages unless "Detailed logs" is on or `QT_LOGGING_RULES` enables them. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
+- **Wallpapers and widgets are child processes** of the app, no longer detached. Only the Godot wallpaper on macOS still starts detached. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))

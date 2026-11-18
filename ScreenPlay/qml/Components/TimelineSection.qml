@@ -11,7 +11,6 @@ QtObject {
     // derived from the handle. Timeline.onHandleMoved refreshes it from
     // lineHandle.relativePosition (= endSeconds / 86400) after every drag.
     property real relativeLinePosition: 0
-    onRelativeLinePositionChanged: console.debug(LoggingCategories.timelineSection, "relativelinepos: ", relativeLinePosition)
     property LineHandle lineHandle
     property LineIndicator lineIndicator
 
