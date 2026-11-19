@@ -219,6 +219,7 @@ Item {
 
                     MonitorSelection {
                         id: monitorSelection
+                        objectName: "settingsMonitorSelection"
 
                         bgRadius: 3
                         height: 200

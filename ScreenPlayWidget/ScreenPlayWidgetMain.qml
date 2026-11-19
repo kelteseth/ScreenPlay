@@ -155,7 +155,7 @@ Item {
 
             anchors.fill: parent
             radius: root.radius
-            color: root.Material.theme === Material.Dark ? "#12151c" : "#f4f5f7"
+            color: SPCore.Colors.widgetPlate(root.Material.theme === Material.Dark)
 
             Image {
                 id: bgNoise

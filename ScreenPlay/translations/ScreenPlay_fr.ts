@@ -3767,8 +3767,8 @@ Erreur Steam (API Init)&#xa0;: %2</translation>
         <translation>Réinitialisation...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Réinitialiser</translation>
+        <source>Reset</source>
+        <translation>Réinitialiser</translation>
     </message>
 </context>
 <context>

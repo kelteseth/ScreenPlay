@@ -3759,8 +3759,8 @@ Steam API başlatma hatası: %2</translation>
         <translation>Sıfırlanıyor...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Sıfırla</translation>
+        <source>Reset</source>
+        <translation>Sıfırla</translation>
     </message>
 </context>
 <context>

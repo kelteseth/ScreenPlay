@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 import QtQuick
+import QtQuick.Controls.Material
 
 /*!
     Frame pacing overlay. Reusable from any window (main app, wallpaper):
@@ -46,8 +47,8 @@ Rectangle {
     width: statsColumn.width + 24
     height: statsColumn.height + 24
     radius: 4
-    color: "#DD101010"
-    border.color: "#33FFFFFF"
+    color: Qt.alpha("black", 0.87)
+    border.color: Qt.alpha("white", 0.2)
     border.width: 1
 
     Column {
@@ -63,31 +64,31 @@ Rectangle {
             text: root.stats.fps.toFixed(1) + " fps"
         }
         Text {
-            color: "#BBBBBB"
+            color: Material.color(Material.Grey, Material.Shade400)
             font.family: "Roboto Mono"
             font.pixelSize: 12
             text: "target   " + (1000 / root.stats.expectedMs).toFixed(0) + " Hz (" + root.stats.expectedMs.toFixed(2) + " ms)"
         }
         Text {
-            color: "#BBBBBB"
+            color: Material.color(Material.Grey, Material.Shade400)
             font.family: "Roboto Mono"
             font.pixelSize: 12
             text: "mean     " + root.stats.meanMs.toFixed(2) + " ms   σ " + root.stats.stddevMs.toFixed(2) + " ms"
         }
         Text {
-            color: "#BBBBBB"
+            color: Material.color(Material.Grey, Material.Shade400)
             font.family: "Roboto Mono"
             font.pixelSize: 12
             text: "p99      " + root.stats.p99Ms.toFixed(2) + " ms   worst " + root.stats.worstMs.toFixed(2) + " ms"
         }
         Text {
-            color: root.stats.stutterCount > 0 ? "#FFB74D" : "#BBBBBB"
+            color: root.stats.stutterCount > 0 ? Material.color(Material.Orange, Material.Shade300) : Material.color(Material.Grey, Material.Shade400)
             font.family: "Roboto Mono"
             font.pixelSize: 12
             text: "stutters " + root.stats.stutterCount + " (>1.5x, last 5s)"
         }
         Text {
-            color: "#BBBBBB"
+            color: Material.color(Material.Grey, Material.Shade400)
             font.family: "Roboto Mono"
             font.pixelSize: 12
             text: "step σ   " + root.stats.animStepStddevPx.toFixed(3) + " px   api " + root.stats.apiName
@@ -120,7 +121,7 @@ Rectangle {
                 const scaleY = height / (exp * 4)
 
                 // reference line at the expected frame interval
-                ctx.strokeStyle = "#4DD0E1"
+                ctx.strokeStyle = Material.color(Material.Cyan, Material.Shade300)
                 ctx.beginPath()
                 ctx.moveTo(0, height - exp * scaleY)
                 ctx.lineTo(width, height - exp * scaleY)
@@ -129,7 +130,7 @@ Rectangle {
                 const barW = width / 160
                 for (let i = 0; i < graph.deltas.length; ++i) {
                     const d = graph.deltas[i]
-                    ctx.fillStyle = d > exp * 1.5 ? "#EF5350" : "#9E9E9E"
+                    ctx.fillStyle = d > exp * 1.5 ? Material.color(Material.Red, Material.Shade400) : Material.color(Material.Grey)
                     const h = Math.min(height, d * scaleY)
                     ctx.fillRect(i * barW, height - h, Math.max(1, barW - 1), h)
                 }
@@ -138,7 +139,7 @@ Rectangle {
 
         Text {
             width: 260
-            color: "#777777"
+            color: Material.color(Material.Grey, Material.Shade600)
             font.family: "Roboto Mono"
             font.pixelSize: 10
             wrapMode: Text.Wrap

@@ -145,7 +145,7 @@ FocusScope {
                                 width: typeText.implicitWidth + 16
                                 height: 22
                                 radius: 11
-                                color: "#99000000"
+                                color: Qt.alpha("black", 0.6)
 
                                 Text {
                                     id: typeText

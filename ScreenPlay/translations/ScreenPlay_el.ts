@@ -3767,8 +3767,8 @@ Steam Error API Init: %2</source>
         <translation>Επαναφορά...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Επαναφορά</translation>
+        <source>Reset</source>
+        <translation>Επαναφορά</translation>
     </message>
 </context>
 <context>

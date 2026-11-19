@@ -3775,8 +3775,8 @@ Steam Error API Init: %2</source>
         <translation>Скидаємо...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Скинути</translation>
+        <source>Reset</source>
+        <translation>Скинути</translation>
     </message>
 </context>
 <context>

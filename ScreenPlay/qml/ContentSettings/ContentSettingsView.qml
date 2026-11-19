@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Controls.Material.impl
+import ScreenPlayCore as SPCore
 import QtQuick.Layouts
 import ScreenPlay
 
@@ -78,20 +79,15 @@ Item {
                     RowLayout {
                         spacing: 8
 
-                        Button {
+                        SPCore.DangerButton {
                             objectName: "btnRemoveAllWallpaper"
                             Layout.preferredHeight: 34
                             topInset: 0
                             bottomInset: 0
                             verticalPadding: 4
                             visible: App.screenPlayManager.activeWallpaperCounter > 0
-                            flat: true
                             text: App.screenPlayManager.activeWallpaperCounter === 1 ? qsTr("Remove wallpaper") : qsTr("Remove all %1").arg(App.screenPlayManager.activeWallpaperCounter)
-                            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/font-awsome/close.svg"
-                            icon.width: 14
-                            icon.height: 14
                             font.family: App.settings.font
-                            Material.foreground: Material.color(Material.Red, Material.Shade300)
                             onClicked: wallpaperPage.removeAll()
                         }
                     }
@@ -118,16 +114,14 @@ Item {
                             ToolTip.text: qsTr("Move and resize widgets right on the desktop")
                             onToggled: App.screenPlayManager.widgetsEditMode = checked
                         }
-                        Button {
+                        SPCore.DangerButton {
                             objectName: "widgetsCloseAll"
                             Layout.preferredHeight: 34
                             topInset: 0
                             bottomInset: 0
                             verticalPadding: 4
-                            flat: true
                             text: qsTr("Close all")
                             font.family: App.settings.font
-                            Material.foreground: Material.color(Material.Red, Material.Shade300)
                             onClicked: widgetsPage.askCloseAll()
                         }
                     }
@@ -176,7 +170,7 @@ Item {
             height: 18
             width: Math.max(18, countLabel.implicitWidth + 10)
             radius: height / 2
-            color: tab.checked ? Material.accent : (root.dark ? "#2a2e38" : "#d9dce2")
+            color: tab.checked ? Material.accent : SPCore.Colors.countBadge(root.dark)
 
             Text {
                 id: countLabel

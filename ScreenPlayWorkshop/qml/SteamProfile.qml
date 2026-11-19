@@ -230,14 +230,14 @@ Item {
                             text: root.steamWorkshop.steamAccount.username
                             font.pointSize: 14
                             font.bold: true
-                            color: "white"
+                            color: Material.foreground
                         }
 
                         Label {
                             objectName: "lblProfileSubscribers"
                             text: root.steamWorkshop.profile.userTotalSubscriptions.toLocaleString() + " " + qsTr("Subscribers")
                             font.pointSize: 11
-                            color: Qt.rgba(1, 1, 1, 0.7)
+                            color: Material.secondaryTextColor
                         }
                     }
 

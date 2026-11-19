@@ -136,12 +136,12 @@ Drawer {
             gradient: Gradient {
                 GradientStop {
                     position: 1
-                    color: "#EE000000"
+                    color: Qt.alpha("black", 0.93)
                 }
 
                 GradientStop {
                     position: 0
-                    color: "#00000000"
+                    color: "transparent"
                 }
             }
         }

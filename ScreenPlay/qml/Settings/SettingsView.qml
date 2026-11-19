@@ -1411,31 +1411,31 @@ Item {
                                 GrowIconLink {
                                     iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_github.svg"
                                     url: "https://github.com/kelteseth"
-                                    iconColor: "#eeeeee"
+                                    iconColor: Material.foreground
                                 }
 
                                 GrowIconLink {
                                     iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_gitlab.svg"
                                     url: "https://gitlab.com/kelteseth"
-                                    iconColor: "#FC6D26"
+                                    iconColor: Colors.gitlab
                                 }
 
                                 GrowIconLink {
                                     iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_bluesky.svg"
                                     url: "https://bsky.app/profile/kelteseth.bsky.social"
-                                    iconColor: "#1DA1F2"
+                                    iconColor: Colors.bluesky
                                 }
 
                                 GrowIconLink {
                                     iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_twitch.svg"
                                     url: "https://www.twitch.tv/kelteseth/"
-                                    color: "#6441A5"
+                                    iconColor: Colors.twitch(Material.theme === Material.Dark)
                                 }
 
                                 GrowIconLink {
                                     iconSource: "qrc:/qt/qml/ScreenPlayCore/assets/icons/brand_reddit.svg"
                                     url: "https://www.reddit.com/r/ScreenPlayApp/"
-                                    iconColor: "#FF4500"
+                                    iconColor: Colors.reddit
                                 }
                             }
 

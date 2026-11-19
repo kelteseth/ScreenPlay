@@ -10,7 +10,7 @@ AbstractButton {
     id: root
 
     required property string featureName
-    readonly property color surfaceColor: Material.theme === Material.Light ? "#fbfbfd" : "#15171d"
+    readonly property color surfaceColor: SPCore.Colors.proSurface(Material.theme === Material.Dark)
 
     function platformIcon(name: string, width: int): string {
         return `<img src="qrc:/qt/qml/ScreenPlay/assets/icons/brand_${name}.svg" width="${width}" height="14" align="middle">`
@@ -124,7 +124,7 @@ AbstractButton {
         }
 
         Overlay.modal: Rectangle {
-            color: "#99000000"
+            color: Qt.alpha("black", 0.6)
         }
 
         background: Item {

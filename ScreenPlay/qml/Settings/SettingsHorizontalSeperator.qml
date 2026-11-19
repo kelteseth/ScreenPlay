@@ -4,7 +4,7 @@ import QtQuick.Controls.Material
 Item {
     property real customWidth: parent.width
     property real customHeight: 1
-    property color customColor: Material.theme === Material.Light ? "#eeeeee" : Qt.darker(Material.foreground)
+    property color customColor: Material.theme === Material.Light ? Material.dividerColor : Qt.darker(Material.foreground)
     property real customMargin: 10
 
     height: customMargin

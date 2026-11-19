@@ -3767,8 +3767,8 @@ Errore Steam API Init: %2</translation>
         <translation>Ripristino...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Ripristina</translation>
+        <source>Reset</source>
+        <translation>Ripristina</translation>
     </message>
 </context>
 <context>

@@ -322,7 +322,7 @@ Popup {
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: "#101418"
+                                color: SPCore.Colors.previewBackground
                                 radius: 8
                                 clip: true
 

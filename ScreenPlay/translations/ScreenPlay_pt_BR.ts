@@ -3767,8 +3767,8 @@ Erro do Steam (API Init): %2</translation>
         <translation>Redefinindo...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Redefinir</translation>
+        <source>Reset</source>
+        <translation>Redefinir</translation>
     </message>
 </context>
 <context>

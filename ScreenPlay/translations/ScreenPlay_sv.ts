@@ -3767,8 +3767,8 @@ Steam-fel vid API-initiering: %2</translation>
         <translation>Återställer...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Återställ</translation>
+        <source>Reset</source>
+        <translation>Återställ</translation>
     </message>
 </context>
 <context>

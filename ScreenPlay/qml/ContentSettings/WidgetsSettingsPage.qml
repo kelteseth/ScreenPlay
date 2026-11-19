@@ -133,11 +133,10 @@ Item {
                 flat: true
                 DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             }
-            Button {
+            SPCore.DangerButton {
                 objectName: "widgetsCloseAllConfirm"
                 text: qsTr("Close all")
-                flat: true
-                Material.foreground: Material.color(Material.Red, Material.Shade300)
+                icon.source: ""
                 DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             }
         }

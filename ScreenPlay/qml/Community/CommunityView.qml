@@ -124,7 +124,7 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "#33333333"
+                color: Qt.alpha("black", 0.2)
             }
 
             GradientStop {

@@ -88,13 +88,13 @@ Item {
             if (Material.theme === Material.Dark) {
                 return Material.color(Material.Grey, Material.Shade400)
             } else {
-                return Material.color(Material.BlueGrey, Material.Shade400)
+                return Material.color(Material.BlueGrey, Material.Shade600)
             }
         }
         x: -(width * .5)
         width: 20
         height: width
-        opacity: !root.isLast && (dragHandler.active || hoverHandler.hovered) ? 1 : 0.25
+        opacity: !root.isLast && (dragHandler.active || hoverHandler.hovered) ? 1 : Material.theme === Material.Dark ? 0.25 : 0.6
         Behavior on opacity {
             NumberAnimation {}
         }

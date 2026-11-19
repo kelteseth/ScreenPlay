@@ -25,6 +25,8 @@ set(QML
     # cmake-format: sort
     qml/CloseIcon.qml
     qml/ColorImage.qml
+    qml/Colors.qml
+    qml/DangerButton.qml
     qml/ContentSourceBadge.qml
     qml/Dialog.qml
     qml/Dialogs/CriticalError.qml
@@ -226,6 +228,8 @@ set(RESOURCES
     assets/icons/icon_window.svg
     assets/icons/item_banner_new.svg
     assets/icons/monitor_setup.svg)
+
+set_source_files_properties(qml/Colors.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_library(ScreenPlayCoreLib STATIC)
 target_compile_features(ScreenPlayCoreLib PRIVATE cxx_std_23)
