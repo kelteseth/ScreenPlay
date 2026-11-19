@@ -13,7 +13,7 @@ SystemTrayIcon {
     // Other platforms keep the colorful .ico — Windows/Linux trays render full color.
     icon.source: Qt.platform.os === "osx" ? "qrc:/qt/qml/ScreenPlay/assets/icons/app_macos.png" : "qrc:/qt/qml/ScreenPlay/assets/icons/app.ico"
     icon.mask: Qt.platform.os === "osx"
-    tooltip: qsTr("ScreenPlay - Double click to change you settings.")
+    tooltip: qsTr("ScreenPlay - Double click to change your settings.")
     onActivated: function (reason) {
         switch (reason) {
         case SystemTrayIcon.Unknown:

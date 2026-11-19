@@ -425,6 +425,23 @@ Period: 2026-01-01 – present
 - **Less log output**: release builds log no debug messages unless "Detailed logs" is on or `QT_LOGGING_RULES` enables them. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
 - **Wallpapers and widgets are child processes** of the app, no longer detached. Only the Godot wallpaper on macOS still starts detached. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
 
+## [!123](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/123) Translate the whole app and add 16 languages
+
+#### New
+- **16 new languages**: Japanese, Traditional Chinese, Ukrainian, Latin American Spanish, Czech, Portuguese (Portugal), Indonesian, Swedish, Danish, Norwegian, Finnish, Hungarian, Romanian, Greek, Bulgarian and Thai. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **Workshop and shared dialogs are translated.** They were English in every language before. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **`translation` skill and `Tools/translation_json.py`**: glossary and context for translators, and export, import and check of one language's strings. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+
+#### Fixed
+- **System language on first start**: a system set to Austrian German, Mexican Spanish or Hong Kong Chinese started in English. The app now follows the display language, not the regional format. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **Translations**: all languages are complete and the existing ones are reviewed. Wrong terms such as a translated "Steam" or "ScreenPlay" are gone. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **English plurals**: "Stopping 1 wallpaper(s)…" reads "Stopping 1 wallpaper…". ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **Typos** in English texts. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+
+#### Changed
+- **Translation files are named by language**: `ScreenPlay_de.ts`, no longer `ScreenPlay_de_DE.ts`. `es` is Latin American Spanish, `es_ES` Spain, `pt` European Portuguese, `pt_BR` Brazil, `zh_Hans` and `zh_Hant` Chinese. `ScreenPlay_en.ts` replaces `ScreenPlay_.ts`. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+- **`Tools/update_translations.py`** also scans `ScreenPlayCore` and `ScreenPlayWorkshop` and skips `ThirdParty`. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+
 ## [!120](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/120) Close the wallpaper when it cannot be placed on the desktop
 
 #### Fixed
