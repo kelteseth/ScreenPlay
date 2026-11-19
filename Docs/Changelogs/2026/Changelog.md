@@ -441,3 +441,18 @@ Period: 2026-01-01 – present
 #### Changed
 - **Translation files are named by language**: `ScreenPlay_de.ts`, no longer `ScreenPlay_de_DE.ts`. `es` is Latin American Spanish, `es_ES` Spain, `pt` European Portuguese, `pt_BR` Brazil, `zh_Hans` and `zh_Hant` Chinese. `ScreenPlay_en.ts` replaces `ScreenPlay_.ts`. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
 - **`Tools/update_translations.py`** also scans `ScreenPlayCore` and `ScreenPlayWorkshop` and skips `ThirdParty`. ([`2da0b63a`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2da0b63a))
+
+## [!125](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/125) Fix the light theme and keep colours in one place
+
+#### New
+- **`Colors` and `DangerButton`** in `ScreenPlayCore`: the one place for colour codes, and one red button for close, remove and reset actions. `AGENTS.md` has the colour rule. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+
+#### Fixed
+- **Light theme**: unreadable text on the Community news, the Workshop and the Workshop profile, an invisible GitHub icon in About, and a tinted main tab bar. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+- **Monitor preview on Configure** came up too small and only grew after a click on the timeline. It now fits its box and sits centred. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+- **Widget minimap** shows the wallpaper that runs behind the widgets, no longer the timeline section last selected on the Wallpaper tab. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+- **Installed drawer**: a long headline, as in German, no longer pushes the monitor and preview to the right. The timeline gets more room. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+
+#### Changed
+- **Close, remove and reset buttons** look the same everywhere: flat, red, with an X. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+- **Timeline handles** are easier to see on the light theme. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
