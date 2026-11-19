@@ -2035,6 +2035,10 @@ Steam Error API Init: %2</translation>
         <translation>ไม่สามารถวางไว้หลังไอคอนบนเดสก์ท็อปได้</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>ไม่สามารถเริ่ม Graphics API ได้ เลือกตัวอื่นใน ตั้งค่า ▸ Graphics API แล้วรีสตาร์ต ScreenPlay</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>สร้างหน้าต่างไม่ได้</translation>
     </message>

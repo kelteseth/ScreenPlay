@@ -2039,6 +2039,10 @@ Chyba Steamu při inicializaci API: %2</translation>
         <translation>Nepodařilo se umístit obsah za ikony na ploše.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Grafické API se nepodařilo spustit. Zvolte jiné v Nastavení ▸ Grafické API a restartujte ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Nepodařilo se vytvořit okno.</translation>
     </message>

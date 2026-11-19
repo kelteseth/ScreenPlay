@@ -2037,6 +2037,10 @@ Steam-virhe, API:n alustus: %2</translation>
         <translation>Sitä ei voitu sijoittaa työpöydän kuvakkeiden taakse.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Grafiikkarajapintaa ei voitu käynnistää. Valitse toinen kohdassa Asetukset ▸ Grafiikkarajapinta ja käynnistä ScreenPlay uudelleen.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Sen ikkunaa ei voitu luoda.</translation>
     </message>

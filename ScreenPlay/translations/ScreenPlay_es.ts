@@ -2037,6 +2037,10 @@ Error de Steam (inicio de la API): %2</translation>
         <translation>No se pudo colocar detrás de los íconos del escritorio.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>No se pudo iniciar la API gráfica. Elige otra en Ajustes ▸ API gráfica y reinicia ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>No se pudo crear su ventana.</translation>
     </message>

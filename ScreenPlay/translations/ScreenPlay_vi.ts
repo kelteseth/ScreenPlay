@@ -2035,6 +2035,10 @@ Lỗi Steam API Init: %2</translation>
         <translation>Không thể đặt vào phía sau các biểu tượng trên màn hình nền.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Không thể khởi động API đồ họa. Hãy chọn API khác trong Cài đặt ▸ API đồ họa rồi khởi động lại ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Không thể tạo cửa sổ.</translation>
     </message>

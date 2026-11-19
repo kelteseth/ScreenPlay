@@ -2037,6 +2037,10 @@ Erreur Steam (API Init)&#xa0;: %2</translation>
         <translation>Il n’a pas pu être placé derrière les icônes du bureau.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Impossible de démarrer l’API graphique. Choisissez-en une autre dans Paramètres ▸ API graphique, puis redémarrez ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Sa fenêtre n’a pas pu être créée.</translation>
     </message>

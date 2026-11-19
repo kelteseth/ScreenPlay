@@ -2037,6 +2037,10 @@ Steam Error API Init: %2</source>
         <translation>Не можа да бъде поставен зад иконите на работния плот.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Графичният API не можа да бъде стартиран. Изберете друг в Настройки ▸ Графичен API и рестартирайте ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Прозорецът му не можа да бъде създаден.</translation>
     </message>

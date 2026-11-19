@@ -2037,6 +2037,10 @@ Steam Error API Init: %2</source>
         <translation>Δεν ήταν δυνατή η τοποθέτηση πίσω από τα εικονίδια της επιφάνειας εργασίας.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Δεν ήταν δυνατή η εκκίνηση του API γραφικών. Επιλέξτε άλλο στις Ρυθμίσεις ▸ API γραφικών και επανεκκινήστε το ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Δεν ήταν δυνατή η δημιουργία του παραθύρου.</translation>
     </message>

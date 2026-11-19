@@ -2035,6 +2035,10 @@ Steam 오류 API Init: %2</translation>
         <translation>바탕 화면 아이콘 뒤에 배치하지 못했습니다.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>그래픽 API를 시작할 수 없습니다. 설정 ▸ 그래픽 API에서 다른 것을 선택한 뒤 ScreenPlay를 다시 시작하세요.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>창을 만들지 못했습니다.</translation>
     </message>
