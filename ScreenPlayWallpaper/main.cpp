@@ -6,6 +6,7 @@
 #include <QVector>
 #include <QtGlobal>
 #include <QtWebEngineQuick>
+#include <utility>
 
 #include "CMakeVariables.h"
 
@@ -224,6 +225,15 @@ int main(int argc, char* argv[])
     // QQuickWindow clears to white by default; with fractional Retina scaling a
     // 1px edge of that clear colour shows around the wallpaper. Clear to black.
     quickView->setColor(Qt::black);
+    // Without a connection Qt shows its own message box and aborts, which the
+    // main app can only report as a crash. Queued, because the error can come
+    // before the event loop runs, where exit() does nothing.
+    QObject::connect(
+        quickView.get(), &QQuickWindow::sceneGraphError, &app, [](QQuickWindow::SceneGraphError, const QString& message) {
+            qCritical().noquote() << "The graphics API could not be started:" << message;
+            QCoreApplication::exit(std::to_underlying(WallpaperExit::Code::Graphics_Api_Error));
+        },
+        Qt::QueuedConnection);
     FrameRateLimiter frameRateLimiter(quickView.get());
     frameRateLimiter.setMaxFps(fpsLimitValue);
 

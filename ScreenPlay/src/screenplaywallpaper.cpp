@@ -289,6 +289,8 @@ QString ScreenPlayWallpaper::exitReason() const
     switch (static_cast<WallpaperExit::Code>(m_exitCode.value())) {
     case WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error:
         return tr("It could not be placed behind the desktop icons.");
+    case WallpaperExit::Code::Graphics_Api_Error:
+        return tr("The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.");
     case WallpaperExit::Code::Invalid_Start_Windows_HandleError:
         return tr("Its window could not be created.");
     case WallpaperExit::Code::Invalid_Setup_ProjectParsingError:
