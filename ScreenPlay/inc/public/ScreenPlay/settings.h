@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <QLocale>
 #include <QObject>
 #include <QSettings>
 #include <QString>
@@ -89,6 +90,22 @@ public:
         Zh_CN,
         Tr_TR,
         Nl_NL,
+        Ja_JP,
+        Zh_TW,
+        Uk_UA,
+        Es_419,
+        Cs_CZ,
+        Pt_PT,
+        Id_ID,
+        Sv_SE,
+        Da_DK,
+        Nb_NO,
+        Fi_FI,
+        Hu_HU,
+        Ro_RO,
+        El_GR,
+        Bg_BG,
+        Th_TH,
     };
     Q_ENUM(Language)
 
@@ -209,7 +226,7 @@ public slots:
 
 private:
     void setupInstalledPath();
-    QString fixLanguageCode(const QString& languageCode);
+    bool loadTranslation(const QLocale& locale);
 
 private:
     QSettings m_qSettings;

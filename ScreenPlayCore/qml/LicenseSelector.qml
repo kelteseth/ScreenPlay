@@ -40,7 +40,7 @@ ColumnLayout {
 
                 ListElement {
                     name: "Creative Commons - Attribution 4.0"
-                    description: qsTr("You grant other to remix your work and change the license to their liking.")
+                    description: qsTr("You allow others to remix your work and change the license to their liking.")
                     tldrlegal: "https://tldrlegal.com/license/creative-commons-attribution-4.0-international-(cc-by-4)"
                     licenseFile: "License_CC_Attribution_4.0.txt"
                 }
@@ -61,21 +61,21 @@ ColumnLayout {
 
                 ListElement {
                     name: "Open Source - Apache License 2.0"
-                    description: qsTr("You grant other to remix your work and change the license to their liking.")
+                    description: qsTr("You allow others to remix your work and change the license to their liking.")
                     tldrlegal: "https://tldrlegal.com/license/apache-license-2.0-(apache-2.0)"
                     licenseFile: "License_Apache_2.0.txt"
                 }
 
                 ListElement {
                     name: "Open Source - General Public License 3.0"
-                    description: qsTr("You grant other to remix your work but it must remain under the GPLv3. We recommend this license for all code wallpaper!")
+                    description: qsTr("You allow others to remix your work but it must remain under the GPLv3. We recommend this license for all code wallpapers!")
                     tldrlegal: "https://tldrlegal.com/license/gnu-general-public-license-v3-(gpl-3)"
                     licenseFile: "License_GPL_3.0.txt"
                 }
 
                 ListElement {
                     name: "All rights reserved"
-                    description: qsTr("You do not share any rights and nobody is allowed to use or remix it (Not recommended). Can also used to credit work others.")
+                    description: qsTr("You do not share any rights and nobody is allowed to use or remix it (Not recommended). Can also be used to credit the work of others.")
                     licenseFile: "License_All_Rights_Reserved_1.0.txt"
                 }
             }

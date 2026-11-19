@@ -745,7 +745,7 @@ Item {
                 spacing: 20
 
                 Label {
-                    text: qsTr("Lets get started")
+                    text: qsTr("Let's get started")
                     color: Material.accentColor
                     Layout.fillWidth: true
                     Layout.bottomMargin: 8

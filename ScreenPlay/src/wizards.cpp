@@ -152,7 +152,7 @@ QCoro::QmlTask Wizards::createHTMLWidget(
 
         if (!previewThumbnail.isEmpty()) {
             if (!m_util.copyPreviewThumbnail(obj, previewThumbnail, workingPath)) {
-                QString errorMessage = tr("Could copy preview thumbnail");
+                QString errorMessage = tr("Could not copy preview thumbnail");
                 qCritical() << errorMessage;
                 co_return Result { false, QVariant::fromValue(WizardResult::CopyPreviewThumbnailError), errorMessage };
             }
@@ -215,7 +215,7 @@ QCoro::QmlTask Wizards::createHTMLWallpaper(
 
         if (!previewThumbnail.isEmpty()) {
             if (!m_util.copyPreviewThumbnail(obj, previewThumbnail, workingPath)) {
-                QString errorMessage = tr("Could copy preview thumbnail");
+                QString errorMessage = tr("Could not copy preview thumbnail");
                 qCritical() << errorMessage;
                 co_return Result { false, QVariant::fromValue(WizardResult::CopyPreviewThumbnailError), errorMessage };
             }
@@ -266,7 +266,7 @@ QCoro::QmlTask Wizards::createQMLWallpaper(
 
         if (!previewThumbnail.isEmpty()) {
             if (!m_util.copyPreviewThumbnail(obj, previewThumbnail, workingPath)) {
-                QString errorMessage = tr("Could copy preview thumbnail");
+                QString errorMessage = tr("Could not copy preview thumbnail");
                 qCritical() << errorMessage;
                 co_return Result { false, QVariant::fromValue(WizardResult::CopyPreviewThumbnailError), errorMessage };
             }
@@ -342,7 +342,7 @@ QCoro::QmlTask Wizards::createGodotWallpaper(
 
         if (!previewThumbnail.isEmpty()) {
             if (!m_util.copyPreviewThumbnail(obj, previewThumbnail, workingPath)) {
-                QString errorMessage = tr("Could copy preview thumbnail");
+                QString errorMessage = tr("Could not copy preview thumbnail");
                 qCritical() << errorMessage;
                 co_return Result { false, QVariant::fromValue(WizardResult::CopyPreviewThumbnailError), errorMessage };
             }
@@ -500,7 +500,7 @@ QCoro::QmlTask Wizards::createWebsiteWallpaper(
 
         if (!previewThumbnail.isEmpty()) {
             if (!m_util.copyPreviewThumbnail(obj, previewThumbnail, workingPath)) {
-                QString errorMessage = tr("Could copy preview thumbnail");
+                QString errorMessage = tr("Could not copy preview thumbnail");
                 qCritical() << errorMessage;
                 co_return Result { false, QVariant::fromValue(WizardResult::CopyPreviewThumbnailError), errorMessage };
             }

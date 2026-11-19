@@ -99,7 +99,7 @@ Item {
         Text {
             id: txtDescription
 
-            text: qsTr("Depending on your PC configuration it is better to convert your wallpaper to a specific video codec. We skip encoding if the input format matches the ouput format.")
+            text: qsTr("Depending on your PC configuration it is better to convert your wallpaper to a specific video codec. We skip encoding if the input format matches the output format.")
             color: Material.primaryTextColor
             Layout.fillWidth: true
             font.pointSize: 13
@@ -137,7 +137,7 @@ Item {
                     Text {
                         id: txtComboboxHeadline
 
-                        text: qsTr("Set your preffered video codec:")
+                        text: qsTr("Set your preferred video codec:")
                         color: Material.primaryTextColor
                         width: parent.width
                         font.pointSize: 14

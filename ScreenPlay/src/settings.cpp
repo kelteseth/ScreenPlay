@@ -17,6 +17,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QLoggingCategory>
 #include <QOperatingSystemVersion>
 #include <QPair>
@@ -531,58 +532,64 @@ QString Settings::typicalSteamWorkshopPath() const
 }
 
 /*!
-    \brief Checks if there is already a saved language. If not we try to use the system langauge.
-     If we do not support the system language we use english.
+    \brief Loads the translation QTranslator picks for \a locale.
+
+    The .qm files are named by language (ScreenPlay_de.qm), with a territory or
+    script only where we ship two variants, so Qt's own fallback finds German for
+    de_AT and Traditional Chinese for zh_HK.
+*/
+bool Settings::loadTranslation(const QLocale& locale)
+{
+    const QString directory = QGuiApplication::applicationDirPath() + "/assets/translations";
+    return m_translator.load(locale, "ScreenPlay", "_", directory);
+}
+
+/*!
+    \brief Uses the saved language. Without one, the first display language of the
+    system that we have a translation for, or English.
 */
 void Settings::setupLanguage()
 {
-    QString langCode;
-
-    // Note: isNull is true of no "Language" entry _at all_ is set
-    //       isEmpty is true if we have an "Language" entry that is empty
-    if (m_qSettings.value("Language").isNull() || m_qSettings.value("Language").toString().isEmpty()) {
-        langCode = QLocale::system().name();
-        // QML enum begin with uppercase: de_DE -> De_DE
-        langCode = langCode.replace(0, 1, langCode.at(0).toUpper());
-    } else {
-        langCode = m_qSettings.value("Language").toString();
+    Language language = Language::En_US;
+    const QString saved = m_qSettings.value("Language").toString();
+    if (!saved.isEmpty()) {
+        language = QStringToEnum<Language>(saved, Language::En_US);
+    } else if (loadTranslation(QLocale::system())) {
+        // The .ts files carry the name of their Language value: de_DE -> De_DE
+        QString name = m_translator.language();
+        if (!name.isEmpty())
+            name[0] = name.at(0).toUpper();
+        language = QStringToEnum<Language>(name, Language::En_US);
     }
-    QStringList parts = langCode.split('_');
 
-    setLanguage(QStringToEnum<Language>(langCode, Language::En_US));
+    setLanguage(language);
     retranslateUI();
 }
 
 /*!
-    \brief Check for supported langauges. If we use a langauge that not uses
-    latin characters, we change the font. For example this happens for korean user. We ship google
-    Noto Sans CJK KR Regular for this..
+    \brief Loads the translation of the current language and switches to the font
+    that has its glyphs. Korean needs Noto Sans CJK KR.
 */
 bool Settings::retranslateUI()
 {
-    QString langCode = fixLanguageCode(QVariant::fromValue(language()).toString());
+    // QML enum values begin with an uppercase letter, locale names do not
+    QString name = QVariant::fromValue(language()).toString();
+    name[0] = name.at(0).toLower();
 
-    QFile tsFile;
-    const QString qmPath = QGuiApplication::applicationDirPath() + "/assets/translations/ScreenPlay_" + langCode + ".qm";
-    if (tsFile.exists(qmPath)) {
-        if (!m_translator.load(qmPath)) {
-            qWarning() << "Unable to load translation file: " << qmPath;
-            return false;
-        }
-        auto* guiAppInst = dynamic_cast<QGuiApplication*>(QGuiApplication::instance());
-        guiAppInst->installTranslator(&m_translator);
-        emit requestRetranslation();
-
-        const Language lang = language();
-        if (lang == Settings::Language::Ko_KR) {
-            setFont("Noto Sans CJK KR Regular");
-        } else {
-            setFont("Google Sans Flex");
-        }
-        return true;
+    if (!loadTranslation(QLocale(name))) {
+        qCWarning(settings) << "Unable to load a translation for" << name;
+        return false;
     }
-    qWarning() << tsFile.fileName() << ", cannot be loaded width langCode " << langCode;
-    return false;
+    auto* guiAppInst = dynamic_cast<QGuiApplication*>(QGuiApplication::instance());
+    guiAppInst->installTranslator(&m_translator);
+    emit requestRetranslation();
+
+    if (language() == Settings::Language::Ko_KR) {
+        setFont("Noto Sans CJK KR Regular");
+    } else {
+        setFont("Google Sans Flex");
+    }
+    return true;
 }
 
 QVariant Settings::qSetting(const QString& key, const QVariant& defaultValue) const
@@ -901,20 +908,6 @@ void Settings::setBuildInfos(const QString& buildInfos)
         return;
     m_buildInfos = buildInfos;
     emit buildInfosChanged(m_buildInfos);
-}
-
-/*!
-   \brief We must translate between qml langauge code and real ones.
-*/
-QString Settings::fixLanguageCode(const QString& languageCode)
-{
-    QString langCode = languageCode;
-    // QML enums must begin with uppercase, but our code begin with lowercase
-    langCode = langCode.replace(0, 1, langCode.at(0).toLower());
-    // For US we use the default .ts file without langauge code
-    if (langCode == "en_US")
-        langCode = "";
-    return langCode;
 }
 
 void Settings::setStartWallpaperMuted(bool startWallpaperMuted)

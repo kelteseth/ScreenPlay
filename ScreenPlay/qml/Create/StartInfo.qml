@@ -26,7 +26,7 @@ Item {
         color: Material.primaryTextColor
         font.pointSize: 12
         font.family: App.settings.font
-        text: qsTr("Below you can find tools to create wallaper, beyond the tools that ScreenPlay provides for you!")
+        text: qsTr("Below you can find tools to create wallpapers, beyond the tools that ScreenPlay provides for you!")
 
         anchors {
             top: headline.bottom

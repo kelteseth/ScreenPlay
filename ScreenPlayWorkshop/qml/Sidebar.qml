@@ -321,7 +321,7 @@ Drawer {
 
                     color: Material.secondaryTextColor
                     font.pointSize: 11
-                    text: qsTr("Subscribtions: ") + root.subscriptionCount
+                    text: qsTr("Subscriptions: ") + root.subscriptionCount
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
 
