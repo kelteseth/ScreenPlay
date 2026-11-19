@@ -441,6 +441,70 @@ Item {
                                     value: Settings.Language.Nl_NL
                                     text: "Dutch"
                                 }
+                                ListElement {
+                                    value: Settings.Language.Ja_JP
+                                    text: "Japanese"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Zh_TW
+                                    text: "Chinese - Traditional"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Uk_UA
+                                    text: "Ukrainian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Es_419
+                                    text: "Spanish (Latin America)"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Cs_CZ
+                                    text: "Czech"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Pt_PT
+                                    text: "Portuguese (Portugal)"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Id_ID
+                                    text: "Indonesian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Sv_SE
+                                    text: "Swedish"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Da_DK
+                                    text: "Danish"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Nb_NO
+                                    text: "Norwegian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Fi_FI
+                                    text: "Finnish"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Hu_HU
+                                    text: "Hungarian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Ro_RO
+                                    text: "Romanian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.El_GR
+                                    text: "Greek"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Bg_BG
+                                    text: "Bulgarian"
+                                }
+                                ListElement {
+                                    value: Settings.Language.Th_TH
+                                    text: "Thai"
+                                }
                             }
                             onActivated: {
                                 let language = settingsLanguage.comboBox.currentValue
@@ -500,7 +564,7 @@ Item {
                         id: settingStartMuted
 
                         headline: qsTr("Start Wallpaper Muted")
-                        description: qsTr("Defaults to a muted wallpaper. You can always change this at a alter date in the Configure Content menu.")
+                        description: qsTr("Defaults to a muted wallpaper. You can always change this at a later date in the Configure Content menu.")
                         isChecked: App.settings.startWallpaperMuted
                         onCheckboxChanged: function (checked) {
                             App.settings.setStartWallpaperMuted(checked)
@@ -1457,7 +1521,7 @@ Item {
                         id: settingLogs
 
                         headline: qsTr("Logs")
-                        description: qsTr("If your ScreenPlay missbehaves this is a good way to look for answers. This shows all logs and warning during runtime.")
+                        description: qsTr("If ScreenPlay misbehaves this is a good way to look for answers. This shows all logs and warnings during runtime.")
                         buttonText: qsTr("Show Logs")
                         secondaryButtonText: qsTr("Clear all logs")
                         onSecondaryButtonPressed: {
@@ -1490,7 +1554,7 @@ Item {
                         id: settingDataProtection
 
                         headline: qsTr("Data Protection")
-                        description: qsTr("We use you data very carefully to improve ScreenPlay. We do not sell or share this (anonymous) information with others!")
+                        description: qsTr("We use your data very carefully to improve ScreenPlay. We do not sell or share this (anonymous) information with others!")
                         buttonText: qsTr("Privacy")
                         onButtonPressed: {
                             App.util.requestDataProtection()

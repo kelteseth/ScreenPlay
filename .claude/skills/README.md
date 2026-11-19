@@ -8,6 +8,8 @@ Written for this repo:
   findings in the terminal and never posts to GitLab.
 - **`build-and-test`** — building via `Tools/build.py --log`, unit tests, runtime logs, chuck UI tests.
 - **`changelog`** — authoring `Docs/Changelogs/<year>/Changelog.md`.
+- **`translation`** — translating and reviewing the UI strings: what the app's
+  terms mean, per-language glossary, `Tools/translation_json.py` workflow.
 - **`qml-wallpaper-performance`** — keeping animated QML wallpapers and widgets
   cheap: `fpsLimit` in `project.json`, lower-resolution layers, measuring GPU load.
 

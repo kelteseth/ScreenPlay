@@ -154,19 +154,35 @@ set(QML
 
 set(TS_FILES
     # cmake-format: sort
-    translations/ScreenPlay_.ts
-    translations/ScreenPlay_de_DE.ts
+    translations/ScreenPlay_bg.ts
+    translations/ScreenPlay_cs.ts
+    translations/ScreenPlay_da.ts
+    translations/ScreenPlay_de.ts
+    translations/ScreenPlay_el.ts
+    translations/ScreenPlay_en.ts
+    translations/ScreenPlay_es.ts
     translations/ScreenPlay_es_ES.ts
-    translations/ScreenPlay_fr_FR.ts
-    translations/ScreenPlay_it_IT.ts
-    translations/ScreenPlay_ko_KR.ts
-    translations/ScreenPlay_nl_NL.ts
-    translations/ScreenPlay_pl_PL.ts
+    translations/ScreenPlay_fi.ts
+    translations/ScreenPlay_fr.ts
+    translations/ScreenPlay_hu.ts
+    translations/ScreenPlay_id.ts
+    translations/ScreenPlay_it.ts
+    translations/ScreenPlay_ja.ts
+    translations/ScreenPlay_ko.ts
+    translations/ScreenPlay_nb.ts
+    translations/ScreenPlay_nl.ts
+    translations/ScreenPlay_pl.ts
+    translations/ScreenPlay_pt.ts
     translations/ScreenPlay_pt_BR.ts
-    translations/ScreenPlay_ru_RU.ts
-    translations/ScreenPlay_tr_TR.ts
-    translations/ScreenPlay_vi_VN.ts
-    translations/ScreenPlay_zh_CN.ts)
+    translations/ScreenPlay_ro.ts
+    translations/ScreenPlay_ru.ts
+    translations/ScreenPlay_sv.ts
+    translations/ScreenPlay_th.ts
+    translations/ScreenPlay_tr.ts
+    translations/ScreenPlay_uk.ts
+    translations/ScreenPlay_vi.ts
+    translations/ScreenPlay_zh_Hans.ts
+    translations/ScreenPlay_zh_Hant.ts)
 
 set(RESOURCES
     # cmake-format: sort

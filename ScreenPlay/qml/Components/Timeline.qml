@@ -642,7 +642,7 @@ Control {
         ToolButton {
             id: btnReset
             objectName: root.objectNamePrefix + "BtnReset"
-            text: resetting ? qsTr("Reseting...") : qsTr("❌ Reset")
+            text: resetting ? qsTr("Resetting...") : qsTr("❌ Reset")
             property bool resetting: false
             enabled: !resetting
             visible: !App.globalVariables.isBasicVersion()

@@ -522,7 +522,7 @@ Item {
                         },
                         {
                             "value": SPCore.Steam.EUGCQuery.K_EUGCQuery_RankedByTotalVotesAsc,
-                            "text": qsTr("Total VotesAsc")
+                            "text": qsTr("Total Votes Ascending")
                         },
                         {
                             "value": SPCore.Steam.EUGCQuery.K_EUGCQuery_RankedByVotesUp,

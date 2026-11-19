@@ -156,7 +156,9 @@ create a branch outside them.
 - **Project skills** — `build-and-test` (how to build, read diagnostics, run
   unit/UI tests and find runtime logs), `cpp-style` (C++ conventions — load before writing or
   reviewing any .h/.cpp), `gitlab-review-mr` (pre-merge review of the current
-  branch), `changelog` (Docs/Changelogs), `qml-wallpaper-performance` (GPU
+  branch), `changelog` (Docs/Changelogs), `translation` (UI strings in
+  `ScreenPlay/translations`: product glossary, what a string means in context,
+  the lupdate / JSON workflow, adding a language), `qml-wallpaper-performance` (GPU
   cost and fps of animated QML content), `chuck-testing` / `chuck-repair` /
   `chuck-visual` / `chuck-mcp-explorer` (integration tests),
   `tester-integration`.
