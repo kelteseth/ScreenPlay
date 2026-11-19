@@ -26,8 +26,8 @@ set(QML
     qml/CloseIcon.qml
     qml/ColorImage.qml
     qml/Colors.qml
-    qml/DangerButton.qml
     qml/ContentSourceBadge.qml
+    qml/DangerButton.qml
     qml/Dialog.qml
     qml/Dialogs/CriticalError.qml
     qml/Dialogs/MonitorConfiguration.qml
