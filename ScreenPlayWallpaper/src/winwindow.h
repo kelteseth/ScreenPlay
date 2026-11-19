@@ -36,11 +36,18 @@ public slots:
     void clearComponentCache() override;
 
 private:
+    enum class Placement {
+        Ok,
+        // The monitor is unplugged or off. It can come back, unlike the other failures.
+        MonitorMissing,
+        Failed,
+    };
+
     void calcOffsets();
-    bool setupWallpaperForOneScreen(int activeScreen);
+    Placement setupWallpaperForOneScreen(int activeScreen);
     bool setupWallpaperForAllScreens();
     bool setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
-    bool configureWindowGeometry();
+    Placement configureWindowGeometry();
     void reconfigureWindowGeometry();
     void recreateWindow(int attempt);
     void logDiagnostics(const QString& reason);

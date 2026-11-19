@@ -424,3 +424,11 @@ Period: 2026-01-01 – present
 - **One log file**: wallpapers and widgets no longer write their own log files. Their messages are in the app log with their level, category and the content's title, also when they fail before connecting. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6)) ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
 - **Less log output**: release builds log no debug messages unless "Detailed logs" is on or `QT_LOGGING_RULES` enables them. ([`2bfdbd11`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/2bfdbd11))
 - **Wallpapers and widgets are child processes** of the app, no longer detached. Only the Godot wallpaper on macOS still starts detached. ([`d569b7f6`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/d569b7f6))
+
+## [!120](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/120) Close the wallpaper when it cannot be placed on the desktop
+
+#### Fixed
+- **Invisible wallpaper on Windows**: a wallpaper that could not be placed behind the desktop icons kept running with nothing on screen. It now closes, so ScreenPlay restarts it and reports the failure. ([`74712652`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/74712652))
+
+#### Changed
+- **Wallpaper log on Windows**: the log names the Windows build, the screens, the graphics API, the rendered frames and the desktop window tree, to find out why a wallpaper is not shown. ([`74712652`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/74712652))

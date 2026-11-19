@@ -34,9 +34,8 @@ WallpaperExit::Code WinWindow::start()
                              << "scale:" << screen->devicePixelRatio() << "refresh rate:" << screen->refreshRate();
     }
     connect(m_quickView.get(), &QQuickWindow::frameSwapped, this, [this]() { ++m_framesSwapped; });
-    // The start itself is logged before the main app is connected, so it only
-    // reaches this wallpaper's own log file. This later report reaches the log
-    // of the main app, which is the one users send in.
+    // A wallpaper can start without an error and still show nothing, which
+    // only the frame count and the window tree a few seconds in can tell.
     QTimer::singleShot(5000, this, [this]() { logDiagnostics("5 seconds after start"); });
 
     connect(
@@ -71,7 +70,7 @@ WallpaperExit::Code WinWindow::start()
     qRegisterMetaType<WinWindow*>();
 
     m_quickView->setResizeMode(QQuickView::ResizeMode::SizeRootObjectToView);
-    if (!configureWindowGeometry()) {
+    if (configureWindowGeometry() != Placement::Ok) {
         m_windowsIntegration.logWindowState("start failed");
         return WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error;
     }
@@ -196,7 +195,7 @@ static QString graphicsApiName(QSGRendererInterface::GraphicsApi api)
 }
 
 /*!
-  rief Logs what is needed to tell why a running wallpaper shows nothing:
+  \brief Logs what is needed to tell why a running wallpaper shows nothing:
          whether frames are rendered and with which graphics API, and where
          the window sits in the desktop of Explorer.
 */
@@ -225,7 +224,7 @@ void WinWindow::destroyThis()
     emit qmlExit();
 }
 
-bool WinWindow::setupWallpaperForOneScreen(int activeScreen)
+WinWindow::Placement WinWindow::setupWallpaperForOneScreen(int activeScreen)
 {
     auto updateWindowSize = [this](const int width, const int height) {
         setWidth(width);
@@ -234,11 +233,15 @@ bool WinWindow::setupWallpaperForOneScreen(int activeScreen)
         m_quickView->setHeight(height);
     };
     WindowsIntegration::MonitorResult monitor = m_windowsIntegration.setupWallpaperForOneScreen(activeScreen, updateWindowSize);
+    if (monitor.status == WindowsIntegration::MonitorResultStatus::MonitorIterationError) {
+        qCWarning(wallpaperWin) << "Monitor" << activeScreen << "is not connected";
+        return Placement::MonitorMissing;
+    }
     if (monitor.status != WindowsIntegration::MonitorResultStatus::Ok) {
         qCCritical(wallpaperWin) << "setupWallpaperForOneScreen failed status:" << std::to_underlying(monitor.status);
-        return false;
+        return Placement::Failed;
     }
-    return true;
+    return Placement::Ok;
 }
 
 /*!
@@ -278,19 +281,19 @@ bool WinWindow::setupWallpaperForMultipleScreens(const QVector<int>& activeScree
 
 /*!
    \brief Sets the size and the parent to the worker handle to be displayed behind the
-          desktop icons. Returns false when the window could not be placed
-          there. The wallpaper then shows nothing, so the caller has to close
-          the process for the main app to notice and restart it.
+          desktop icons. On \c Placement::Failed the wallpaper shows nothing,
+          so the caller has to close the process for the main app to notice
+          and restart it.
 */
-bool WinWindow::configureWindowGeometry()
+WinWindow::Placement WinWindow::configureWindowGeometry()
 {
     if (!m_windowsIntegration.searchWorkerWindowToParentTo()) {
         qCCritical(wallpaperWin) << "No worker window found";
-        return false;
+        return Placement::Failed;
     }
     if (!IsWindow(m_windowsIntegration.windowHandleWorker())) {
         qCCritical(wallpaperWin) << "Could not get a valid worker window handle";
-        return false;
+        return Placement::Failed;
     }
 
     // WARNING: Setting Window flags must be called *here*!
@@ -299,27 +302,29 @@ bool WinWindow::configureWindowGeometry()
 
     // Ether for one Screen or for all
     if ((QGuiApplication::screens().length() == activeScreensList().length()) && (activeScreensList().length() != 1)) {
-        return setupWallpaperForAllScreens();
+        return setupWallpaperForAllScreens() ? Placement::Ok : Placement::Failed;
     } else if (activeScreensList().length() == 1) {
-        if (!setupWallpaperForOneScreen(activeScreensList().at(0)))
-            return false;
-        setCanFade(true);
-        return true;
+        const Placement placement = setupWallpaperForOneScreen(activeScreensList().at(0));
+        if (placement == Placement::Ok)
+            setCanFade(true);
+        return placement;
     } else if (activeScreensList().length() > 1) {
-        return setupWallpaperForMultipleScreens(activeScreensList());
+        return setupWallpaperForMultipleScreens(activeScreensList()) ? Placement::Ok : Placement::Failed;
     }
     qCCritical(wallpaperWin) << "No screen to show the wallpaper on";
-    return false;
+    return Placement::Failed;
 }
 
 /*!
   \brief Places the window again after the monitor setup changed. Closes the
          process when that fails, so the main app restarts the wallpaper
-         instead of showing it as running while nothing is on screen.
+         instead of showing it as running while nothing is on screen. A
+         missing monitor is not a failure: the process keeps running and
+         places the window again when the monitor is back.
 */
 void WinWindow::reconfigureWindowGeometry()
 {
-    if (m_terminating || configureWindowGeometry())
+    if (m_terminating || configureWindowGeometry() != Placement::Failed)
         return;
     qCCritical(wallpaperWin) << "Could not place the window after a monitor change, closing";
     m_windowsIntegration.logWindowState("monitor change failed");
@@ -366,6 +371,7 @@ void WinWindow::recreateWindow(int attempt)
         constexpr int maxAttempts = 30;
         if (attempt >= maxAttempts) {
             qCCritical(wallpaperWin) << "No worker window found after" << attempt << "attempts";
+            m_windowsIntegration.logWindowState("recreating the window failed");
             QGuiApplication::exit(std::to_underlying(WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error));
             return;
         }
@@ -383,7 +389,7 @@ void WinWindow::recreateWindow(int attempt)
         return;
     }
     m_windowsIntegration.setWindowHandle(winHandle);
-    if (!configureWindowGeometry()) {
+    if (configureWindowGeometry() != Placement::Ok) {
         qCCritical(wallpaperWin) << "Could not place the recreated window, closing";
         m_windowsIntegration.logWindowState("recreating the window failed");
         QGuiApplication::exit(std::to_underlying(WallpaperExit::Code::Invalid_Start_Configure_Window_Geometry_Error));

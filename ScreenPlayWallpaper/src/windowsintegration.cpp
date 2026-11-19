@@ -273,7 +273,6 @@ bool WindowsIntegration::searchWorkerWindowToParentTo()
             hWorkerW = FindWindowExW(hProgman, hWorkerW, L"WorkerW", nullptr);
         }
         log("No WorkerW without desktop icons found under Progman");
-        logWindowState("WorkerW search failed");
         return false;
     } else {
         // Pre-24H2 handling

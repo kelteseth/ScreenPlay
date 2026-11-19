@@ -129,6 +129,7 @@ bool ScreenPlayGodotWallpaper::configureWindowGeometry()
 {
     if (!m_windowsIntegration.searchWorkerWindowToParentTo()) {
         UtilityFunctions::print("No worker window found");
+        m_windowsIntegration.logWindowState("WorkerW search failed");
         return false;
     }
     if (!IsWindow(m_windowsIntegration.windowHandleWorker())) {
