@@ -2037,6 +2037,10 @@ Steam-Fehler API Init: %2</translation>
         <translation>Es konnte nicht hinter den Desktopsymbolen platziert werden.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Die Grafik-API konnte nicht gestartet werden. Wähle unter Einstellungen ▸ Grafik-API eine andere aus und starte ScreenPlay neu.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Sein Fenster konnte nicht erstellt werden.</translation>
     </message>

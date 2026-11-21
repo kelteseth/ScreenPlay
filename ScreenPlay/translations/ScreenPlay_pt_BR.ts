@@ -2037,6 +2037,10 @@ Erro do Steam (API Init): %2</translation>
         <translation>Não foi possível colocá-lo atrás dos ícones da área de trabalho.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Não foi possível iniciar a API gráfica. Escolha outra em Configurações ▸ API gráfica e reinicie o ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Não foi possível criar a janela dele.</translation>
     </message>

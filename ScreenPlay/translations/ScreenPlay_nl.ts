@@ -2037,6 +2037,10 @@ Steam-fout API Init: %2</translation>
         <translation>Het venster kon niet achter de bureaubladpictogrammen worden geplaatst.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>De grafische API kon niet worden gestart. Kies een andere onder Instellingen ▸ Grafische API en start ScreenPlay opnieuw.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Het venster kon niet worden gemaakt.</translation>
     </message>

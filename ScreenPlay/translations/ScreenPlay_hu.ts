@@ -2035,6 +2035,10 @@ Steam-hiba (API-inicializálás): %2</translation>
         <translation>Nem sikerült az asztali ikonok mögé helyezni.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>A grafikus API-t nem sikerült elindítani. Válassz másikat a Beállítások ▸ Grafikus API alatt, majd indítsd újra a ScreenPlayt.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Nem sikerült létrehozni az ablakát.</translation>
     </message>

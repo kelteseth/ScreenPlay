@@ -2039,6 +2039,10 @@ Eroare Steam la inițializarea API: %2</translation>
         <translation>Nu a putut fi plasat în spatele pictogramelor de pe desktop.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>API-ul grafic nu a putut fi pornit. Alege altul din Setări ▸ API grafic și repornește ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Fereastra sa nu a putut fi creată.</translation>
     </message>

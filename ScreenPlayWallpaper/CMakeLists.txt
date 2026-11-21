@@ -74,7 +74,7 @@ if(WIN32)
     target_include_directories(ScreenPlayWallpaperWindowsIntegration PUBLIC src)
 
     # Used for query windows monitor data
-    target_link_libraries(ScreenPlayWallpaperWindowsIntegration PUBLIC ScreenPlayCoreWindowsExtrasLib shcore.lib)
+    target_link_libraries(ScreenPlayWallpaperWindowsIntegration PUBLIC ScreenPlayCoreWindowsExtrasLib shcore.lib dwmapi.lib)
 endif()
 
 if(APPLE)

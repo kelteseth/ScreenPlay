@@ -12,6 +12,7 @@
 #include <functional>
 #include <iostream>
 #include <optional>
+#include <string>
 #include <vector>
 
 // Do not sort !
@@ -63,11 +64,19 @@ public:
         WindowHandleInvalidError,
         WorkerWindowHandleInvalidError,
         MonitorIterationError,
+        ParentingError,
     };
     struct MonitorResult {
         std::optional<WindowsMonitor> monitor;
         MonitorResultStatus status = MonitorResultStatus::Ok;
     };
+
+    // This class is also built into the Godot wallpaper, which links no Qt,
+    // so the owner decides where the log lines go. Without a handler they go
+    // to stdout.
+    using LogHandler = std::function<void(const std::string& message)>;
+    void setLogHandler(LogHandler handler);
+    void logWindowState(const std::string& reason) const;
 
     bool searchWorkerWindowToParentTo();
     float getScaling(const int monitorIndex) const;
@@ -95,6 +104,11 @@ public:
     bool isKeyboardHookInstalled() const { return m_keyboardHook != NULL; }
 
 private:
+    void log(const std::string& message) const;
+    std::string describeWindow(HWND hwnd) const;
+    void logWindowTree(HWND parent, int depth, int maxDepth) const;
+    void logDisplayAdapters() const;
+    bool reparentToWorker();
     void processMouseEvent(WPARAM wParam, LPARAM lParam);
     void processKeyboardEvent(WPARAM wParam, LPARAM lParam);
 
@@ -105,6 +119,7 @@ private:
     static WindowsIntegration* instance;
     HWND m_windowHandle { };
     HWND m_windowHandleWorker { };
+    LogHandler m_logHandler;
     // Hook handles
     HHOOK m_mouseHook;
     HHOOK m_keyboardHook;

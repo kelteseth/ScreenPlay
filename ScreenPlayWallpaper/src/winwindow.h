@@ -36,12 +36,21 @@ public slots:
     void clearComponentCache() override;
 
 private:
+    enum class Placement {
+        Ok,
+        // The monitor is unplugged or off. It can come back, unlike the other failures.
+        MonitorMissing,
+        Failed,
+    };
+
     void calcOffsets();
-    void setupWallpaperForOneScreen(int activeScreen);
-    void setupWallpaperForAllScreens();
-    void setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
-    void configureWindowGeometry();
+    Placement setupWallpaperForOneScreen(int activeScreen);
+    bool setupWallpaperForAllScreens();
+    bool setupWallpaperForMultipleScreens(const QVector<int>& activeScreensList);
+    Placement configureWindowGeometry();
+    void reconfigureWindowGeometry();
     void recreateWindow(int attempt);
+    void logDiagnostics(const QString& reason);
     std::tuple<int, QString> mapVirtualKeyToQtKey(UINT vkCode);
 
 private slots:
@@ -54,5 +63,6 @@ private:
     QTimer m_checkForFullScreenWindowTimer;
     QTimer m_reconfigureTimer;
     bool m_terminating = false;
+    qint64 m_framesSwapped = 0;
 };
 }

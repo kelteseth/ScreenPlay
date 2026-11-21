@@ -2037,6 +2037,10 @@ Steam-fel vid API-initiering: %2</translation>
         <translation>Den kunde inte placeras bakom skrivbordsikonerna.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Grafik-API:et kunde inte startas. Välj ett annat under Inställningar ▸ Grafik-API och starta om ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Dess fönster kunde inte skapas.</translation>
     </message>

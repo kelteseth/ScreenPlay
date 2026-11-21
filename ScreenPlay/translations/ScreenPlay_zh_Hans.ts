@@ -2035,6 +2035,10 @@ Steam API 初始化错误：%2</translation>
         <translation>无法将其置于桌面图标后方。</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>无法启动图形 API。请在“设置 ▸ 图形 API”中选择其他选项，然后重启 ScreenPlay。</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>无法创建其窗口。</translation>
     </message>

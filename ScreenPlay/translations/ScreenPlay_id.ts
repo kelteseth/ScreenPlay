@@ -2035,6 +2035,10 @@ Kesalahan Steam API Init: %2</translation>
         <translation>Tidak dapat ditempatkan di belakang ikon desktop.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>API grafis tidak dapat dimulai. Pilih yang lain di Pengaturan ▸ API grafis, lalu mulai ulang ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Jendelanya tidak dapat dibuat.</translation>
     </message>

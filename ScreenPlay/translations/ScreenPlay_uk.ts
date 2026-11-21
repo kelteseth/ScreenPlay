@@ -2039,6 +2039,10 @@ Steam Error API Init: %2</source>
         <translation>Не вдалося розмістити вікно за значками робочого стола.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Не вдалося запустити графічний API. Виберіть інший у Параметри ▸ Графічний API і перезапустіть ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Не вдалося створити вікно.</translation>
     </message>

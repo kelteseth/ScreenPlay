@@ -2037,6 +2037,10 @@ Steam-feil ved API-initialisering: %2</translation>
         <translation>Den kunne ikke plasseres bak skrivebordsikonene.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Grafikk-API-et kunne ikke startes. Velg et annet under Innstillinger ▸ Grafikk-API, og start ScreenPlay på nytt.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Vinduet kunne ikke opprettes.</translation>
     </message>

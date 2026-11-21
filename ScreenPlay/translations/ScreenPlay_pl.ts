@@ -2039,6 +2039,10 @@ Błąd Steam (inicjalizacja API): %2</translation>
         <translation>Nie udało się umieścić okna za ikonami pulpitu.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Nie udało się uruchomić API graficznego. Wybierz inne w Ustawienia ▸ API graficzne i uruchom ponownie ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Nie udało się utworzyć okna.</translation>
     </message>

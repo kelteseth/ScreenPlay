@@ -2035,6 +2035,10 @@ Steam エラー (API 初期化): %2</translation>
         <translation>デスクトップアイコンの背面に配置できませんでした。</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>グラフィックス API を起動できませんでした。設定 ▸ グラフィックス API で別のものを選び、ScreenPlay を再起動してください。</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>ウィンドウを作成できませんでした。</translation>
     </message>

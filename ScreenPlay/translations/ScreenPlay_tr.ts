@@ -2035,6 +2035,10 @@ Steam API başlatma hatası: %2</translation>
         <translation>Masaüstü simgelerinin arkasına yerleştirilemedi.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Grafik API&apos;si başlatılamadı. Ayarlar ▸ Grafik API&apos;si bölümünden başka birini seçin ve ScreenPlay&apos;i yeniden başlatın.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Penceresi oluşturulamadı.</translation>
     </message>

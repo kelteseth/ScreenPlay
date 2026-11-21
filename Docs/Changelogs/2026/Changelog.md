@@ -456,3 +456,12 @@ Period: 2026-01-01 – present
 #### Changed
 - **Close, remove and reset buttons** look the same everywhere: flat, red, with an X. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
 - **Timeline handles** are easier to see on the light theme. ([`efebd16d`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/efebd16d))
+
+## [!120](https://gitlab.com/kelteseth/ScreenPlay/-/merge_requests/120) Close the wallpaper when it cannot be placed on the desktop
+
+#### Fixed
+- **Invisible wallpaper on Windows**: a wallpaper that could not be placed behind the desktop icons kept running with nothing on screen. It now closes, so ScreenPlay restarts it and reports the failure. ([`74712652`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/74712652))
+
+#### Changed
+- **Graphics API errors**: a wallpaper whose graphics API cannot be started closes, and the error says to choose another one in the settings. ([`4ce2ad4f`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/4ce2ad4f))
+- **Wallpaper log on Windows**: the log names the Windows build, the screens, the graphics API, the rendered frames and the desktop window tree, to find out why a wallpaper is not shown. ([`74712652`](https://gitlab.com/kelteseth/ScreenPlay/-/commit/74712652))

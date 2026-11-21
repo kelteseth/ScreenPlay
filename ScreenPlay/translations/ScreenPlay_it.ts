@@ -2037,6 +2037,10 @@ Errore Steam API Init: %2</translation>
         <translation>Non è stato possibile posizionarlo dietro le icone del desktop.</translation>
     </message>
     <message>
+        <source>The graphics API could not be started. Choose another one under Settings, Graphics API, and restart ScreenPlay.</source>
+        <translation>Impossibile avviare l&apos;API grafica. Scegline un&apos;altra in Impostazioni ▸ API grafica e riavvia ScreenPlay.</translation>
+    </message>
+    <message>
         <source>Its window could not be created.</source>
         <translation>Non è stato possibile creare la sua finestra.</translation>
     </message>

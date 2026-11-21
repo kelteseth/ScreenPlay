@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-EliasSteurerTachiom OR AGPL-3.0-only
 #include "windowsintegration.h"
 #include <VersionHelpers.h>
+#include <cstdint>
+#include <dwmapi.h>
 
 #define UNUSED(x) (void)x;
 
@@ -52,6 +54,129 @@ WindowsIntegration::~WindowsIntegration()
 {
     unhookAll();
     instance = nullptr;
+}
+
+void WindowsIntegration::setLogHandler(LogHandler handler)
+{
+    m_logHandler = std::move(handler);
+}
+
+void WindowsIntegration::log(const std::string& message) const
+{
+    if (m_logHandler) {
+        m_logHandler(message);
+        return;
+    }
+    std::cout << message << std::endl;
+}
+
+static std::uintptr_t handleValue(HWND hwnd)
+{
+    return reinterpret_cast<std::uintptr_t>(hwnd);
+}
+
+std::string WindowsIntegration::describeWindow(HWND hwnd) const
+{
+    if (!hwnd)
+        return "0x0 (no window)";
+    if (!IsWindow(hwnd))
+        return std::format("{:#x} (not a window)", handleValue(hwnd));
+
+    char className[256] = { };
+    GetClassNameA(hwnd, className, sizeof(className));
+    RECT rect { };
+    GetWindowRect(hwnd, &rect);
+    // A cloaked window counts as visible but DWM does not draw it.
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    DWORD processId = 0;
+    GetWindowThreadProcessId(hwnd, &processId);
+
+    return std::format(
+        "{:#x} class={} pid={} parent={:#x} visible={} cloaked={} style={:#x} exstyle={:#x} pos=({}, {}) size={}x{} dpi={}",
+        handleValue(hwnd), className, processId,
+        handleValue(GetAncestor(hwnd, GA_PARENT)),
+        IsWindowVisible(hwnd) != 0, cloaked,
+        static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE)),
+        static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE)),
+        rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
+        GetDpiForWindow(hwnd));
+}
+
+void WindowsIntegration::logWindowTree(HWND parent, int depth, int maxDepth) const
+{
+    HWND child = nullptr;
+    while ((child = FindWindowExW(parent, child, nullptr, nullptr)) != nullptr) {
+        log(std::format("{}{}", std::string(static_cast<std::size_t>(depth) * 2, ' '), describeWindow(child)));
+        if (depth < maxDepth)
+            logWindowTree(child, depth + 1, maxDepth);
+    }
+}
+
+void WindowsIntegration::logDisplayAdapters() const
+{
+    DISPLAY_DEVICEA device { };
+    device.cb = sizeof(device);
+    for (DWORD i = 0; EnumDisplayDevicesA(nullptr, i, &device, 0); ++i) {
+        if (!(device.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP))
+            continue;
+        log(std::format("Display adapter {}: {} ({}){}", i, device.DeviceString, device.DeviceName,
+            (device.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) ? " primary" : ""));
+    }
+}
+
+/*!
+  \brief Logs everything needed to tell why a wallpaper is not on screen: our
+         window, the window it is parented to and the windows Explorer builds
+         the desktop from. Their layout differs between Windows builds.
+*/
+void WindowsIntegration::logWindowState(const std::string& reason) const
+{
+    log(std::format("Window state ({}), Windows build {}", reason, GetWindowsBuildNumber()));
+    logDisplayAdapters();
+    log("Wallpaper window: " + describeWindow(m_windowHandle));
+    log("Parent WorkerW: " + describeWindow(m_windowHandleWorker));
+
+    HWND progman = FindWindowW(L"Progman", nullptr);
+    log("Progman: " + describeWindow(progman));
+    if (progman)
+        logWindowTree(progman, 1, 2);
+
+    // Every process with a shell window owns a few tiny hidden WorkerW message
+    // windows. Only the ones that could hold the desktop are worth a line.
+    int skipped = 0;
+    HWND worker = nullptr;
+    while ((worker = FindWindowExW(nullptr, worker, L"WorkerW", nullptr)) != nullptr) {
+        RECT rect { };
+        GetWindowRect(worker, &rect);
+        const bool isSmall = (rect.right - rect.left) < 200 && (rect.bottom - rect.top) < 200;
+        const bool hasChildren = FindWindowExW(worker, nullptr, nullptr, nullptr) != nullptr;
+        if (isSmall && !hasChildren && !IsWindowVisible(worker)) {
+            ++skipped;
+            continue;
+        }
+        log("Top level WorkerW: " + describeWindow(worker));
+        logWindowTree(worker, 1, 2);
+    }
+    log(std::format("Skipped {} small hidden top level WorkerW windows", skipped));
+}
+
+/*!
+  \brief Makes our window a child of the WorkerW and logs when Windows refuses.
+         SetParent returns null both on failure and for a window that had no
+         parent before, so the result is read back instead.
+*/
+bool WindowsIntegration::reparentToWorker()
+{
+    SetLastError(0);
+    SetParent(m_windowHandle, m_windowHandleWorker);
+    const DWORD error = GetLastError();
+    if (GetAncestor(m_windowHandle, GA_PARENT) == m_windowHandleWorker)
+        return true;
+
+    log(std::format("SetParent failed with error {}. Window: {} WorkerW: {}",
+        error, describeWindow(m_windowHandle), describeWindow(m_windowHandleWorker)));
+    return false;
 }
 
 void WindowsIntegration::unhookAll()
@@ -106,21 +231,27 @@ float WindowsIntegration::getScaling(const int monitorIndex) const
 bool WindowsIntegration::searchWorkerWindowToParentTo()
 {
     bool isWin24H2Plus = IsWindows24H2OrNewer();
+    log(std::format("Searching the WorkerW, Windows build {}, {} desktop layout",
+        GetWindowsBuildNumber(), isWin24H2Plus ? "24H2" : "pre 24H2"));
 
     if (isWin24H2Plus) {
         HWND hProgman = FindWindowW(L"Progman", nullptr);
         if (!hProgman) {
+            log(std::format("No Progman window found, error {}", GetLastError()));
             return false;
         }
 
         // Try to find existing DefView under Progman
         HWND hDefView = FindWindowExW(hProgman, nullptr, L"SHELLDLL_DefView", nullptr);
+        if (hDefView == nullptr)
+            log("Progman has no SHELLDLL_DefView child, asking it to create the WorkerW");
         if (hDefView != nullptr) {
             // Look for WorkerW as a child of Progman, not GetDesktopWindow()
             HWND hWorkerW = FindWindowExW(hProgman, nullptr, L"WorkerW", nullptr);
             while (hWorkerW != nullptr) {
                 if (FindWindowExW(hWorkerW, nullptr, L"SHELLDLL_DefView", nullptr) == nullptr) {
                     m_windowHandleWorker = hWorkerW;
+                    log("Using existing WorkerW: " + describeWindow(hWorkerW));
                     return true;
                 }
                 hWorkerW = FindWindowExW(hProgman, hWorkerW, L"WorkerW", nullptr);
@@ -128,25 +259,33 @@ bool WindowsIntegration::searchWorkerWindowToParentTo()
         }
 
         // If no suitable WorkerW found, create one
-        SendMessageTimeoutW(hProgman, 0x052C, 0, 0, SMTO_NORMAL, 1000, nullptr);
+        if (!SendMessageTimeoutW(hProgman, 0x052C, 0, 0, SMTO_NORMAL, 1000, nullptr))
+            log(std::format("Progman did not answer the WorkerW request, error {}", GetLastError()));
 
         // Try finding WorkerW again, still as child of Progman
         HWND hWorkerW = FindWindowExW(hProgman, nullptr, L"WorkerW", nullptr);
         while (hWorkerW != nullptr) {
             if (FindWindowExW(hWorkerW, nullptr, L"SHELLDLL_DefView", nullptr) == nullptr) {
                 m_windowHandleWorker = hWorkerW;
+                log("Using new WorkerW: " + describeWindow(hWorkerW));
                 return true;
             }
             hWorkerW = FindWindowExW(hProgman, hWorkerW, L"WorkerW", nullptr);
         }
+        log("No WorkerW without desktop icons found under Progman");
         return false;
     } else {
         // Pre-24H2 handling
         HWND progman_hwnd = FindWindowW(L"Progman", L"Program Manager");
+        if (!progman_hwnd)
+            log(std::format("No Progman window found, error {}", GetLastError()));
         const DWORD WM_SPAWN_WORKER = 0x052C;
-        SendMessageTimeoutW(progman_hwnd, WM_SPAWN_WORKER, 0xD, 0x1, SMTO_NORMAL, 10000, nullptr);
+        if (!SendMessageTimeoutW(progman_hwnd, WM_SPAWN_WORKER, 0xD, 0x1, SMTO_NORMAL, 10000, nullptr))
+            log(std::format("Progman did not answer the WorkerW request, error {}", GetLastError()));
 
-        return EnumWindows(SearchForWorkerWindow, reinterpret_cast<LPARAM>(&m_windowHandleWorker));
+        const bool found = EnumWindows(SearchForWorkerWindow, reinterpret_cast<LPARAM>(&m_windowHandleWorker));
+        log("WorkerW after search: " + describeWindow(m_windowHandleWorker));
+        return found;
     }
 }
 
@@ -233,11 +372,11 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
 
     // SetWindowText(m_windowHandle, L"ScreenPlayWallpaper");
     if (!IsWindow(m_windowHandle)) {
-        std::cout << "Could not get a valid window handle!";
+        log("Could not get a valid window handle: " + describeWindow(m_windowHandle));
         return { std::nullopt, MonitorResultStatus::WindowHandleInvalidError };
     }
     if (!IsWindow(m_windowHandleWorker)) {
-        std::cout << "WindowsIntegration : Could not get a valid window handle worker!";
+        log("Could not get a valid WorkerW handle: " + describeWindow(m_windowHandleWorker));
         return { std::nullopt, MonitorResultStatus::WorkerWindowHandleInvalidError };
     }
 
@@ -245,14 +384,16 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
     WindowsUtils windowsUtils;
     std::vector<WindowsMonitor> monitors = windowsUtils.getAllMonitors();
     for (const auto& monitor : monitors) {
+        log(monitor.toString());
         if (monitor.index != activeScreen)
             continue;
 
         // Initial window positioning
-        SetWindowPos(m_windowHandle, HWND_TOP,
-            monitor.position.left, monitor.position.top,
-            monitor.size.cx, monitor.size.cy,
-            SWP_NOZORDER | SWP_NOACTIVATE);
+        if (!SetWindowPos(m_windowHandle, HWND_TOP,
+                monitor.position.left, monitor.position.top,
+                monitor.size.cx, monitor.size.cy,
+                SWP_NOZORDER | SWP_NOACTIVATE))
+            log(std::format("Moving the window to monitor {} failed, error {}", activeScreen, GetLastError()));
 
         // Update window size callback
         updateWindowSize(monitor.size.cx, monitor.size.cy);
@@ -260,10 +401,12 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
         // Store original window position
         RECT oldRect;
         GetWindowRect(m_windowHandle, &oldRect);
+        log(std::format("Window position before parenting: ({}, {})", oldRect.left, oldRect.top));
 
         // Calculate DPI scaling factors
         float windowDpiScaleFactor = static_cast<float>(GetDpiForWindow(m_windowHandle)) / 96.0f;
         float targetMonitorDpiScaleFactor = monitor.scaleFactor;
+        log(std::format("Window scale factor: {}, monitor scale factor: {}", windowDpiScaleFactor, targetMonitorDpiScaleFactor));
 
         if (isWin24H2Plus) {
             // 24H2-specific handling
@@ -278,6 +421,8 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
                         WCHAR className[256];
                         if (GetClassNameW(hWorkerW, className, sizeof(className) / sizeof(WCHAR)) > 0) {
                             if (wcscmp(className, L"WorkerW") == 0) {
+                                if (m_windowHandleWorker != hWorkerW)
+                                    log("Switching to the WorkerW next to the desktop icons: " + describeWindow(hWorkerW));
                                 m_windowHandleWorker = hWorkerW;
                             }
                         }
@@ -287,15 +432,17 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
         }
 
         if (!IsWindowVisible(m_windowHandleWorker)) {
+            log("WorkerW is hidden, showing it: " + describeWindow(m_windowHandleWorker));
             ShowWindow(m_windowHandleWorker, SW_SHOW);
         }
 
-        // Set parent relationship
-        SetParent(m_windowHandle, m_windowHandleWorker);
+        if (!reparentToWorker())
+            return { monitor, MonitorResultStatus::ParentingError };
 
         // Get parent window position
         RECT parentRect;
         GetWindowRect(m_windowHandleWorker, &parentRect);
+        log(std::format("WorkerW position: ({}, {})", parentRect.left, parentRect.top));
 
         // Calculate new position and size with DPI scaling
         int newX = static_cast<int>(std::round((oldRect.left - parentRect.left) * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
@@ -303,12 +450,14 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
 
         int newWidth = static_cast<int>(std::round(monitor.size.cx * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
         int newHeight = static_cast<int>(std::round(monitor.size.cy * (windowDpiScaleFactor / targetMonitorDpiScaleFactor)));
+        log(std::format("Window inside the WorkerW: ({}, {}) {}x{}", newX, newY, newWidth, newHeight));
 
         // Final window positioning
-        SetWindowPos(m_windowHandle, nullptr,
-            newX, newY,
-            newWidth, newHeight,
-            SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
+        if (!SetWindowPos(m_windowHandle, nullptr,
+                newX, newY,
+                newWidth, newHeight,
+                SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE))
+            log(std::format("Placing the window inside the WorkerW failed, error {}", GetLastError()));
 
         if (isWin24H2Plus) {
             // Additional 24H2-specific window adjustments if needed
@@ -323,6 +472,7 @@ WindowsIntegration::MonitorResult WindowsIntegration::setupWallpaperForOneScreen
         return { monitor, MonitorResultStatus::Ok };
     }
 
+    log(std::format("Monitor {} not found, Windows reports {} monitors", activeScreen, monitors.size()));
     return { std::nullopt, MonitorResultStatus::MonitorIterationError };
 }
 
@@ -373,14 +523,18 @@ WindowsIntegration::SpanResult WindowsIntegration::setupWallpaperForMultipleScre
 
     float windowDpiScaleFactor = static_cast<float>(GetDpiForWindow(m_windowHandle)) / 96.0f;
 
-    SetParent(m_windowHandle, m_windowHandleWorker);
+    if (!reparentToWorker())
+        return { };
     RECT parentRect;
     GetWindowRect(m_windowHandleWorker, &parentRect);
 
     int newX = static_cast<int>((leftmost - parentRect.left) * windowDpiScaleFactor);
     int newY = static_cast<int>((topmost - parentRect.top) * windowDpiScaleFactor);
 
-    SetWindowPos(m_windowHandle, NULL, newX, newY, newWidth, newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    log(std::format("Spanning {} of {} monitors, window inside the WorkerW: ({}, {}) {}x{}",
+        activeScreens.size(), monitors.size(), newX, newY, newWidth, newHeight));
+    if (!SetWindowPos(m_windowHandle, NULL, newX, newY, newWidth, newHeight, SWP_NOZORDER | SWP_NOACTIVATE))
+        log(std::format("Placing the window inside the WorkerW failed, error {}", GetLastError()));
     SpanResult result;
     result.width = rightmost - leftmost;
     result.height = bottommost - topmost;
@@ -436,13 +590,17 @@ WindowsIntegration::SpanResult WindowsIntegration::setupWallpaperForAllScreens()
     RECT oldRect;
     GetWindowRect(m_windowHandle, &oldRect);
     float windowDpiScaleFactor = static_cast<float>(GetDpiForWindow(m_windowHandle)) / 96.0f;
-    SetParent(m_windowHandle, m_windowHandleWorker);
+    if (!reparentToWorker())
+        return { };
     RECT parentRect;
     GetWindowRect(m_windowHandleWorker, &parentRect);
     int newX = static_cast<int>((oldRect.left - parentRect.left) * (windowDpiScaleFactor / overallScaleFactor));
     int newY = static_cast<int>((oldRect.top - parentRect.top) * (windowDpiScaleFactor / overallScaleFactor));
 
-    SetWindowPos(m_windowHandle, NULL, newX, newY, scaledWidth, scaledHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    log(std::format("Spanning all {} monitors, window inside the WorkerW: ({}, {}) {}x{}",
+        monitors.size(), newX, newY, scaledWidth, scaledHeight));
+    if (!SetWindowPos(m_windowHandle, NULL, newX, newY, scaledWidth, scaledHeight, SWP_NOZORDER | SWP_NOACTIVATE))
+        log(std::format("Placing the window inside the WorkerW failed, error {}", GetLastError()));
 
     // Return the combined span of all monitors
     SpanResult result;
