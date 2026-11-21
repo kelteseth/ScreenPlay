@@ -58,10 +58,10 @@ Item {
     Rectangle {
         id: wrapper
 
-        color: "#828282"
+        color: Material.color(Material.Grey, Material.Shade600)
         anchors.fill: parent
         anchors.margins: 10
-        border.color: "#1e1e1e"
+        border.color: Material.color(Material.Grey, Material.Shade900)
         border.width: 3
         radius: 3
         clip: true
@@ -220,7 +220,7 @@ Item {
 
             PropertyChanges {
                 target: wrapper
-                border.color: "#373737"
+                border.color: Material.color(Material.Grey, Material.Shade800)
             }
         },
         State {
@@ -228,7 +228,7 @@ Item {
 
             PropertyChanges {
                 target: wrapper
-                border.color: "#F28E0D"
+                border.color: Material.accentColor
             }
         }
     ]

@@ -23,6 +23,10 @@ Rectangle {
         resize()
         selectOnly(0)
     }
+    // The monitors are scaled imperatively, so they have to follow every size
+    // change; otherwise they keep whatever size the first layout pass gave them.
+    onWidthChanged: resize()
+    onHeightChanged: resize()
 
     signal selected(int index)
     signal requestProjectSettings(int index, var installedType, string appID)
@@ -107,20 +111,21 @@ Rectangle {
 
         // Ensure we don't scale up
 
-        // 4. Resize and position repeater items
+        // 4. Resize and position repeater items, centred in the box
         let scaledWidth = totalDesktopSize.width * scaleFactor
         let scaledHeight = totalDesktopSize.height * scaleFactor
+        let offsetX = Math.max(0, (rootWidth - scaledWidth) / 2)
+        let offsetY = Math.max(0, (rootHeight - scaledHeight) / 2)
         for (var i = 0; i < rp.count; i++) {
             let monitorSelectionItem = rp.itemAt(i) as MonitorSelectionItem
             monitorSelectionItem.width = monitorSelectionItem.geometry.width * scaleFactor
             monitorSelectionItem.height = monitorSelectionItem.geometry.height * scaleFactor
-            monitorSelectionItem.x = monitorSelectionItem.geometry.x * scaleFactor
-            monitorSelectionItem.y = monitorSelectionItem.geometry.y * scaleFactor
+            monitorSelectionItem.x = offsetX + monitorSelectionItem.geometry.x * scaleFactor
+            monitorSelectionItem.y = offsetY + monitorSelectionItem.geometry.y * scaleFactor
         }
 
-        // 6. Center content within Flickable
-        flickable.contentWidth = scaledWidth
-        flickable.contentHeight = scaledHeight
+        flickable.contentWidth = scaledWidth + 2 * offsetX
+        flickable.contentHeight = scaledHeight + 2 * offsetY
     }
 
     color: Material.theme === Material.Light ? Material.backgroundColor : Qt.darker(Material.backgroundColor)

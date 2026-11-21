@@ -3771,8 +3771,8 @@ Steam-fejl ved API-initialisering: %2</translation>
         <translation>Nulstiller...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Nulstil</translation>
+        <source>Reset</source>
+        <translation>Nulstil</translation>
     </message>
 </context>
 <context>

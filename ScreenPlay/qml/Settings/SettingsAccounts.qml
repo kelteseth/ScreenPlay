@@ -16,9 +16,8 @@ SettingsPage {
     objectName: "settingsAccounts"
 
     property Item modalSource
-    // Twitch purple, darker on the light theme so it keeps its contrast. The
-    // logo SVG has no colour of its own.
-    readonly property color twitchColor: Material.theme === Material.Dark ? "#a970ff" : "#772ce8"
+    // The logo SVG has no colour of its own.
+    readonly property color twitchColor: SPCore.Colors.twitch(Material.theme === Material.Dark)
 
     function serviceName(service: string): string {
         if (service === "twitch")
@@ -71,7 +70,7 @@ SettingsPage {
                 width: parent.width
                 height: 56
                 radius: 4
-                color: Material.theme === Material.Light ? "#f2f3f5" : Qt.lighter(Material.background, 1.15)
+                color: Material.theme === Material.Light ? SPCore.Colors.cardRowLight : Qt.lighter(Material.background, 1.15)
 
                 RowLayout {
                     anchors.fill: parent
@@ -128,12 +127,10 @@ SettingsPage {
                             phoneDialog.open()
                         }
                     }
-                    Button {
+                    SPCore.DangerButton {
                         objectName: "accountRemove" + accountRow.index
-                        flat: true
                         text: qsTr("Remove")
                         font.family: App.settings.font
-                        Material.foreground: Material.color(Material.Red, Material.Shade300)
                         onClicked: {
                             removeDialog.account = accountRow.modelData
                             removeDialog.open()

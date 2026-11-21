@@ -3763,8 +3763,8 @@ Steam API 初始化错误：%2</translation>
         <translation>正在重置...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ 重置</translation>
+        <source>Reset</source>
+        <translation>重置</translation>
     </message>
 </context>
 <context>

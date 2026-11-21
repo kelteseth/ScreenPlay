@@ -28,7 +28,7 @@ Item {
     Rectangle {
         id: rectangle1
 
-        color: "#eeeeee"
+        color: Material.backgroundColor
         radius: 3
 
         anchors {
@@ -50,7 +50,7 @@ Item {
 
                 font.family: App.settings.font
                 wrapMode: Text.WordWrap
-                color: "#626262"
+                color: Material.secondaryTextColor
                 text: App.create.ffmpegOutput
                 height: txtFFMPEGDebug.paintedHeight
 

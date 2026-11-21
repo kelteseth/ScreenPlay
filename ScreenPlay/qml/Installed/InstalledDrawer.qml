@@ -167,35 +167,41 @@ Drawer {
             }
 
             ColumnLayout {
-                spacing: 50
+                spacing: 20
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.horizontalStretchFactor: 4
+                Layout.preferredWidth: 0
+                Layout.horizontalStretchFactor: 3
 
-                Text {
-                    id: timelineHeadline
+                RowLayout {
+                    spacing: 10
                     Layout.leftMargin: 20
-                    text: {
-                        if (App.globalVariables.isBasicVersion()) {
-                            return ""
-                        } else {
-                            return qsTr("1. Set the duration your wallpaper should be visible")
-                        }
-                    }
+                    Layout.fillWidth: true
 
-                    font.family: App.settings.font
-                    verticalAlignment: Text.AlignVCenter
-                    font.pointSize: 14
-                    color: Material.secondaryTextColor
+                    Text {
+                        id: timelineHeadline
+                        text: {
+                            if (App.globalVariables.isBasicVersion()) {
+                                return ""
+                            } else {
+                                return qsTr("1. Set the duration your wallpaper should be visible")
+                            }
+                        }
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.maximumWidth: implicitWidth
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        font.family: App.settings.font
+                        verticalAlignment: Text.AlignVCenter
+                        font.pointSize: 14
+                        color: Material.secondaryTextColor
+                    }
 
                     FreeDuringBetaButton {
                         objectName: "drawerTimelineBetaButton"
                         featureName: qsTr("The timeline")
-                        anchors {
-                            left: parent.left
-                            leftMargin: timelineHeadline.contentWidth + 10
-                            verticalCenter: parent.verticalCenter
-                        }
                     }
                 }
                 Item {
@@ -246,9 +252,10 @@ Drawer {
             }
 
             ColumnLayout {
-                Layout.horizontalStretchFactor: 4
+                Layout.horizontalStretchFactor: 2
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: 0
                 spacing: 10
 
                 Text {
@@ -259,6 +266,11 @@ Drawer {
                             qsTr("2. Set a Monitor to display the content")
                         }
                     }
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 0
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                     font.family: App.settings.font
                     verticalAlignment: Text.AlignVCenter
                     font.pointSize: 14
@@ -297,14 +309,16 @@ Drawer {
             }
 
             ColumnLayout {
-                Layout.horizontalStretchFactor: 3
                 Layout.fillHeight: true
-                Layout.fillWidth: true
+                Layout.preferredWidth: 320
+                Layout.maximumWidth: 320
+                // Mirrors the timeline headline's inset on the left edge.
+                Layout.rightMargin: 20
                 spacing: 10
 
                 Rectangle {
                     id: imageWrapper
-                    color: "#2b2b2b"
+                    color: SPCore.Colors.previewBackground
 
                     Layout.preferredHeight: 160
                     Layout.fillWidth: true
@@ -347,12 +361,12 @@ Drawer {
                         gradient: Gradient {
                             GradientStop {
                                 position: 1
-                                color: "#EE000000"
+                                color: Qt.alpha("black", 0.93)
                             }
 
                             GradientStop {
                                 position: 0
-                                color: "#00000000"
+                                color: "transparent"
                             }
                         }
                     }
@@ -379,7 +393,8 @@ Drawer {
 
                 Button {
                     id: btnLaunchContent
-                    Layout.preferredWidth: 250
+                    Layout.preferredWidth: Math.max(250, implicitWidth)
+                    Layout.maximumWidth: parent.width
                     Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
                     objectName: "btnLaunchContent"
 

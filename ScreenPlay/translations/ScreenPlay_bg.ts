@@ -3771,8 +3771,8 @@ Steam Error API Init: %2</source>
         <translation>Нулиране...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Нулирай</translation>
+        <source>Reset</source>
+        <translation>Нулирай</translation>
     </message>
 </context>
 <context>

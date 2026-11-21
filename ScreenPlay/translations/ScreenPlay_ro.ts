@@ -3779,8 +3779,8 @@ Eroare Steam la inițializarea API: %2</translation>
         <translation>Se resetează...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Resetează</translation>
+        <source>Reset</source>
+        <translation>Resetează</translation>
     </message>
 </context>
 <context>

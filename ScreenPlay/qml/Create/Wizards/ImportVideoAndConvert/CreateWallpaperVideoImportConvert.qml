@@ -177,13 +177,13 @@ Item {
                     GradientStop {
                         id: gradientStop0
                         position: 1
-                        color: "#DD000000"
+                        color: Qt.alpha("black", 0.87)
                     }
 
                     GradientStop {
                         id: gradientStop1
                         position: 0
-                        color: "#00000000"
+                        color: "transparent"
                     }
                 }
             }

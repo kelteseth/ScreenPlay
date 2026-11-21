@@ -3763,8 +3763,8 @@ Kesalahan Steam API Init: %2</translation>
         <translation>Mengatur ulang...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Atur ulang</translation>
+        <source>Reset</source>
+        <translation>Atur ulang</translation>
     </message>
 </context>
 <context>

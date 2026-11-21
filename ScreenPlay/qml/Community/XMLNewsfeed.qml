@@ -112,7 +112,7 @@ Item {
                     gradient: Gradient {
                         GradientStop {
                             position: 1
-                            color: "#ee111111"
+                            color: Qt.alpha("black", 0.93)
                         }
 
                         GradientStop {
@@ -126,7 +126,8 @@ Item {
                     id: txtTitle
 
                     text: title
-                    color: Material.primaryTextColor
+                    // Sits on the dark gradient in both themes.
+                    color: "white"
                     font.family: App.settings.font
                     font.weight: Font.Normal
                     font.pointSize: 14
@@ -144,7 +145,7 @@ Item {
                     id: txtPubDate
 
                     text: pubDate
-                    color: Material.primaryTextColor
+                    color: "white"
                     font.family: App.settings.font
                     font.pointSize: 8
                     wrapMode: Text.WordWrap

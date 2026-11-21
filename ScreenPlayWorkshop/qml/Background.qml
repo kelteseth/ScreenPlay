@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Effects
 import QtQuick.Shapes
+import ScreenPlayCore as SPCore
 
 Rectangle {
     id: root
@@ -22,6 +24,9 @@ Rectangle {
     property real introOffset: 0
     // Scales the vignette gradient; smaller pulls the vignette further in.
     property real vignetteReveal: 1
+    // What the banner image fades into at its bottom edge, and what the page
+    // shows below it.
+    readonly property color baseColor: Material.theme === Material.Dark ? SPCore.Colors.workshopDark : Material.backgroundColor
 
     function startTransition() {
         if (bgNext.source === "")
@@ -43,7 +48,7 @@ Rectangle {
         root.state = stackViewDepth > 1 ? "backgroundBlur" : "backgroundImage"
     }
 
-    color: "#161C1D"
+    color: root.baseColor
     onImageOffsetTopChanged: {
         if ((imageOffsetTop * -1) >= 200) {
             root.state = "backgroundColor"
@@ -87,6 +92,7 @@ Rectangle {
         // Exposes the inner Image for MultiEffect sourcing.
         property alias imageItem: img
         required property int offsetTop
+        required property color fadeColor
 
         Image {
             id: img
@@ -109,22 +115,22 @@ Rectangle {
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: "#00161C1D"
+                        color: Qt.alpha(fadeRoot.fadeColor, 0)
                     }
 
                     GradientStop {
                         position: 0.4
-                        color: "#00161C1D"
+                        color: Qt.alpha(fadeRoot.fadeColor, 0)
                     }
 
                     GradientStop {
                         position: 0.75
-                        color: "#80161C1D"
+                        color: Qt.alpha(fadeRoot.fadeColor, 0.5)
                     }
 
                     GradientStop {
                         position: 1
-                        color: "#161C1D"
+                        color: fadeRoot.fadeColor
                     }
                 }
             }
@@ -151,6 +157,7 @@ Rectangle {
             id: bgCurrent
 
             offsetTop: root.imageOffsetTop
+            fadeColor: root.baseColor
             opacity: 0
             scale: root.introScale
             anchors.fill: parent
@@ -165,6 +172,7 @@ Rectangle {
             id: bgNext
 
             offsetTop: root.imageOffsetTop
+            fadeColor: root.baseColor
             opacity: 0
             scale: root.introScale
             anchors.fill: parent
@@ -329,11 +337,11 @@ Rectangle {
         z: 4
     }
 
-    // Dark tint overlay for backgroundColor / backgroundBlur states.
+    // Tint overlay for backgroundColor / backgroundBlur states.
     Rectangle {
         id: bgColor
 
-        color: "#161C1D"
+        color: root.baseColor
         opacity: 0
         anchors.fill: parent
         z: 5

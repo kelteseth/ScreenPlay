@@ -3771,8 +3771,8 @@ Steam-fout API Init: %2</translation>
         <translation>Resetten...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Resetten</translation>
+        <source>Reset</source>
+        <translation>Resetten</translation>
     </message>
 </context>
 <context>

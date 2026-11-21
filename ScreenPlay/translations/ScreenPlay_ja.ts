@@ -3763,8 +3763,8 @@ Steam エラー (API 初期化): %2</translation>
         <translation>リセットしています...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ リセット</translation>
+        <source>Reset</source>
+        <translation>リセット</translation>
     </message>
 </context>
 <context>

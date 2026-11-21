@@ -98,6 +98,15 @@ uv run Tools/build.py --preset windows-deploy-release
   Run the checks in `Tools/` before committing — see `Tools/AGENTS.md`.
 - QML: this repo uses Qt 6 conventions (no import version numbers, `SPCore`
   module, `Layout.*` sizing). The Qt skills below enforce these.
+- **No raw hex colour codes** (`"#24292f"`) in new or changed QML. Take the
+  colour from the theme (`Material.foreground`, `Material.background`,
+  `Material.color(Material.Grey, Material.Shade700)`, ...) so it follows light
+  and dark mode. A colour the theme does not have, like a brand colour, goes
+  into the `Colors` singleton (`ScreenPlayCore/qml/Colors.qml`) and is used
+  from there. That file is the only place for colour codes. A shade over an
+  image is `Qt.alpha("black", 0.6)`, and an empty gradient end is
+  `"transparent"`. Content templates, test harnesses and `Content/` examples
+  are standalone projects and keep their own colours.
 - C++: the `cpp-style` skill holds the full conventions. It describes the code
   as it actually is — Qt containers, `QObject* parent`, `auto` by judgement —
   and has no blanket "always X" rules. Load it before writing or reviewing C++.

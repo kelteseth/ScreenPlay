@@ -3771,8 +3771,8 @@ Steam-virhe, API:n alustus: %2</translation>
         <translation>Nollataan...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Nollaa</translation>
+        <source>Reset</source>
+        <translation>Nollaa</translation>
     </message>
 </context>
 <context>

@@ -3771,8 +3771,8 @@ Erro da Steam (inicialização da API): %2</translation>
         <translation>A repor...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Repor</translation>
+        <source>Reset</source>
+        <translation>Repor</translation>
     </message>
 </context>
 <context>

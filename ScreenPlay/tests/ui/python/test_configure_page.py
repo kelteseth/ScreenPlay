@@ -130,6 +130,86 @@ async def test_project_fps_limit_caps_inherited_fps(harness_port: int) -> None:
 
 
 @pytest.mark.asyncio
+async def test_monitor_keeps_its_size_on_timeline_click(harness_port: int, tmp_path: Path) -> None:
+    """The monitor preview was scaled once while the page was still being laid
+    out, so it came up too small and only grew to its real size after a click
+    on a timeline section."""
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", timeout=10000)
+        try:
+            await open_example_drawer(app, EXAMPLE_QML_AURORA)
+            await app.wait("drawerTimelineRoot", property="length", value=1, timeout=5000)
+            await app.click("drawerTimelineSelect0")
+            await app.click("monitorItem0")
+            await app.click("btnLaunchContent")
+            await app.wait("miCloseAll", property="enabled", value=True, timeout=20000)
+
+            await _open_configure(app, "contentSettingsTabWallpaper")
+            await app.wait("settingsTimelineSelect0", timeout=5000)
+            await asyncio.sleep(0.5)
+            before = await app.get("settingsMonitorSelection/monitorItem0", props="width,height")
+            await app.screenshot(save_to=tmp_path / "monitor_before_click.png")
+
+            await app.click("settingsTimelineSelect0")
+            await asyncio.sleep(0.5)
+            after = await app.get("settingsMonitorSelection/monitorItem0", props="x,y,width,height")
+            await app.screenshot(save_to=tmp_path / "monitor_after_click.png")
+            assert (after["width"], after["height"]) == pytest.approx((before["width"], before["height"]), abs=1)
+
+            # Scaled to fit: with one monitor, one side fills the box up to
+            # its 10 px margins.
+            single_monitor = not await app.find(root="settingsMonitorSelection", props={"objectName": "monitorItem1"})
+            box = await app.get("settingsMonitorSelection", props="width,height")
+            assert not single_monitor or max(after["width"] / (box["width"] - 20), after["height"] / (box["height"] - 20)) == pytest.approx(1, abs=0.02)
+            if single_monitor:
+                assert after["x"] + after["width"] / 2 == pytest.approx(box["width"] / 2, abs=1)
+                assert after["y"] + after["height"] / 2 == pytest.approx(box["height"] / 2, abs=1)
+        finally:
+            if (await app.get("miCloseAll", props="enabled"))["enabled"]:
+                await app.click("miCloseAll")
+            await app.wait("miCloseAll", property="enabled", value=False, timeout=20000)
+
+
+@pytest.mark.asyncio
+async def test_minimap_shows_the_running_wallpaper(harness_port: int, tmp_path: Path) -> None:
+    """The widget minimap showed the wallpaper of the timeline section last
+    selected on the Wallpaper tab, not the one running behind the widgets."""
+    async with ChuckClient(port=harness_port) as app:
+        await app.wait("gridView", timeout=10000)
+        try:
+            await _start_clock(app)
+            await open_example_drawer(app, EXAMPLE_QML_AURORA)
+            await app.click("drawerTimelineBtnReset")
+            await app.wait("drawerTimelineRoot", property="length", value=1, timeout=10000)
+            await app.click("drawerTimelineSelect0")
+            await app.click("monitorItem0")
+            await app.click("btnLaunchContent")
+            await app.wait("miCloseAll", property="enabled", value=True, timeout=20000)
+            await app.click("drawerTimelineAddArea")
+            await app.wait("drawerTimelineRoot", property="length", value=2, timeout=5000)
+
+            running = [w for w in (await app.get(MANAGER, props="runningWallpapers"))["runningWallpapers"] if w["sectionState"] == "Active"]
+            assert running, "Aurora is not running"
+            aurora = Path(running[0]["absolutePath"]).name
+            active = (await app.get(MANAGER, props="activeTimelineIndex"))["activeTimelineIndex"]
+
+            await _open_configure(app, "contentSettingsTabWallpaper")
+            await app.click(f"settingsTimelineSelect{1 - active}")
+            await app.wait(MANAGER, property="selectedTimelineIndex", value=1 - active, timeout=5000)
+
+            await app.click("contentSettingsTabWidgets")
+            await app.wait("contentSettingsTabWidgets", property="checked", value=True, timeout=3000)
+            await asyncio.sleep(0.5)
+            await app.screenshot(save_to=tmp_path / "minimap.png")
+            source = (await app.get("minimapMonitorWallpaper0", props="source"))["source"]
+            assert aurora in source, source
+        finally:
+            if (await app.get("miCloseAll", props="enabled"))["enabled"]:
+                await app.click("miCloseAll")
+            await app.wait("miCloseAll", property="enabled", value=False, timeout=20000)
+
+
+@pytest.mark.asyncio
 async def test_timeline_follows_split_width(harness_port: int, tmp_path: Path) -> None:
     """Dragging the split handle resizes the timeline; its section lines must
     follow. They were assigned once and kept their old width."""

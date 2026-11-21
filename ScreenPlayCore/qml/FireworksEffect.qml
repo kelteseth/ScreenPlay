@@ -34,7 +34,7 @@ Item {
     property real gravity: 0.35
     property real friction: 0.985
     property bool twinkle: false
-    property var colors: ["#FF4500", "#FF6600", "#FFAA00", "#FF0000", "#FF8800", "#FFD000"]
+    property var colors: Colors.fireworks
 
     property real _burstX: width / 2
     property real _burstY: height * 0.25
@@ -142,7 +142,7 @@ Item {
                 width: 10
                 height: 10
                 radius: 5
-                color: "#ffeeaa"
+                color: Colors.fireworksSpark
             }
         }
     }
@@ -155,7 +155,7 @@ Item {
                 width: 8
                 height: 8
                 radius: 4
-                color: "#555566"
+                color: Colors.fireworksSmoke
                 opacity: 0.4
             }
         }

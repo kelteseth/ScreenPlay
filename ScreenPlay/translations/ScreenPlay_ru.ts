@@ -3779,8 +3779,8 @@ Steam Error API Init: %2</source>
         <translation>Сброс...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Сбросить</translation>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
     </message>
 </context>
 <context>
