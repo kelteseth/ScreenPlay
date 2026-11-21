@@ -69,7 +69,7 @@ Control {
         implicitWidth: 600
 
         property var sectionsList: []
-        property var lineColors: ["#1E88E5", "#00897B", "#43A047", "#C0CA33", "#FFB300", "#FB8C00", "#F4511E", "#E53935", "#D81B60", "#8E24AA", "#5E35B1", "#3949AB"]
+        property var lineColors: [Material.Blue, Material.Teal, Material.Green, Material.Lime, Material.Amber, Material.Orange, Material.DeepOrange, Material.Red, Material.Pink, Material.Purple, Material.DeepPurple, Material.Indigo].map(c => Material.color(c, Material.Shade600))
 
         // Each handle's lineWidth is bound to the track width in
         // createSection, so the startup churn where timeline.width updates
@@ -639,10 +639,11 @@ Control {
             }
         }
 
-        ToolButton {
+        DangerButton {
             id: btnReset
             objectName: root.objectNamePrefix + "BtnReset"
-            text: resetting ? qsTr("Resetting...") : qsTr("❌ Reset")
+            text: resetting ? qsTr("Resetting...") : qsTr("Reset")
+            font.family: App.settings.font
             property bool resetting: false
             enabled: !resetting
             visible: !App.globalVariables.isBasicVersion()

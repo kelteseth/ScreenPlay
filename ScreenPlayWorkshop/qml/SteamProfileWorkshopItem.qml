@@ -396,7 +396,7 @@ Item {
                     text: root.itemTitle
                     font.pointSize: 14
                     font.bold: true
-                    color: "white"
+                    color: Material.foreground
                     elide: Text.ElideRight
                     Layout.maximumWidth: 400
                 }
@@ -404,7 +404,7 @@ Item {
                 Label {
                     text: qsTr("Published: %1 • Updated: %2").arg(root.formatDate(root.timeCreated)).arg(root.formatDate(root.timeUpdated))
                     font.pointSize: 10
-                    color: Qt.rgba(1, 1, 1, 0.7)
+                    color: Material.secondaryTextColor
                     visible: !root.isLoading
                 }
             }
@@ -568,7 +568,7 @@ Item {
                         text: root.itemTitle
                         font.pointSize: 24
                         font.bold: true
-                        color: "white"
+                        color: Material.foreground
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
@@ -576,7 +576,7 @@ Item {
                     Label {
                         text: qsTr("Published: %1 • Updated: %2").arg(root.formatDate(root.timeCreated)).arg(root.formatDate(root.timeUpdated))
                         font.pointSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.8)
+                        color: Material.secondaryTextColor
                     }
                 }
             }

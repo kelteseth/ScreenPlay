@@ -3759,8 +3759,8 @@ Steam Error API Init: %2</translation>
         <translation>กำลังรีเซ็ต...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ รีเซ็ต</translation>
+        <source>Reset</source>
+        <translation>รีเซ็ต</translation>
     </message>
 </context>
 <context>

@@ -3759,8 +3759,8 @@ Steam-hiba (API-inicializálás): %2</translation>
         <translation>Visszaállítás...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Visszaállítás</translation>
+        <source>Reset</source>
+        <translation>Visszaállítás</translation>
     </message>
 </context>
 <context>

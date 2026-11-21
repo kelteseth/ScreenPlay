@@ -3775,8 +3775,8 @@ Chyba Steamu při inicializaci API: %2</translation>
         <translation>Resetuje se...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Resetovat</translation>
+        <source>Reset</source>
+        <translation>Resetovat</translation>
     </message>
 </context>
 <context>

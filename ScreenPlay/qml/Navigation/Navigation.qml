@@ -91,6 +91,7 @@ Rectangle {
         TabBar {
             id: tabBar
             currentIndex: 2
+            background: Item {}
             Layout.fillHeight: true
             Layout.topMargin: 8
 
@@ -597,7 +598,7 @@ Rectangle {
             Layout.maximumHeight: 45
             background: Rectangle {
                 id: quickActionRowBackground
-                color: Material.theme === Material.Light ? Material.backgroundColor : "#242424"
+                color: Material.theme === Material.Light ? Material.backgroundColor : Qt.lighter(Material.background, 1.2)
                 border.color: Material.theme === Material.Light ? Material.iconDisabledColor : Qt.darker(Material.background)
                 border.width: 1
                 radius: 3

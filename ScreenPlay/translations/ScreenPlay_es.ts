@@ -3767,8 +3767,8 @@ Error de Steam (inicio de la API): %2</translation>
         <translation>Restableciendo...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Restablecer</translation>
+        <source>Reset</source>
+        <translation>Restablecer</translation>
     </message>
 </context>
 <context>

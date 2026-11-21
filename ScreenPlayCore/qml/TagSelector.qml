@@ -120,12 +120,12 @@ Item {
             Gradient {
                 GradientStop {
                     position: 0
-                    color: "#00000000"
+                    color: "transparent"
                 }
 
                 GradientStop {
                     position: 1
-                    color: "#FF000000"
+                    color: "black"
                 }
             }
 

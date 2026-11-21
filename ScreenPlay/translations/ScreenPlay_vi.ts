@@ -3759,8 +3759,8 @@ Lỗi Steam API Init: %2</translation>
         <translation>Đang đặt lại...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Đặt lại</translation>
+        <source>Reset</source>
+        <translation>Đặt lại</translation>
     </message>
 </context>
 <context>

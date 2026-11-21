@@ -206,7 +206,7 @@ Popup {
                 margins: 2
             }
             radius: 16
-            color: root.isLight ? "#fbfbfd" : "#15171d"
+            color: SPCore.Colors.proSurface(!root.isLight)
             clip: true
 
             Rectangle {
@@ -216,7 +216,7 @@ Popup {
                 gradient: Gradient {
                     GradientStop {
                         position: 0.0
-                        color: root.isSupporter ? "#1e4d3a" : "#1f3b75"
+                        color: SPCore.Colors.proTint(root.isSupporter)
                     }
                     GradientStop {
                         position: 0.6
@@ -232,7 +232,7 @@ Popup {
                 radius: width / 2
                 x: parent.width - width * 0.85
                 y: (parent.height - height) / 2
-                color: root.isSupporter ? "#4caf50" : "#ef4e7b"
+                color: SPCore.Colors.proGlow(root.isSupporter)
                 opacity: 0.35
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -278,7 +278,7 @@ Popup {
                             }
                             GradientStop {
                                 position: 1.0
-                                color: root.isLight ? "#6f82c0" : "white"
+                                color: root.isLight ? SPCore.Colors.proStarLight : "white"
                             }
                         }
                     }
@@ -287,7 +287,7 @@ Popup {
                 ImageParticle {
                     groups: ["dust"]
                     source: "qrc:/qt/qml/ScreenPlay/assets/images/star.png"
-                    color: root.isLight ? "#8a9bd0" : "white"
+                    color: root.isLight ? SPCore.Colors.proDustLight : "white"
                     alpha: 0.5
                     alphaVariation: 0.4
                 }

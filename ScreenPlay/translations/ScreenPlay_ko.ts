@@ -3759,8 +3759,8 @@ Steam 오류 API Init: %2</translation>
         <translation>초기화 중...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ 초기화</translation>
+        <source>Reset</source>
+        <translation>초기화</translation>
     </message>
 </context>
 <context>

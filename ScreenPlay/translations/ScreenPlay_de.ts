@@ -3767,8 +3767,8 @@ Steam-Fehler API Init: %2</translation>
         <translation>Wird zurückgesetzt...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Zurücksetzen</translation>
+        <source>Reset</source>
+        <translation>Zurücksetzen</translation>
     </message>
 </context>
 <context>

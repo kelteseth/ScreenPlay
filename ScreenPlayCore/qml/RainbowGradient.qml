@@ -11,42 +11,42 @@ Rectangle {
         GradientStop {
             id: stop1
             position: -0.25
-            color: "#f79533"
+            color: Colors.rainbow[0]
         }
         GradientStop {
             id: stop2
             position: -0.11
-            color: "#f37055"
+            color: Colors.rainbow[1]
         }
         GradientStop {
             id: stop3
             position: 0.03
-            color: "#ef4e7b"
+            color: Colors.rainbow[2]
         }
         GradientStop {
             id: stop4
             position: 0.17
-            color: "#a166ab"
+            color: Colors.rainbow[3]
         }
         GradientStop {
             id: stop5
             position: 0.31
-            color: "#5073b8"
+            color: Colors.rainbow[4]
         }
         GradientStop {
             id: stop6
             position: 0.45
-            color: "#1098ad"
+            color: Colors.rainbow[5]
         }
         GradientStop {
             id: stop7
             position: 0.59
-            color: "#07b39b"
+            color: Colors.rainbow[6]
         }
         GradientStop {
             id: stop8
             position: 0.75
-            color: "#6fba82"
+            color: Colors.rainbow[7]
         }
     }
     SequentialAnimation {

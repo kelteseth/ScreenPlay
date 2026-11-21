@@ -6,6 +6,7 @@ import QtQuick.Controls.impl
 import QtQuick.Controls.Material.impl
 import QtQuick.Layouts
 import ScreenPlay
+import ScreenPlayCore as SPCore
 
 // Size and settings of the widget selected on the minimap.
 Rectangle {
@@ -70,7 +71,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: Material.theme === Material.Light ? "#1f000000" : "#1fffffff"
+            color: Material.dividerColor
         }
 
         SectionLabel {
@@ -108,16 +109,11 @@ Rectangle {
             color: Material.hintTextColor
         }
 
-        Button {
+        SPCore.DangerButton {
             objectName: "widgetDetailsClose"
             Layout.alignment: Qt.AlignRight
-            flat: true
             text: qsTr("Close widget")
-            icon.source: "qrc:/qt/qml/ScreenPlayCore/assets/icons/icon_close.svg"
-            icon.width: 14
-            icon.height: 14
             font.family: App.settings.font
-            Material.foreground: Material.color(Material.Red, Material.Shade300)
             onClicked: App.screenPlayManager.closeWidget(root.appID)
         }
     }

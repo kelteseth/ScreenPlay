@@ -242,6 +242,7 @@ ApplicationWindow {
         }
         Navigation.Navigation {
             id: nav
+            objectName: "navigation"
             modalSource: content
             anchors {
                 top: parent.top

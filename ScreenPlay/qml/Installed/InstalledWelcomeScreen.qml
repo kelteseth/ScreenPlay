@@ -215,7 +215,7 @@ Item {
 
             PropertyChanges {
                 target: txtHeadline
-                color: "#ffffff"
+                color: "white"
                 opacity: 1
                 anchors.topMargin: 250
             }

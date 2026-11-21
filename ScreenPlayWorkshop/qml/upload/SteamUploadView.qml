@@ -173,13 +173,13 @@ Item {
                                     text: qsTr("Upload to Workshop")
                                     font.pointSize: 14
                                     font.bold: true
-                                    color: "white"
+                                    color: Material.foreground
                                 }
 
                                 Label {
                                     text: root.selectionCount > 0 ? qsTr("%1 selected").arg(root.selectionCount) : qsTr("Select items to upload")
                                     font.pointSize: 11
-                                    color: Qt.rgba(1, 1, 1, 0.7)
+                                    color: Material.secondaryTextColor
                                 }
                             }
 

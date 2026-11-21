@@ -33,7 +33,7 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0.66
-                    color: "#DD000000"
+                    color: Qt.alpha("black", 0.87)
                 }
 
                 GradientStop {

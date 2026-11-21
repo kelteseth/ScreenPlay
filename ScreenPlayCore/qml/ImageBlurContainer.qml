@@ -22,6 +22,8 @@ Item {
 
     // Tint colour painted on top of the blur. Use alpha for transparency.
     property color tintColor: Material.backgroundColor
+    // Dark text needs a lighter, more opaque panel than light text does.
+    property real tintOpacity: Material.theme === Material.Light ? 0.75 : 0.4
 
     // Corner radius of the panel.
     property real radius: 8
@@ -30,7 +32,7 @@ Item {
     property real borderWidth: 1
 
     // Colour of the subtle highlight border.
-    property color borderColor: Qt.rgba(1, 1, 1, 0.08)
+    property color borderColor: Material.theme === Material.Light ? Material.dividerColor : Qt.alpha("white", 0.08)
 
     // Bind to the enclosing Flickable / GridView so the blur
     // refreshes on scroll.
@@ -124,7 +126,7 @@ Item {
         anchors.fill: parent
         radius: root.radius
         color: root.tintColor
-        opacity: .4
+        opacity: root.tintOpacity
         visible: root.backgroundSource
     }
 

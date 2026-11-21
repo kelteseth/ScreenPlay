@@ -3775,8 +3775,8 @@ Błąd Steam (inicjalizacja API): %2</translation>
         <translation>Resetowanie...</translation>
     </message>
     <message>
-        <source>❌ Reset</source>
-        <translation>❌ Resetuj</translation>
+        <source>Reset</source>
+        <translation>Resetuj</translation>
     </message>
 </context>
 <context>

@@ -42,7 +42,7 @@ WizardPage {
                 Rectangle {
                     id: leftWrapper
 
-                    color: "#333333"
+                    color: SPCore.Colors.previewBackground
                     radius: 3
                     Layout.fillHeight: true
                     Layout.fillWidth: true

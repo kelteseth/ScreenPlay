@@ -1230,6 +1230,7 @@ QJsonArray ScreenPlayTimelineManager::runningWallpapers() const
                 { "appID", wallpaper->appID() },
                 { "state", QVariant::fromValue(wallpaper->state()).toString() },
                 { "absolutePath", wallpaper->wallpaperData().absolutePath() },
+                { "previewImage", wallpaper->wallpaperData().previewImage() },
                 { "title", wallpaper->wallpaperData().title() },
                 { "monitors", monitors },
             });

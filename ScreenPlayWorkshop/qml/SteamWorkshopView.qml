@@ -248,6 +248,16 @@ Item {
                             ToolButton {
                                 onClicked: Qt.openUrlExternally("steam://url/CommunityFilePage/" + header.bannerInfo.publishedFileID)
                                 icon.source: "qrc:/qt/qml/ScreenPlayWorkshop/assets/icons/icon_open_in_new.svg"
+                                // Sits on the banner image, so it needs the same
+                                // backing as the labels to show in both themes.
+                                background: SPCore.ImageBlurContainer {
+                                    implicitWidth: 40
+                                    implicitHeight: 40
+                                    radius: height / 2
+                                    backgroundSource: root.background
+                                    flickable: gridView
+                                    stackView: root.stackView
+                                }
                             }
                         }
                     }
@@ -627,7 +637,7 @@ Item {
 
     component HeaderLabel: Label {
         id: textObj
-        color: "white"
+        color: Material.foreground
         wrapMode: Text.WrapAnywhere
         clip: true
 

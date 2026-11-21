@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import ScreenPlayCore as SPCore
 import QtQuick.Controls.impl
 import QtQuick.Effects
 import ScreenPlay
@@ -81,10 +82,21 @@ Item {
         model: App.monitorListModel
         delegate: QtObject {
             required property rect geometry
-            required property string previewImage
+            required property int monitorIndex
         }
         onObjectAdded: root.collectMonitors()
         onObjectRemoved: root.collectMonitors()
+    }
+
+    // The monitor model's previews follow the timeline section selected on
+    // Configure ▸ Wallpaper, which can be another one than the section that
+    // runs right now and puts the wallpaper behind the widgets.
+    function activeWallpaperPreview(monitorIndex: int): string {
+        for (const wallpaper of App.screenPlayManager.runningWallpapers) {
+            if (wallpaper.sectionState === "Active" && wallpaper.monitors.includes(monitorIndex) && wallpaper.previewImage !== "")
+                return wallpaper.absolutePath + "/" + wallpaper.previewImage
+        }
+        return ""
     }
 
     function collectMonitors(): void {
@@ -123,14 +135,16 @@ Item {
                 width: modelData.geometry.width * root.scaleFactor
                 height: modelData.geometry.height * root.scaleFactor
                 radius: 6
-                color: Material.theme === Material.Light ? "#d9dce3" : "#1b1e26"
-                border.color: Material.theme === Material.Light ? "#c3c7d1" : "#2d313b"
+                color: SPCore.Colors.minimapDesk(Material.theme === Material.Dark)
+                border.color: SPCore.Colors.minimapDeskBorder(Material.theme === Material.Dark)
                 border.width: 1
 
                 Image {
+                    objectName: "minimapMonitorWallpaper" + monitor.index
+                    readonly property string previewPath: root.activeWallpaperPreview(monitor.modelData.monitorIndex)
                     anchors.fill: parent
                     anchors.margins: 1
-                    source: monitor.modelData.previewImage === "" ? "" : Qt.resolvedUrl("file:///" + monitor.modelData.previewImage)
+                    source: previewPath === "" ? "" : Qt.resolvedUrl("file:///" + previewPath)
                     // A size tied to the item would reload the image, hiding it,
                     // on every pixel the minimap gets resized.
                     sourceSize.width: 1280
@@ -162,7 +176,7 @@ Item {
                     width: monitorLabel.implicitWidth + 12
                     height: monitorLabel.implicitHeight + 6
                     radius: height / 2
-                    color: "#99000000"
+                    color: Qt.alpha("black", 0.6)
 
                     Text {
                         id: monitorLabel
@@ -212,7 +226,7 @@ Item {
                     id: markerBody
                     anchors.fill: parent
                     radius: Math.max(3, App.settings.widgetCornerRadius * root.scaleFactor)
-                    color: Material.theme === Material.Light ? "#f4f5f7" : "#12151c"
+                    color: SPCore.Colors.widgetPlate(Material.theme === Material.Dark)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         shadowEnabled: true
